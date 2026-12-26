@@ -68,6 +68,7 @@ export interface FacilityTurnResult {
   /** Of which ring-fenced into the project bucket. */
   ringFencedUSD: number;
   linesAr: string[];
+  acceptedSignatures: string[];
 }
 
 /**
@@ -82,8 +83,9 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
 
   // New signatures (refused outright when the condition is unmet or the state
   // cannot pay the political-capital price this turn).
+  const acceptedSignatures: string[] = [];
   let availablePC = state.macro.politicalCapital;
-  for (const id of directives.signedFacilityIds ?? []) {
+  for (const id of new Set(directives.signedFacilityIds ?? [])) {
     const def = getFacilityDef(id);
     if (!def) continue;
     const fs = getFacilityState(state, id);
@@ -96,6 +98,7 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
       linesAr.push(`${def.titleAr}: التوقيع مرفوض — الشرط غير مستوفٍ هذا الدور`);
       continue;
     }
+    acceptedSignatures.push(id);
     availablePC -= def.politicalCapitalCost;
     if (def.tranches.length > 0) {
       const t = def.tranches[0];
@@ -124,7 +127,7 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
     );
   }
 
-  return { inflowUSD, ringFencedUSD, linesAr };
+  return { inflowUSD, ringFencedUSD, linesAr, acceptedSignatures };
 }
 
 /** Has the player violated this facility's condition this turn? */
@@ -150,7 +153,7 @@ export function facilityBreachTrustPenalty(id: string): number {
 
 /**
  * Mutating: sign new facilities, record tranche draws, enforce breaches,
- * tick condition timers. Runs on the turn-manager's deep copy BEFORE the
+ * tick condition timers. Runs on the turn-manager's deep copy AFTER the
  * audit. It credits ONLY the ring-fenced bucket — general tranches reach
  * reserves through the audit's netUSDDelta (single path, preview-identical).
  */
@@ -163,13 +166,11 @@ export function applyFacilityTurn(state: GameState, directives: TurnDirectives):
   // PC gate used to live only in `canSignFacility` (called from the emergency
   // panel), so an event that drained PC between drafting and commit signed the
   // deal for free.
-  for (const id of directives.signedFacilityIds ?? []) {
+  for (const id of new Set(directives.signedFacilityIds ?? [])) {
     const def = getFacilityDef(id);
     if (!def) continue;
     const fs = ensureFacilityState(state, id);
-    if (fs.status !== 'AVAILABLE') continue;
-    if (state.macro.politicalCapital < def.politicalCapitalCost) continue;
-    if (facilityBreached(state, directives, id)) continue;
+    if (!result.acceptedSignatures.includes(id)) continue;
     fs.status = def.tranches.length > 0 ? 'ACTIVE' : 'COMPLETED';
     fs.tranchesDrawn = 0;
     fs.conditionTurnsLeft =
@@ -196,7 +197,7 @@ export function applyFacilityTurn(state: GameState, directives: TurnDirectives):
   // Mark drawn tranches + handle breaches + tick timers. The timer keeps
   // ticking through COMPLETED (conditionality outlives the last tranche);
   // BREACHED freezes it as a record of when the deal broke.
-  const newlySigned = new Set(directives.signedFacilityIds ?? []);
+  const newlySigned = new Set(result.acceptedSignatures);
   for (const fs of state.facilities ?? []) {
     if (fs.status !== 'ACTIVE' && fs.status !== 'COMPLETED') continue;
     const def = getFacilityDef(fs.id);

@@ -7,8 +7,9 @@ import type {
   ProvincialExecution,
   PatronageExecution,
 } from './types';
+import { acceptedLoans, legacyDebtCouponUSD } from './financing';
 import { IRAN_OIL_COUPON_USD, GROWTH_TUNING, BASELINE_CIVIL_SERVICE_HEADCOUNT } from './constants';
-import { computeFacilityTurn, getFacilityDef, facilityBreached } from './facilities';
+import { computeFacilityTurn, getFacilityDef } from './facilities';
 import { computeAuctionAbsorbedSYP, canAffordDirectiveCost } from './currency';
 import {
   getOligarchTerms,
@@ -375,15 +376,10 @@ export function auditSemiannualBudget(
     oligarchCashInflowSYP += 8_000_000_000;
   }
 
-  // Foreign Loan Disbursements
-  let foreignLoanDisbursementUSD = 0;
-  if (directives.signedLoanIds && state.foreignLoans) {
-    for (const loan of state.foreignLoans) {
-      if (directives.signedLoanIds.includes(loan.id) && !loan.isSigned) {
-        foreignLoanDisbursementUSD += loan.disbursementUSD;
-      }
-    }
-  }
+  // Phase 2 already credited every accepted loan before handing us its
+  // execution plan. Only a standalone audit on unmutated input simulates cash.
+  const foreignLoanDisbursementUSD = plan ? 0 : acceptedLoans(state, directives)
+    .reduce((sum, loan) => sum + loan.disbursementUSD, 0);
 
   // Emergency Sovereign Mortgage Cash Injections
   let mortgageCashInjectionUSD = 0;
@@ -474,16 +470,7 @@ export function auditSemiannualBudget(
   // + semiannual interest on each signed loan at its own rate. Service on a
   // loan starts the turn AFTER signing.
   //
-  // The legacy coupon is scaled by the share of the original $6.1B Paris/Russia
-  // stock still recognised, so repudiating that debt stops the coupon instead
-  // of leaving the state servicing debt it has formally voided. Signed loans
-  // raise the stock above $6.1B but must not raise the legacy coupon, hence the
-  // cap at 1.
-  const LEGACY_DEBT_STOCK_USD = 6_100_000_000;
-  const LEGACY_DEBT_COUPON_USD = 45_000_000;
-  const recognisedStockUSD = Math.max(0, state.macro.sovereignDebtUSD ?? LEGACY_DEBT_STOCK_USD);
-  const legacyStockShare = Math.min(1, recognisedStockUSD / LEGACY_DEBT_STOCK_USD);
-  const legacyCouponUSD = Math.round(LEGACY_DEBT_COUPON_USD * legacyStockShare);
+  const legacyCouponUSD = legacyDebtCouponUSD(state);
   let signedLoanServiceUSD = 0;
   if (state.foreignLoans) {
     for (const loan of state.foreignLoans) {
@@ -507,17 +494,7 @@ export function auditSemiannualBudget(
       ? (macro.iranCouponOverrideUSD ?? IRAN_OIL_COUPON_USD)
       : 0;
   const rescheduleDef = getFacilityDef('facility_iran_reschedule');
-  const rescheduleState = state.facilities?.find((f) => f.id === 'facility_iran_reschedule');
-  const rescheduleWillSign =
-    rescheduleState?.status === 'ACTIVE' ||
-    rescheduleState?.status === 'COMPLETED' ||
-    Boolean(
-      rescheduleDef &&
-        (directives.signedFacilityIds ?? []).includes('facility_iran_reschedule') &&
-        (rescheduleState === undefined || rescheduleState.status === 'AVAILABLE') &&
-        !facilityBreached(state, directives, 'facility_iran_reschedule') &&
-        state.macro.politicalCapital >= rescheduleDef.politicalCapitalCost
-    );
+  const rescheduleWillSign = facilityTurn.acceptedSignatures.includes('facility_iran_reschedule');
   if ((macro.iranOilDebtUSD ?? 0) > 0 && rescheduleDef && rescheduleWillSign) {
     const rescheduleCoupon = rescheduleDef.onSign?.iranCouponUSD;
     if (rescheduleCoupon !== undefined) iranOilCouponUSD = rescheduleCoupon;

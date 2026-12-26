@@ -93,12 +93,10 @@ console.log('=== TEST 6: preview == commit on capacity lines ===');
   const pre = evaluateRehearsalDirectives(structuredClone(s), structuredClone(d));
   const n = simulateTurnTransitions(s, structuredClone(d));
   // Preview deficit must reflect the same capacity bonus as commit
-  // (within the small pre-existing southern-front revenue drift).
   const commitBonus = n.lastTurnAudit!.capacityRevenueBonusSYP;
   check('capacity bonus material', commitBonus > 0, `+${(commitBonus / 1e9).toFixed(2)}B`);
   const commitDef = Math.max(0, n.lastTurnAudit!.expendedSYP - n.lastTurnAudit!.grossCapturedSYP);
-  const drift = Math.abs(pre.deficitSYP - commitDef) / Math.max(1, commitDef);
-  check('preview deficit matches commit deficit (<5%)', drift < 0.05, `${(drift * 100).toFixed(1)}%`);
+  check('preview deficit matches commit deficit exactly', pre.deficitSYP === commitDef);
 }
 
 console.log(failures === 0 ? 'ALL GROWTH-VALVE TESTS PASSED!' : `${failures} FAILURES`);

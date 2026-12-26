@@ -22,7 +22,7 @@
     "test:auction": "tsx scripts/test-dollar-auction.ts",
     "test:audit-split": "tsx scripts/test-audit-split.ts",
     "test:budget": "tsx scripts/test-budget-enforcement.ts",
-    "test:debt": "tsx scripts/test-debt-service.ts",
+    "test:debt": "tsx scripts/test-debt-service.ts && tsx scripts/test-financing.ts",
     "test:debt-repudiation": "tsx scripts/test-debt-repudiation.ts",
     "test:patronage": "tsx scripts/test-pc-patronage.ts",
     "test:facilities": "tsx scripts/test-facilities.ts",

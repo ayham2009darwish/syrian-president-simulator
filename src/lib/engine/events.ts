@@ -213,10 +213,9 @@ export function resolveEventOption(
   const card = ALL_EVENTS.find((e) => e.id === eventId);
   if (!card) return;
 
-  // A crisis that already took the unresolved-crisis penalty cannot later be
-  // resolved for its benefits. Retire any stale copy still sitting in
-  // activeEvents (old saves predating the penalty fix) so it cannot soft-lock.
-  if (state.flags[`event_failed_${eventId}`]) {
+  // A second click or a stale save must not rebook costs or rewards. Remove
+  // the stale card while preserving the order of other simultaneous crises.
+  if (state.flags[`event_failed_${eventId}`] || state.flags[`event_resolved_${eventId}`]) {
     state.activeEvents = state.activeEvents.filter((e) => e.id !== eventId);
     return;
   }

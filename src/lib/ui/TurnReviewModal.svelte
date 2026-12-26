@@ -49,9 +49,9 @@
   let isOverBudget = $derived($budgetStore.remainingPC < 0 || $budgetStore.remainingUSD < 0);
 
   let initialPC = $derived(Math.round($budgetStore.initialPC));
-  let afterPC = $derived(Math.round($budgetStore.remainingPC));
+  let afterPC = $derived(Math.round($projectedTurnStore.politicalCapital.projected));
   let initialUSD = $derived($gameStore.macro.reservesUSD);
-  let afterUSD = $derived($budgetStore.remainingUSD);
+  let afterUSD = $derived($projectedTurnStore.reservesUSD.projected);
   let initialTreasury = $derived($projectedTurnStore.treasurySYP.current);
   let afterTreasury = $derived($projectedTurnStore.treasurySYP.projected);
 
@@ -59,12 +59,7 @@
     ($gameStore.flags?.Debt_Repudiated_Iran_Formal ?? 0) === 1 ||
       ($draftStore.activePoliticalActions ?? []).includes('REPUDIATE_IRAN_FORMAL')
   );
-  let activeIranCouponUSD = $derived(iranCouponRepudiated ? 0 : ($previewRangesStore.iranOilCouponUSD ?? 0));
-  let netAutomaticUSD = $derived(
-    ($previewRangesStore.facilityInflowUSD ?? 0) -
-      ($previewRangesStore.debtServiceUSD ?? 0) -
-      activeIranCouponUSD
-  );
+  let netReserveUSD = $derived($projectedTurnStore.reservesUSD.delta);
   let operatingDeficitSYP = $derived($previewRangesStore.operatingDeficitSYP ?? 0);
 
   let pcTone = $derived(
@@ -364,9 +359,9 @@
               <GroupDivider label="ما سيحدث عند إغلاق الدور" />
               <div class="divide-y divide-[var(--c-line)] border border-[var(--c-line)] bg-[var(--c-strip)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
                 <div class="flex items-center justify-between gap-2 px-3 py-2">
-                  <span class="text-[var(--c-muted)]">الاستقطاعات والتدفقات التلقائية (دولار)</span>
-                  <span dir="ltr" class="num shrink-0 whitespace-nowrap font-bold {netAutomaticUSD >= 0 ? 'text-[var(--c-pos)]' : 'text-[var(--c-text)]'}">
-                    {netAutomaticUSD >= 0 ? '+' : '-'}${formatMillionUSD(Math.abs(netAutomaticUSD))}M
+                  <span class="text-[var(--c-muted)]">صافي تغيّر الاحتياطي (دولار)</span>
+                  <span dir="ltr" class="num shrink-0 whitespace-nowrap font-bold {netReserveUSD >= 0 ? 'text-[var(--c-pos)]' : 'text-[var(--c-text)]'}">
+                    {netReserveUSD >= 0 ? '+' : '-'}${formatMillionUSD(Math.abs(netReserveUSD))}M
                   </span>
                 </div>
                 <div class="flex items-center justify-between gap-2 px-3 py-1.5">
@@ -424,11 +419,11 @@
                 class="pressable flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
               >
                 <span class="min-w-0 font-heading font-bold text-[var(--c-text-2)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
-                  استقطاعات تلقائية
+                  صافي الاحتياطي والعجز التشغيلي
                 </span>
                 <span class="flex shrink-0 items-center gap-2">
                   <span dir="ltr" class="num font-bold text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11.5px]'}">
-                    {netAutomaticUSD >= 0 ? '+' : '-'}${formatMillionUSD(Math.abs(netAutomaticUSD))}M · {formatBillionSYP(operatingDeficitSYP)}B
+                    {netReserveUSD >= 0 ? '+' : '-'}${formatMillionUSD(Math.abs(netReserveUSD))}M · {formatBillionSYP(operatingDeficitSYP)}B
                   </span>
                   <span class="text-[11px] font-bold text-[var(--c-muted)]" aria-hidden="true">
                     {deductionsOpen ? '▲' : '▼'}
@@ -467,7 +462,7 @@
                     </div>
                   {/if}
                   <div class="flex items-center justify-between gap-2 py-1.5 {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
-                    <span class="text-[var(--c-muted)]">العجز الكلي المتوقع (قبل التمويل)</span>
+                    <span class="text-[var(--c-muted)]">العجز التشغيلي المتوقع (قبل التمويل)</span>
                     <span dir="ltr" class="num font-bold text-[var(--c-neg)]">
                       {formatBillionSYP(operatingDeficitSYP)}B
                     </span>
@@ -513,7 +508,7 @@
               {/if}
               {#if afterTreasury < 0}
                 <p class="font-bold leading-[1.45]">
-                  الخزينة ستنتهي بعجز، سيُغطى بالطباعة ما لم تعدّل القرارات.
+                  سيبقى في الخزينة عجز قدره <bdi dir="ltr">{formatBillionSYP(-afterTreasury)}B SP</bdi>. لا طباعة تلقائية. تُحتسب فائدة ٥٪ على العجز في بداية الدور التالي.
                 </p>
               {/if}
             </div>

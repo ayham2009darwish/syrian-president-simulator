@@ -1,9 +1,8 @@
 import { writable, derived } from 'svelte/store';
-import type { TurnDirectives, OligarchPolicyAction, GameState, ProjectedTurnSummary } from '../engine/types';
+import type { TurnDirectives, OligarchPolicyAction, GameState } from '../engine/types';
 import {
   getDefaultTurnDirectives,
-  evaluateRehearsalDirectives,
-  calculateProjectedTurnSummary,
+  previewTurn,
 } from '../engine/turn-manager';
 import { gameStore } from './game-store';
 import {
@@ -24,6 +23,7 @@ import {
   computeFacilityTurn,
   facilityBreached,
 } from '../engine/facilities';
+import { requestedLoans } from '../engine/financing';
 import { BASELINE_MACRO } from '../engine/constants';
 
 export interface TurnBudget {
@@ -63,23 +63,13 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   // affordable plans — e.g. signing the IMF loan and then funding a project.
   let sameTurnInflowUSD = 0;
 
-  // Loans that will actually be signed this turn (Paris repudiation shuts the
-  // western/Gulf windows in PHASE 2 — mirror that gate or the preview promises
-  // money the commit never disburses).
-  for (const loanId of draft.signedLoanIds ?? []) {
-    const loan = gameState.foreignLoans.find((l) => l.id === loanId);
-    if (!loan || loan.isSigned) continue;
-    if (
-      gameState.flags?.Debt_Repudiated_Paris === 1 &&
-      (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')
-    ) {
-      continue;
-    }
-    sameTurnInflowUSD += loan.disbursementUSD;
-  }
+  // Reserve each eligible contract once. The PC guard below still rejects
+  // an overcommitted draft before the engine reaches financing.
+  const loanRequests = requestedLoans(gameState, draft);
+  for (const loan of loanRequests) sameTurnInflowUSD += loan.disbursementUSD;
 
   // Emergency mortgages not yet executed.
-  for (const mortgageId of draft.executedMortgageIds ?? []) {
+  for (const mortgageId of new Set(draft.executedMortgageIds ?? [])) {
     const mort = gameState.sovereignMortgages?.find((m) => m.id === mortgageId);
     if (mort && !mort.isMortgaged) sameTurnInflowUSD += mort.immediateCashUSD;
   }
@@ -175,27 +165,13 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   }
 
   // 6. Foreign Loans (Political Capital commitments)
-  // Mirrors PHASE 2: Paris repudiation shuts the IMF/World Bank and Gulf
-  // windows entirely, so no PC is ever charged for them.
-  if (draft.signedLoanIds && draft.signedLoanIds.length > 0) {
-    for (const loanId of draft.signedLoanIds) {
-      const loan = gameState.foreignLoans.find((l) => l.id === loanId);
-      if (!loan || loan.isSigned) continue;
-      if (
-        gameState.flags?.Debt_Repudiated_Paris === 1 &&
-        (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')
-      ) {
-        continue;
-      }
-      committedPC += loan.politicalCapitalCost;
-    }
-  }
+  for (const loan of loanRequests) committedPC += loan.politicalCapitalCost;
 
   // 6b. Concessional facilities (Political Capital commitments)
   // A facility whose condition is already breached this turn is refused by
   // applyFacilityTurn, so it must not reserve PC in the budget either.
   if (draft.signedFacilityIds && draft.signedFacilityIds.length > 0) {
-    for (const facilityId of draft.signedFacilityIds) {
+    for (const facilityId of new Set(draft.signedFacilityIds)) {
       const def = getFacilityDef(facilityId);
       const existing = gameState.facilities?.find((f) => f.id === facilityId);
       if (def && (!existing || existing.status === 'AVAILABLE')) {
@@ -549,12 +525,11 @@ export const budgetStore = derived(
   ([$game, $draft]) => calculateTurnBudget($game, $draft)
 );
 
-export const previewRangesStore = derived(
+const previewStore = derived(
   [gameStore, draftStore],
-  ([$game, $draft]) => evaluateRehearsalDirectives($game, $draft)
+  ([$game, $draft]) => previewTurn($game, $draft)
 );
 
-export const projectedTurnStore = derived(
-  [gameStore, draftStore],
-  ([$game, $draft]) => calculateProjectedTurnSummary($game, $draft)
-);
+export const previewRangesStore = derived(previewStore, ($preview) => $preview.ranges);
+export const projectedTurnStore = derived(previewStore, ($preview) => $preview.summary);
+export const projectedAuditStore = derived(previewStore, ($preview) => $preview.audit);
