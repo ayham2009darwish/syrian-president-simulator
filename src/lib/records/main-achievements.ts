@@ -1,3 +1,4 @@
+import { hasSouthernReconciliation } from '../engine/southern-accord';
 import { MAX_TURNS } from '../engine/constants';
 import { calculateRealWageUSD } from '../engine/currency';
 import type { GameState, MainRunMeta } from '../engine/types';
@@ -189,7 +190,7 @@ export function evaluateMainAchievements(
     isComplete &&
     nextState.centuryEnding?.id === 'sovereign_phoenix' &&
     nextState.centuryEnding.finalScore >= 90 &&
-    (governorates['as_suwayda']?.suwaydaIntegrationIndex ?? 0) >= 80 &&
+    hasSouthernReconciliation(nextState) &&
     !hasAnySignedForeignDeal(nextState)
   ) {
     out.push('spec_perfect_phoenix');

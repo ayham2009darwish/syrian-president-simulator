@@ -226,7 +226,7 @@ export const MAIN_ACHIEVEMENTS: readonly AchievementDef[] = [
     id: 'spec_perfect_phoenix',
     group: 'special',
     title: 'العنقاء الذهبية بلا ارتهان',
-    description: 'حقق نهاية العنقاء السيادية بدرجة 90 أو أكثر مع وفاق الجنوب ودون توقيع أي قرض أو رهن خارجي',
+    description: 'حقق نهاية العنقاء السيادية بدرجة 90 أو أكثر مع اندماج الجنوب ٨٠٪ فأكثر واحتمال انفصال دون ٦٠٪ في آخر دورين ودون توقيع أي قرض أو رهن خارجي',
     glyph: 'crown-coin',
     difficulty: 3,
   },

@@ -1,3 +1,4 @@
+import { SOUTHERN_TERMS } from '../engine/southern-accord';
 import { quoteDemining } from '../engine/spatial';
 import { writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState, ProjectedTurnSummary } from '../engine/types';
@@ -161,7 +162,7 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
 
   // 4b. Historic Accord upkeep (shuttle diplomacy; falls back to vouchers if broke)
   if (draft.southernPolicy === 'HISTORIC_ACCORD') {
-    committedPC += 4;
+    committedPC += SOUTHERN_TERMS.upkeepPC;
   }
 
   // 5. Oligarch Decisions

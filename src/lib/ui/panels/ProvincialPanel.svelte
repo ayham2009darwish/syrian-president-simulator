@@ -2,7 +2,8 @@
   import { quoteRepair } from '../../engine/provincial-capital';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
-  import { draftStore, budgetStore, calculateTurnBudget } from '../../stores/draft-store';
+  import { signedSouthernAccord } from '../../engine/southern-accord';
+  import { draftStore, budgetStore, calculateTurnBudget, projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import { quoteDemining } from '../../engine/spatial';
   import type { TurnDirectives } from '../../engine/types';
@@ -294,22 +295,9 @@
     return `(${d > 0 ? '+' : ''}${d})`;
   }
 
-  let southProj = $derived.by(() => {
-    const sii = node?.suwaydaIntegrationIndex ?? 8;
-    const ssp = node?.suwaydaSecessionProb ?? 24;
-    let policy = $draftStore.southernPolicy;
-    if (policy === 'HISTORIC_ACCORD' && $budgetStore.remainingPC < 0) policy = 'LOCAL_VOUCHERS';
-    switch (policy) {
-      case 'HISTORIC_ACCORD':
-        return { sii: Math.min(100, sii + 18), ssp: Math.max(0, ssp - 15) };
-      case 'UNCONDITIONAL_AID':
-        return { sii: Math.min(55, sii + 3), ssp: Math.max(0, ssp - 10) };
-      case 'BLOCKADE':
-        return { sii: Math.max(8, Math.floor(sii / 2)), ssp: Math.min(100, ssp + 30) };
-      default:
-        return { sii: Math.min(65, sii + 4), ssp: Math.max(0, ssp - 5) };
-    }
-  });
+  // Read the same settled projection as turn review, including the project,
+  // political capital actually available in Phase 3 and any tension loss.
+  let southProj = $derived($projectedTurnStore.southern);
 
   const SOUTHERN_OPTIONS: StanceOption[] = [
     {
@@ -318,7 +306,7 @@
       title:
         'وفاق السهل والجبل: +18 اندماج، −15 انفصال، −25 غضب عشائري، −5 توتر الجولان، تهدئة السويداء ودرعا، +6 ثقة — بكلفة 4 رصيد سياسي/دور (عند النفاد يتراجع تلقائياً للقسائم)',
       chips: [
-        { text: '+18 اندماج', tone: 'good' },
+        { text: 'حتى +18 اندماج', tone: 'good' },
         { text: '−15 انفصال', tone: 'good' },
         { text: '−25 غضب', tone: 'good' },
         { text: '+6 ثقة', tone: 'good' },
@@ -329,9 +317,9 @@
       value: 'LOCAL_VOUCHERS',
       label: 'قسائم الإغاثة',
       title:
-        'دعم مقنن وهدنة هادئة: +4 اندماج (بسقف 65 — لا يوصل للوفاق الكامل)، −5 انفصال (الوضع الافتراضي، دون كلفة)',
+        'دعم مقنن وهدنة هادئة: +4 اندماج (حتى 65 مع حفظ ما تجاوز السقف)، −5 انفصال (الوضع الافتراضي، دون كلفة)',
       chips: [
-        { text: '+4 اندماج', tone: 'warn' },
+        { text: 'حتى +4 اندماج', tone: 'warn' },
         { text: '−5 انفصال', tone: 'good' },
         { text: 'دون كلفة', tone: 'neutral' },
       ],
@@ -340,7 +328,7 @@
       value: 'UNCONDITIONAL_AID',
       label: 'مساعدات مفتوحة',
       title:
-        'مساعدات مفتوحة: −10 انفصال لكن +20 غضب عشائري في اللجاة (مكاسب محدودة بسقف +55 اندماج)',
+        'مساعدات مفتوحة: −10 انفصال لكن +20 غضب عشائري في اللجاة (حتى 55 اندماج مع حفظ ما تجاوز السقف)',
       chips: [
         { text: '−10 انفصال', tone: 'good' },
         { text: '+20 غضب البدو', tone: 'bad' },
@@ -681,8 +669,8 @@
                 value={$draftStore.southernPolicy}
                 options={SOUTHERN_OPTIONS}
                 columns={2}
-                lockNote={$draftStore.southernPolicy === 'HISTORIC_ACCORD' && $budgetStore.remainingPC < 0
-                  ? 'رصيد سياسي سالب: سيتراجع الوفاق تلقائياً إلى قسائم الإغاثة عند تنفيذ الدور'
+                lockNote={southProj.fellBack
+                  ? 'الرصيد غير كافٍ للوساطة. تتوقع المحاكاة تطبيق القسائم دون كلفة. اختر القسائم أو وفّر أربع نقاط قبل التثبيت.'
                   : ''}
                 dimmed={!row.related}
                 onchange={(v) => {
@@ -691,17 +679,28 @@
               >
                 {#snippet footer()}
                   <div class="space-y-1.5 border-t border-[var(--c-line)] pt-2">
+                    <div class="text-[12px] leading-5 text-[var(--c-muted)]">
+                      <p>{signedSouthernAccord($gameStore) ? 'الاتفاق التاريخي موقّع' : 'لم يُوقّع الاتفاق التاريخي'} ·
+                        {southProj.effective === 'HISTORIC_ACCORD' ? 'وساطة مستمرة بكلفة ٤ نقاط سياسية' : 'دون وساطة مدفوعة'}</p>
+                      <p>وفاق الجنوب · اندماج ٨٠٪ فأكثر واحتمال انفصال دون ٦٠٪ في آخر دورين.
+                        المتوقع {Math.min(2, southProj.stableTurns)} من ٢.</p>
+                      {#if southProj.loss > 0}
+                        <p class="text-[var(--c-neg)]">خسارة {southProj.loss} نقطة اندماج لاستمرار الغضب العشائري عند ٨٠٪ فأكثر دون وساطة.</p>
+                      {:else if southProj.strainTurns > 0}
+                        <p>استمرار الغضب العشائري عند ٨٠٪ فأكثر دون وساطة يخفّض الاندماج نقطتين كل دور بدءاً من الدور التالي.</p>
+                      {/if}
+                    </div>
                     <div class="flex items-center gap-2 text-[11px]">
                       <span class="w-12 shrink-0 text-[var(--c-muted)]">اندماج</span>
                       <div class="relative h-2 flex-1 bg-[var(--c-track)]" title="عتبة الوفاق: 80">
                         <div
                           class="absolute inset-y-0 bg-[var(--c-pos)]"
-                          style="inset-inline-start:0;width:{Math.min(100, southProj.sii)}%;"
+                          style="inset-inline-start:0;width:{Math.min(100, southProj.integration)}%;"
                         ></div>
                         <div class="absolute -inset-y-0.5 w-px bg-[var(--c-accent)]" style="inset-inline-start:80%;" title="عتبة الوفاق: 80"></div>
                       </div>
                       <span dir="ltr" class="num min-w-12 text-end font-bold text-[var(--c-pos)]">
-                        {southProj.sii}{#if deltaChip(southProj.sii, node.suwaydaIntegrationIndex ?? 0)} <span class="text-[var(--c-accent)]">{deltaChip(southProj.sii, node.suwaydaIntegrationIndex ?? 0)}</span>{/if}
+                        {southProj.integration}{#if deltaChip(southProj.integration, node.suwaydaIntegrationIndex ?? 0)} <span class="text-[var(--c-accent)]">{deltaChip(southProj.integration, node.suwaydaIntegrationIndex ?? 0)}</span>{/if}
                       </span>
                     </div>
                     <div class="flex items-center gap-2 text-[11px]">
@@ -709,13 +708,13 @@
                       <div class="relative h-2 flex-1 bg-[var(--c-track)]" title="الكانتونات: 60 — البلقنة: 85">
                         <div
                           class="absolute inset-y-0 bg-[var(--c-neg)]"
-                          style="inset-inline-start:0;width:{Math.min(100, southProj.ssp)}%;"
+                          style="inset-inline-start:0;width:{Math.min(100, southProj.secession)}%;"
                         ></div>
                         <div class="absolute -inset-y-0.5 w-px bg-[var(--c-accent)]" style="inset-inline-start:60%;" title="الكانتونات: 60"></div>
                         <div class="absolute -inset-y-0.5 w-px bg-[var(--c-neg)]" style="inset-inline-start:85%;" title="البلقنة: 85"></div>
                       </div>
                       <span dir="ltr" class="num min-w-12 text-end font-bold text-[var(--c-neg)]">
-                        {southProj.ssp}{#if deltaChip(southProj.ssp, node.suwaydaSecessionProb ?? 0)} <span class="text-[var(--c-accent)]">{deltaChip(southProj.ssp, node.suwaydaSecessionProb ?? 0)}</span>{/if}
+                        {southProj.secession}{#if deltaChip(southProj.secession, node.suwaydaSecessionProb ?? 0)} <span class="text-[var(--c-accent)]">{deltaChip(southProj.secession, node.suwaydaSecessionProb ?? 0)}</span>{/if}
                       </span>
                     </div>
                   </div>

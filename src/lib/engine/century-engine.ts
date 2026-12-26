@@ -1,3 +1,4 @@
+import { hasSouthernReconciliation } from './southern-accord';
 import type { GameState, CenturyEnding } from './types';
 import { calculateRealWageUSD } from './currency';
 
@@ -18,7 +19,7 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
       : 0;
 
   const suwayda = governorates['as_suwayda'];
-  const hasHistoricAccord = (suwayda?.suwaydaIntegrationIndex ?? 0) >= 80;
+  const hasHistoricAccord = hasSouthernReconciliation(state);
   const hasHighSecession = (suwayda?.suwaydaSecessionProb ?? 0) >= 60;
 
   // Composite national score (0 - 100)
@@ -76,7 +77,7 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
   if (hasHistoricAccord) {
     southernTitleAr = 'الجنوب المتصالح والمستقر (وفاق السهل والجبل)';
     southernReportAr =
-      'أثمر الوفاق التاريخي الشجاع بين بدو اللجاة وأهالي جبل العرب عن اندماج كامل للسويداء في مؤسسات الدولة، وازدهرت تجارة الترانزيت عبر معبر نصيب لتصبح شريان الذهب للجنوب السوري.';
+      'استمرّ اندماج السويداء بمعدّل لا يقل عن ٨٠٪ مع بقاء احتمال الانفصال دون ٦٠٪ في آخر دورين. عزّز استقرار الجنوب فرص التعاون بين السهل والجبل.';
   } else if (hasHighSecession) {
     southernTitleAr = 'مستنقع الكانتونات وشبكات التهريب';
     southernReportAr =

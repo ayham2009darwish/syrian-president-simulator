@@ -140,7 +140,7 @@
                   value: `${integrationIndex}%`,
                   pct: integrationIndex,
                   tone: integrationIndex >= 80 ? 'ok' : 'warn',
-                  note: 'مستهدف النهاية الكبرى: 80%+',
+                  note: `وفاق الجنوب · ${Math.min(2, $gameStore.southernProgress?.stableTurns ?? 0)} من دورين مستقرين`,
                 },
                 {
                   label: 'احتقان اللجاة',

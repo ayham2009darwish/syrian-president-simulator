@@ -438,7 +438,16 @@ export interface ProjectedStat {
   isChanged: boolean;
 }
 
+export interface SouthernProgress {
+  effective: SouthernPolicy;
+  fellBack: boolean;
+  strainTurns: number;
+  loss: number;
+  stableTurns: number;
+}
+
 export interface ProjectedTurnSummary {
+  southern: SouthernProgress & { integration: number; secession: number };
   treasurySYP: ProjectedStat;
   reservesUSD: ProjectedStat;
   parallelRateSYP: ProjectedStat;
@@ -577,6 +586,7 @@ export interface MainRunMeta {
 }
 
 export interface GameState {
+  southernProgress?: SouthernProgress;
   turnNumber: number;
   calendarYear: number;
   season: Season;

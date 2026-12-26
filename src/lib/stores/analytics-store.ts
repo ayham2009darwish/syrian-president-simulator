@@ -1,3 +1,4 @@
+import { hasSouthernReconciliation } from '../engine/southern-accord';
 import { get, writable } from 'svelte/store';
 import type { EventCard, GameState, TurnDirectives } from '../engine/types';
 import { MAX_TURNS } from '../engine/constants';
@@ -192,7 +193,7 @@ export function trackAnalyticsEvent(
 
 function deriveSouthernEndingId(state: GameState): string {
   const suwayda = state.governorates?.['as_suwayda'];
-  if ((suwayda?.suwaydaIntegrationIndex ?? 0) >= 80) return 'historic_accord';
+  if (hasSouthernReconciliation(state)) return 'historic_accord';
   if ((suwayda?.suwaydaSecessionProb ?? 0) >= 60) return 'cantons_smuggling';
   return 'frozen_buffer';
 }
