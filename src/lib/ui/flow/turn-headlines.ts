@@ -151,7 +151,7 @@ export function buildTurnHeadlines(state: GameState): HeadlineCard[] {
     kicker: 'الكهرباء · الثالث',
     title: `ساعات التغذية الكهربائية تبلغ ${macro.dailyPowerHours} ساعة يومياً`,
     body:
-      `قدرة التوليد المتاحة ${formatNumber(macro.gridCapacityMW)} ميغاواط، ` +
+      `قدرة المحطات التقليدية العاملة ${formatNumber(macro.gridCapacityMW)} ميغاواط، ` +
       `ويبلغ متوسط التغذية ${macro.dailyPowerHours} ساعة يومياً على المستوى الوطني.`,
     delta: `${macro.dailyPowerHours}`,
     note: 'ساعة/يوم',

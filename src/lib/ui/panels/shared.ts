@@ -219,20 +219,6 @@ export function previewTransitRevenueUSD(
   return Math.round(75_000 * feeUSD * (capturePct / 100) * complianceRate * 0.85);
 }
 
-/** Grid CapEx gain (turn-manager PHASE 4), including the zero-CapEx decay. */
-export function previewGridCapExGain(
-  capexUSD: number,
-  energyCompetence: number,
-  corruptionPct: number
-): { mw: number; hours: number } {
-  if (!(capexUSD > 0)) return { mw: -120, hours: -0.5 };
-  const compFactor = Math.max(0.6, (energyCompetence / 100) * 1.5);
-  const corrupFactor = 1 - (corruptionPct / 100) * 0.4;
-  const effectiveCapExUSD = capexUSD * compFactor * corrupFactor;
-  const mw = Math.round((effectiveCapExUSD / 1_000_000) * 15);
-  return { mw, hours: Number((mw / 250).toFixed(1)) };
-}
-
 /** Wage-bump unrest relief (turn-manager PHASE 6): +25% → -3, uncapped. */
 export function previewWageUnrestRelief(wageBumpPercent: number): number {
   return Math.round((wageBumpPercent / 25) * 3);
@@ -486,7 +472,7 @@ export const STAT_EXPLAINERS_AR: Record<string, string> = {
   civilServiceHeadcount:
     'ملاك موظفي الدولة: شطب الوهمي يوفر الرواتب، واستيعاب المسلحين يكلف لكنه يمتص الاحتقان الأمني.',
   dailyPowerHours:
-    'ساعات التغذية اليومية: الاستثمار الرأسمالي يضيف (كل $1M ≈ +15 ميغاواط ≈ +0.06 ساعة)، وانعدامه يآكل الشبكة -0.5 ساعة كل دور.',
+    'متوسط التغذية الفعلية في المحافظات مرجّحاً بعدد السكان. يتغيّر مع قدرة التوليد والوقود وفاقد الشبكة والطلب الموسمي.',
   reconstructionScore:
     'مؤشر تعافي الخدمات يختلف عن قيمة الأضرار المتبقية، ويرتفع مع الإصلاحات وتحسين الخدمات. فوق 55% مع الهدوء تعود العائلات.',
   mineSaturationPct:

@@ -533,10 +533,10 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
       mapItems.push({
         id: `power_${govId}`,
         section: 'provincial',
-        title: `${powerGov.nameAr} · أولوية تعزيز الكهرباء`,
+        title: `${powerGov.nameAr} · تطوير شبكة الكهرباء المحلية`,
         costText: '-$10.0M',
         costTone: 'neg',
-        note: '-3.00B SP · -4 ساعات تقنين',
+        note: '-3.00B SP · حتى ٣ نقاط تعافٍ دائمة وإغاثة عند العجز',
         onJump: () => jumpToProvince(govId),
         onCancel: () => draftStore.setField('powerBoostGovId', null),
       });

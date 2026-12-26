@@ -7,7 +7,7 @@
  */
 import { get } from 'svelte/store';
 import { createInitialGameState } from '../src/lib/engine/baseline';
-import { getDefaultTurnDirectives } from '../src/lib/engine/turn-manager';
+import { getDefaultTurnDirectives, previewTurn, executeTurnLifecycle } from '../src/lib/engine/turn-manager';
 import {
   calculateTurnBudget,
   draftStore,
@@ -26,7 +26,6 @@ import {
   REMITTANCE_POOL_USD,
   previewComplianceRate,
   previewCorporateTaxSYP,
-  previewGridCapExGain,
   previewTelecomExciseSYP,
   previewTransitRevenueUSD,
   previewWageUnrestRelief,
@@ -352,9 +351,14 @@ console.log('=== Panel previews mirror the engine formulas ===');
     'remittance standard branch uses the $500M pool',
     Math.round((REMITTANCE_POOL_USD * 0.1) / 1_000_000) === 50
   );
-  const grid = previewGridCapExGain(35_000_000, 45, 58);
-  check('grid CapEx gain follows PHASE 4 (272 MW / 1.1h)', grid.mw === 272 && grid.hours === 1.1, `${grid.mw}MW / ${grid.hours}h`);
-  check('zero CapEx decays the grid', previewGridCapExGain(0, 45, 58).mw === -120);
+  const grid = previewTurn(state, freshDraft()).summary;
+  const committed = executeTurnLifecycle(state, freshDraft());
+  check('grid preview adds 272 MW and matches delivered hours',
+    grid.energy.conventionalMW - state.macro.gridCapacityMW === 272 &&
+    grid.dailyPowerHours.projected === committed.macro.dailyPowerHours &&
+    grid.provincialPowerHours.aleppo === Number((24 - committed.governorates.aleppo.dailyBlackoutHours).toFixed(1)));
+  const decay = previewTurn(state, { ...freshDraft(), gridCapExUSD: 0 }).summary;
+  check('zero CapEx decays the grid', decay.energy.conventionalMW - state.macro.gridCapacityMW === -120);
   check('wage unrest relief is uncapped (3/pt per 25%)', previewWageUnrestRelief(100) === 12);
   check('wage unrest relief at 400% is -48, not -45', previewWageUnrestRelief(400) === 48);
 }

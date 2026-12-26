@@ -168,7 +168,7 @@ console.log('\nALL VERIFICATION TESTS PASSED!');
     assert.ok(Math.abs(delivered / people - developed.macro.dailyPowerHours) < 0.1);
     const b = forecast.energy;
     assert.ok(b.availableMW <= Math.min(b.distributionMW, b.transmissionMW));
-    assert.ok(b.batteryMW <= (b.solarMW + b.windMW) * 0.2 * 0.85);
+    assert.ok(b.batteryMW <= (b.solarMW + b.windMW) / 0.8 * 0.2 * 0.85 + 1e-8);
     assert.ok(govs.every(g => g.dailyBlackoutHours >= 0 && g.dailyBlackoutHours <= 24));
   }
   assert.equal(developed.macro.dailyPowerHours, 24);

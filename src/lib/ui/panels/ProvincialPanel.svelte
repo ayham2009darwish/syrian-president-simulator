@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LOCAL_GRID } from '../../engine/energy';
   import { quoteRepair } from '../../engine/provincial-capital';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
@@ -65,8 +66,8 @@
     rows.push({
       label: 'التقنين سا/يوم',
       before: f1(node.dailyBlackoutHours),
-      after: f1(Math.max(2, node.dailyBlackoutHours + p.blackoutHoursDelta)),
-      delta: signed(p.blackoutHoursDelta),
+      after: f1(Math.max(0, node.dailyBlackoutHours + p.blackoutHoursDelta)),
+      delta: signed(Math.max(-node.dailyBlackoutHours, p.blackoutHoursDelta)),
       good: p.blackoutHoursDelta <= 0,
     });
     if (p.mineClearancePct > 0) {
@@ -209,24 +210,22 @@
   );
 
   let isSelectedForPowerBoost = $derived($draftStore.powerBoostGovId === selectedId);
-  let canDeployPowerBoost = $derived(node ? node.dailyBlackoutHours > 2 : false);
-  let canAffordPowerBoost = $derived(
-    $budgetStore.canAffordWithFxCoverage(10_000_000, 3_000_000_000)
-  );
-  let isPowerBoostCoveredByFX = $derived(
-    $budgetStore.isCoveredByFX(10_000_000, 3_000_000_000)
-  );
+  let otherGrid = $derived($gameStore.governorates[$draftStore.powerBoostGovId ?? '']);
+  let gridBudget = $derived(otherGrid
+    ? calculateTurnBudget($gameStore, { ...$draftStore, powerBoostGovId: null })
+    : $budgetStore);
+  let canAffordPowerBoost = $derived(gridBudget.canAffordWithFxCoverage(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
+  let isPowerBoostCoveredByFX = $derived(gridBudget.isCoveredByFX(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
 
   let demBlocked = $derived(canDeployDemining && !isSelectedForDemining && !canAffordDemining);
-  let powerBlocked = $derived(canDeployPowerBoost && !isSelectedForPowerBoost && !canAffordPowerBoost);
+  let powerBlocked = $derived(!isSelectedForPowerBoost && !canAffordPowerBoost);
 
   let projMine = $derived(
     clearance ? (isSelectedForDemining ? clearance.remainingPct : clearance.openingPct) : 0
   );
-  let projBlackout = $derived(
-    node ? (isSelectedForPowerBoost ? Math.max(2, node.dailyBlackoutHours - 4) : node.dailyBlackoutHours) : 0
-  );
-  let powerHrs = $derived(Number((24 - projBlackout).toFixed(1)));
+  let powerHrs = $derived($projectedTurnStore.provincialPowerHours[selectedId] ?? 0);
+  let relief = $derived(isSelectedForPowerBoost ? $projectedTurnStore.energy.reliefHours
+    : Math.min(LOCAL_GRID.reliefHours, Number((24 - powerHrs).toFixed(1))));
 
   let tier = $derived(tierDisplay(node?.tier));
   let damagePct = $derived(node ? governorateDamagePct(node) : 0);
@@ -362,7 +361,7 @@
     if (canDeployDemining && !isSelectedForDemining) {
       items.push({ key: 'demining', tier: demBlocked ? 1 : 0 });
     }
-    if (canDeployPowerBoost && !isSelectedForPowerBoost) {
+    if (node && !isSelectedForPowerBoost) {
       items.push({ key: 'power', tier: powerBlocked ? 1 : 0 });
     }
     if (node?.id === 'as_suwayda') {
@@ -385,7 +384,7 @@
   let doneThisTurnCount = $derived(
     (isProjectCommitted ? 1 : 0) +
       (isSelectedForDemining ? 1 : 0) +
-      (canDeployPowerBoost && isSelectedForPowerBoost ? 1 : 0)
+      (isSelectedForPowerBoost ? 1 : 0)
   );
 
   // Already-enacted / completed states from prior turns or baseline stability.
@@ -393,8 +392,7 @@
     Boolean(
       node &&
         (node.strategicProject.isExecuted ||
-          (node.mineSaturationPct === 0) ||
-          !canDeployPowerBoost)
+          node.mineSaturationPct === 0)
     )
   );
 
@@ -410,7 +408,7 @@
         barTone: (unrest >= 65 ? 'neg' : 'accent') as 'neg' | 'accent',
       },
       {
-        label: 'الكهرباء',
+        label: 'التغذية المتوقعة',
         value: String(powerHrs),
         unit: 'س',
         tone: (isSelectedForPowerBoost ? 'pos' : 'default') as 'pos' | 'default',
@@ -637,16 +635,18 @@
             </ActionRow>
           {:else if row.item.key === 'power'}
             <ActionRow
-              title="تعزيز الكهرباء"
-              description="محولات طوارئ وصيانة خطوط التوتر وتهدئة (-6)"
+              title="تطوير شبكة الكهرباء المحلية"
+              description={otherGrid
+                ? `سيُنقل مخصّص هذا الدور من ${otherGrid.nameAr} إلى ${node.nameAr}`
+                : 'محولات وخطوط جديدة حتى مع اكتمال التغذية · إغاثة مؤقتة عند العجز فقط'}
               cost="-$10M"
               costTone="neg"
-              buttonLabel="تفعيل"
+              buttonLabel={otherGrid ? 'استبدال' : 'تفعيل'}
               locked={powerBlocked}
               lockReason="ميزانية غير كافية ($10M / 3.0B SP)"
               dimmed={!row.related}
               onclick={() => {
-                if (selectedId && canDeployPowerBoost && canAffordPowerBoost) {
+                if (selectedId && canAffordPowerBoost) {
                   fx('confirm');
                   draftStore.setField('powerBoostGovId', selectedId);
                 } else {
@@ -656,7 +656,11 @@
             >
               {#snippet chips()}
                 <FxChip text="-3.0B ل.س" tone="bad" />
-                <FxChip text="+4س تغذية" tone="good" />
+                <FxChip text="حتى +3 نقاط تعافٍ دائمة" tone="good" />
+                <FxChip text="−6 احتقان · +1 ثقة" tone="good" />
+                {#if relief > 0}
+                  <FxChip text={`+${relief} س إغاثة لهذا الدور`} tone="good" />
+                {/if}
                 {#if isPowerBoostCoveredByFX}
                   <FxChip text="مغطى بالنقد الأجنبي" tone="good" />
                 {/if}
@@ -759,9 +763,9 @@
           />
         {/if}
 
-        {#if canDeployPowerBoost && isSelectedForPowerBoost}
+        {#if isSelectedForPowerBoost}
           <DoneRow
-            title="تعزيز الكهرباء"
+            title={`تطوير الشبكة المحلية · ${relief > 0 ? `إغاثة ${relief} س لهذا الدور` : "تغذية كاملة"}`}
             cost="-$10M · -3.0B"
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('power'))}
             onremove={() => draftStore.setField('powerBoostGovId', null)}
@@ -792,14 +796,6 @@
           />
         {/if}
 
-        {#if !canDeployPowerBoost}
-          <DoneRow
-            title="التغذية الكهربائية مستقرة"
-            statusLabel="مستقرة"
-            removable={false}
-            dimmed={Boolean(selectedStat && !isProvincialActionRelated('power'))}
-          />
-        {/if}
       </div>
     {/if}
 

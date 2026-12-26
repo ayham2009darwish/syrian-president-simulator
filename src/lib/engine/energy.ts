@@ -61,13 +61,15 @@ function dispatch(state: GameState, d: TurnDirectives) {
   const gasMW = conventionalMW * 0.66 * fuel;
   const oilMW = conventionalMW * 0.18 * fuel;
   const hydroMW = conventionalMW * 0.16 * (winter ? 0.85 : 0.75);
-  const solarMW = renewableMW * 0.8 * (winter ? 0.18 : 0.27);
-  const windMW = renewableMW * 0.2 * (winter ? 0.36 : 0.28);
+  const rawSolarMW = renewableMW * 0.8 * (winter ? 0.18 : 0.27);
+  const rawWindMW = renewableMW * 0.2 * (winter ? 0.36 : 0.28);
   // Only 80% of variable generation coincides with load. Batteries return
   // at most 85% of the otherwise curtailed fifth, limited by inverter size.
-  const batteryMW = Math.min(renewableMW * 0.04 * readiness, (solarMW + windMW) * 0.2 * 0.85);
+  const solarMW = rawSolarMW * 0.8;
+  const windMW = rawWindMW * 0.8;
+  const batteryMW = Math.min(renewableMW * 0.04 * readiness, (rawSolarMW + rawWindMW) * 0.2 * 0.85);
   const importsMW = 100 * readiness;
-  const generationMW = gasMW + oilMW + hydroMW + (solarMW + windMW) * 0.8 + batteryMW + importsMW;
+  const generationMW = gasMW + oilMW + hydroMW + solarMW + windMW + batteryMW + importsMW;
   const transmissionMW = conventionalMW * 1.05 + renewableMW * 0.16;
   const distributionMW = conventionalMW * 0.94 + renewableMW * 0.21;
   const technicalLoss = 0.22 - 0.15 * readiness;
