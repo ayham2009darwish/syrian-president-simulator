@@ -158,7 +158,17 @@ export interface GovernorateStrategicProject {
   wheatImportSavingsUSD?: number;
 }
 
-export interface GovernorateNode {
+export interface ProvincialCapital {
+  /** Opening capital stock and current physical damage, in USD. */
+  totalCapitalUSD: number;
+  unrepairedDamageUSD: number;
+  /** Cumulative flows since the ledger began. Missing values on old saves mean zero. */
+  repairedCapitalUSD?: number;
+  newCapitalUSD?: number;
+  additionalDamageUSD?: number;
+}
+
+export interface GovernorateNode extends ProvincialCapital {
   id: string;
   nameAr: string;
   nameEn?: string;
@@ -169,8 +179,7 @@ export interface GovernorateNode {
   hostPopulation?: number;
   idpPopulation?: number;
   returneePopulation?: number;
-  totalCapitalUSD: number;
-  unrepairedDamageUSD: number;
+  /** Functional recovery fraction, separate from physical capital. */
   reconstructionScore: number;
   dailyBlackoutHours: number;
   prri: number;

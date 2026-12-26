@@ -13,7 +13,7 @@
   let { node, onselect }: Props = $props();
 
   let tierName = $derived(TIER_NAMES_AR[node.tier] ?? node.tier);
-  let damageB = $derived((node.unrepairedDamageUSD / 1_000_000_000).toFixed(1));
+  let damageB = $derived((node.unrepairedDamageUSD / 1_000_000_000).toFixed(2));
   let prriRounded = $derived(Math.min(100, Math.max(0, Math.round(node.prri))));
 
   let prriToneClass = $derived(

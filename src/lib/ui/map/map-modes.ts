@@ -1,3 +1,4 @@
+import { capitalStockUSD, remainingDamageUSD } from '../../engine/provincial-capital';
 import type { GovernorateNode, UnrestTier } from '../../engine/types';
 
 /**
@@ -91,9 +92,9 @@ export function governoratePowerHours(gov: GovernorateNode): number {
 
 /** Share of the province's capital stock still unrepaired (0–100). */
 export function governorateDamagePct(gov: GovernorateNode): number {
-  const capital = gov.totalCapitalUSD ?? 0;
+  const capital = capitalStockUSD(gov);
   if (capital <= 0) return 0;
-  const pct = ((gov.unrepairedDamageUSD ?? 0) / capital) * 100;
+  const pct = (remainingDamageUSD(gov) / capital) * 100;
   return Math.max(0, Math.min(100, Math.round(pct)));
 }
 
