@@ -1,3 +1,4 @@
+import { MAX_TURNS } from './constants';
 import { Journal } from './ledger';
 import type { GameState, EventCard, EventOption } from './types';
 import { ALL_EVENTS, MASTER_EVENTS, SOUTHERN_EVENTS } from './deck';
@@ -132,6 +133,13 @@ export function validateOptionAvailability(state: GameState, option: EventOption
   return canAffordEventOption(state, option).ok;
 }
 
+const FOLLOW_UP_DELAY = 2;
+
+function isFollowUpDue(state: GameState, id: string): boolean {
+  const turn = state.flags[`event_due_${id}`];
+  return Number.isInteger(turn) && turn > 0 && turn <= state.turnNumber;
+}
+
 /**
  * Draws active events for the current turn based on triggers and seeded randomness.
  */
@@ -156,11 +164,20 @@ export function drawEventsForTurn(state: GameState, prng: PRNG): EventCard[] {
     if (d02 && !state.flags[`event_resolved_${d02.id}`]) drawnRaw.push(d02);
   }
 
-  // Dynamic random draw if no scripted event or pool fallback
+  // Keep the scripted card first, even if a branch matures on its turn.
+  // Due dates survive a save and the draw itself never consumes the branch.
+  for (const card of ALL_EVENTS) {
+    if (card.followUpOnly && isFollowUpDue(state, card.id) &&
+        !state.flags[`event_resolved_${card.id}`]) drawnRaw.push(card);
+  }
+
+  // Dynamic random draw if no scripted event or scheduled outcome
   if (drawnRaw.length === 0) {
     const pool = ALL_EVENTS.filter(
       (e) =>
         !SCRIPTED_EVENT_IDS.has(e.id) &&
+        !e.followUpOnly &&
+        (state.turnNumber + FOLLOW_UP_DELAY <= MAX_TURNS || !e.options.some(o => o.followUpId)) &&
         !state.flags[`event_resolved_${e.id}`] &&
         !drawnRaw.some((d) => d.id === e.id) &&
         (!e.triggerCondition || e.triggerCondition(state))
@@ -228,6 +245,7 @@ export function resolveEventOption(
     return;
   }
 
+  if (card.followUpOnly && !isFollowUpDue(state, card.id)) return;
   const option = card.options.find((o) => o.id === optionId);
   if (!option) return;
 
@@ -419,7 +437,12 @@ export function resolveEventOption(
   journal.capture(state.macro, 'sovereignDebtUSD', 'crisis', optionId);
   journal.capture(state.macro, 'm2MoneySupplySYP', 'printing', optionId);
   journal.close(state);
+  if (option.followUpId && state.turnNumber + FOLLOW_UP_DELAY <= MAX_TURNS) {
+    state.flags[`event_due_${option.followUpId}`] = state.turnNumber + FOLLOW_UP_DELAY;
+  }
+
   // Mark event as resolved
+  delete state.flags[`event_due_${eventId}`];
   state.flags[`event_resolved_${eventId}`] = 1;
   state.activeEvents = state.activeEvents.filter((e) => e.id !== eventId);
 }
@@ -458,6 +481,7 @@ export function applyUnresolvedCrisisPenalty(state: GameState, eventId: string):
   // same way resolveEventOption does — otherwise it stays activeEvents[0] and
   // the player can never get past it.
   state.flags[`event_failed_${eventId}`] = 1;
+  delete state.flags[`event_due_${eventId}`];
   state.flags[`event_resolved_${eventId}`] = 1;
   state.activeEvents = state.activeEvents.filter((e) => e.id !== eventId);
 }

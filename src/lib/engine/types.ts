@@ -503,6 +503,8 @@ export interface EventOption {
   effectRRI: number;
   effectCorruption: number;
   effectCompetence: number;
+  /** A successful choice schedules exactly this branch. */
+  followUpId?: string;
   customEffectAr: string;
   canChoose?: boolean;
   requirementsDescriptionAr?: string;
@@ -536,9 +538,20 @@ export interface EventCard {
     | 'FOOD'
     | 'LOGISTICS'
     | 'SOVEREIGNTY'
-    | 'EDUCATION';
+    | 'EDUCATION'
+    | 'RETURN'
+    | 'HOUSING'
+    | 'SCIENCE'
+    | 'TECHNOLOGY'
+    | 'INSTITUTIONS'
+    | 'SOCIAL'
+    | 'BANKING'
+    | 'INVESTMENT'
+    | 'DIPLOMACY';
   descriptionAr: string;
   turnTrigger?: number;
+  /** Only a preceding choice can schedule this card. */
+  followUpOnly?: boolean;
   targetGovernorateId?: string;
   triggerCondition?: (state: GameState) => boolean;
   options: EventOption[];

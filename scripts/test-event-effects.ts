@@ -110,6 +110,7 @@ for (const card of ALL_EVENTS) {
       for (const field of expected.get(govId)!.keys()) setProbe(gov, field);
     }
 
+    if (card.followUpOnly) state.flags['event_due_' + card.id] = state.turnNumber;
     resolveEventOption(state, card.id, option.id);
 
     for (const [govId, perGov] of expected) {
@@ -140,6 +141,7 @@ console.log('\n=== TEST 2: every effectCompetence is applied exactly once ===');
       const ministries = Object.values(state.ministries);
       const before = ministries.map(m => m.competence);
       check(`${card.id} targets a cabinet portfolio`, !!state.ministries[card.competenceMinistryId]);
+      if (card.followUpOnly) state.flags['event_due_' + card.id] = state.turnNumber;
       resolveEventOption(state, card.id, option.id);
       // All baseline competences are below the taper. Verify each portfolio
       // separately so an unintentional national bonus cannot pass.

@@ -584,6 +584,9 @@
                         {#if eff.customSummaryAr}
                           <FxChip text="{getGovName(eff.governorateId)}: {eff.customSummaryAr}" tone="neutral" />
                         {:else}
+                          {#if eff.skilledLaborCount !== undefined}
+                            <FxChip text="{getGovName(eff.governorateId)}: {signed(eff.skilledLaborCount)} عامل ماهر" tone={eff.skilledLaborCount > 0 ? 'good' : 'bad'} />
+                          {/if}
                           {#if eff.prri !== undefined}
                             <FxChip text="{getGovName(eff.governorateId)}: {eff.prri > 0 ? `+${eff.prri}` : eff.prri} احتقان" tone={eff.prri > 0 ? 'bad' : 'good'} />
                           {/if}

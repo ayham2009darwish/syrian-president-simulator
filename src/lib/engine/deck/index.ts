@@ -10,7 +10,10 @@ import { SERVICES_EVENTS } from './services-events';
 import { DISASTER_EVENTS } from './disaster-events';
 import { DEBT_EVENTS } from './debt-events';
 
+import { REGIONAL_CHAINS } from './regional-chains';
+
 export {
+  REGIONAL_CHAINS,
   MASTER_EVENTS,
   SOUTHERN_EVENTS,
   MONETARY_EVENTS,
@@ -23,11 +26,7 @@ export {
   DEBT_EVENTS,
 };
 
-/**
- * Consolidated master pool: 12 master + 2 southern + 54 thematic cards (68 total).
- * The count is asserted in scripts/verify-events-engine.ts against the decks
- * themselves rather than a hard-coded number, so it cannot go stale again.
- */
+/** Stable card IDs are also used by saved campaigns. Append new decks here. */
 export const ALL_EVENTS: EventCard[] = [
   ...MASTER_EVENTS,
   ...SOUTHERN_EVENTS,
@@ -39,4 +38,5 @@ export const ALL_EVENTS: EventCard[] = [
   ...SERVICES_EVENTS,
   ...DISASTER_EVENTS,
   ...DEBT_EVENTS,
+  ...REGIONAL_CHAINS,
 ];

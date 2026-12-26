@@ -13,6 +13,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
     options: [
       {
         id: 'opt_cement_raid_confiscate',
+        followUpId: 'event_cement_claims',
         labelAr: 'مداهمة المستودعات المحتكرة ومصادرة الإسمنت وطرحه بالسعر الجبري',
         descriptionAr: 'تسيير دوريات الأمن الجنائي والتموين لكسر أقفال المستودعات وبيع الإسمنت لشركات المقاولات الوطنية.',
         costUSD: 0,
@@ -22,7 +23,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -10,
         effectCorruption: -12,
         effectCompetence: 8,
-        customEffectAr: 'كسر الاحتكار فوراً ومصادرة 3.50B SP واستئناف مشاريع البناء (+14 ثقة)',
+        customEffectAr: 'استئناف البناء من المخزون المصادَر. تُراجع مطالبات المودعين بعد دورين.',
         governorateEffects: [
           { governorateId: 'hama', prri: -10, reconstructionPercentagePoints: 8, customSummaryAr: 'توفير الإسمنت لورشات حماة (+8 إعمار)' },
           { governorateId: 'aleppo', reconstructionPercentagePoints: 8, prri: -8, customSummaryAr: 'استئناف إعمار أحياء حلب الشرقية' }
@@ -30,6 +31,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
       },
       {
         id: 'opt_cement_zero_duty_import',
+        followUpId: 'event_cement_freight',
         labelAr: 'فتح باب استيراد الإسمنت الأجنبي دون جمارك لكسر الأسعار',
         descriptionAr: 'السماح بتدفق الإسمنت التركي والمصري عبر الموانئ لخفض الأسعار التنافسية فوراً.',
         requirementsDescriptionAr: 'احتياطي نقد أجنبي >= $35M',
@@ -40,7 +42,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -4,
         effectCompetence: 12,
-        customEffectAr: 'هبوط أسعار الإسمنت بنسبة 40% واستمرار الإعمار على حساب الاحتياطي الأجنبي',
+        customEffectAr: 'تأمين الشحنة على حساب الاحتياطي. تُسوّى أجور الشحن بعد دورين.',
         governorateEffects: [
           { governorateId: 'tartus', reconstructionPercentagePoints: 6, customSummaryAr: 'تفريغ بواخر الإسمنت بمرفأ طرطوس' },
           { governorateId: 'damascus', reconstructionPercentagePoints: 6, prri: -6, customSummaryAr: 'انتعاش ورشات البناء بدمشق' }
@@ -48,8 +50,9 @@ export const INDUSTRY_EVENTS: EventCard[] = [
       },
       {
         id: 'opt_rehab_state_cement_factory',
-        labelAr: 'إعادة تأهيل معمل إسمنت المسلمية الحكومي بحلب بكامل طاقته',
-        descriptionAr: 'تمويل خط إنتاج حكومي استراتيجي يؤمن نصف احتياجات البلاد دون الاعتماد على القطاع الخاص.',
+        followUpId: 'event_cement_skills',
+        labelAr: 'إعادة تأهيل خط إنتاج معمل إسمنت المسلمية بحلب',
+        descriptionAr: 'تخصيص القطع الأجنبي لإصلاح معدات الخط وتدبير مستلزماته محلياً.',
         requirementsDescriptionAr: 'احتياطي نقد أجنبي >= $50M',
         costUSD: 50_000_000,
         costSYP: 2_200_000_000,
@@ -58,10 +61,25 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -6,
         effectCompetence: 16,
-        customEffectAr: 'تحقيق السيادة الصناعية في مواد البناء وتوفير آلاف فرص العمل للشباب',
+        customEffectAr: 'تستفيد ورشات حلب من الإنتاج المحلي، ويُعرض ملف تدريب الفنيين بعد دورين.',
         governorateEffects: [
           { governorateId: 'aleppo', reconstructionPercentagePoints: 12, prri: -12, customSummaryAr: 'تشغيل مجمع إسمنت المسلمية بحلب (+12 إعمار)' }
         ]
+      },
+      {
+        id: 'opt_cement_price_support',
+        followUpId: 'event_cement_invoices',
+        labelAr: 'تغطية فرق سعر الإسمنت لورش السكن المتعثرة',
+        descriptionAr: 'تحصر المساعدة في فواتير هذه الدفعة وتبقى مشاريع الطرق على لائحة الانتظار.',
+        costUSD: 0,
+        costSYP: 5_000_000_000,
+        costPC: 0,
+        effectTrust: 5,
+        effectRRI: -3,
+        effectCorruption: 2,
+        effectCompetence: 0,
+        customEffectAr: 'دعم لمرة واحدة. تُراجع الفواتير بعد دورين.',
+        governorateEffects: [{ governorateId: 'hama', prri: -5, reconstructionPercentagePoints: 3 }],
       }
     ]
   },
