@@ -1,3 +1,4 @@
+import { migrateProvincialCapital } from './provincial-capital';
 import type { GameState } from './types';
 import {
   BASELINE_MACRO,
@@ -11,7 +12,7 @@ import {
 } from './constants';
 
 export function createInitialGameState(seed: number = 20241208): GameState {
-  return {
+  const state: GameState = {
     turnNumber: 1,
     calendarYear: INITIAL_YEAR,
     season: 'H1_HARVEST',
@@ -45,4 +46,6 @@ export function createInitialGameState(seed: number = 20241208): GameState {
       'quneitra>daraa': 25_000,
     },
   };
+  migrateProvincialCapital(state);
+  return state;
 }

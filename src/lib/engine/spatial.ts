@@ -1,3 +1,4 @@
+import { capitalStockUSD, remainingDamageUSD } from './provincial-capital';
 import type { GovernorateNode, UnrestTier, TurnDirectives, MigrationFlow, MigrationSummary } from './types';
 
 /**
@@ -11,7 +12,7 @@ export function calculateProvincialPRRI(
   const wageRatio = foodBasketUSD > 0 ? (foodBasketUSD / Math.max(10, realWageUSD)) : 1.0;
   const wageFactor = Math.min(100, wageRatio * 15) * 0.35;
   const blackoutFactor = (node.dailyBlackoutHours / 24) * 20.0;
-  const damageRatio = node.totalCapitalUSD > 0 ? (node.unrepairedDamageUSD / node.totalCapitalUSD) : 0.5;
+  const damageRatio = capitalStockUSD(node) > 0 ? (remainingDamageUSD(node) / capitalStockUSD(node)) : 0.5;
   const damageFactor = damageRatio * 15.0;
   const sectarianFactor = (node.sectarianAnxiety / 100) * 15.0;
   const securityDampener = (node.securityEfficacy / 100) * 25.0;

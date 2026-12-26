@@ -136,13 +136,14 @@ export function resolveProvincialExecution(
     for (const gov of Object.values(state.governorates)) {
       const proj = gov.strategicProject;
       if (!proj || proj.id !== projId || proj.isExecuted || seen.has(proj.id)) continue;
-      const effectiveReserves = state.macro.reservesUSD + grantBucket;
+      // Only the USD invoice can draw on the grant. It cannot cover a SYP shortfall.
+      const grantCover = Math.min(grantBucket, proj.costUSD);
       if (
         pc < proj.costPoliticalCapital ||
         !canAffordDirectiveCost(
-          effectiveReserves,
+          state.macro.reservesUSD,
           state.macro.treasurySYP,
-          proj.costUSD,
+          proj.costUSD - grantCover,
           proj.costSYP,
           state.macro.parallelRateSYP
         )
@@ -150,7 +151,7 @@ export function resolveProvincialExecution(
         continue;
       }
       pc -= proj.costPoliticalCapital;
-      grantBucket = Math.max(0, grantBucket - Math.min(grantBucket, proj.costUSD));
+      grantBucket -= grantCover;
       seen.add(proj.id);
       plan.projectIds.push(proj.id);
       plan.projectCostUSD += proj.costUSD;

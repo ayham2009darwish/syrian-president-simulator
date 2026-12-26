@@ -110,9 +110,9 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   let committedSYP = 0;
 
   // 1. Provincial Projects (ring-fenced grant dollars pay the USD leg first)
-  for (const projId of draft.provincialProjects || []) {
+  for (const projId of new Set(draft.provincialProjects ?? [])) {
     for (const gov of Object.values(gameState.governorates)) {
-      if (gov.strategicProject && gov.strategicProject.id === projId) {
+      if (gov.strategicProject?.id === projId && !gov.strategicProject.isExecuted) {
         committedPC += gov.strategicProject.costPoliticalCapital;
         const grantCover = Math.min(grantAvailableUSD, gov.strategicProject.costUSD);
         grantAvailableUSD -= grantCover;

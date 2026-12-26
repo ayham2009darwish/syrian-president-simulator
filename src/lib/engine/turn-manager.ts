@@ -1,3 +1,4 @@
+import { applyRepair } from './provincial-capital';
 import type {
   GameState,
   TurnDirectives,
@@ -675,10 +676,7 @@ export function simulateTurnTransitions(
           grantCoverUSD += bucketCover;
         }
 
-        const repairRatio = gov.unrepairedDamageUSD > 0
-          ? (gov.strategicProject.damageRepairedUSD / gov.unrepairedDamageUSD)
-          : (gov.strategicProject.damageRepairedUSD / 1_000_000_000);
-        gov.reconstructionScore = Math.min(1.0, gov.reconstructionScore + repairRatio);
+        applyRepair(gov, gov.strategicProject.damageRepairedUSD);
         gov.prri = Math.max(0, gov.prri + gov.strategicProject.prriDelta);
         gov.dailyBlackoutHours = Math.max(2, gov.dailyBlackoutHours + gov.strategicProject.blackoutHoursDelta);
 

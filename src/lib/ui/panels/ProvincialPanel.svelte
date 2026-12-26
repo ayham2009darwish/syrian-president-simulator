@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { quoteRepair } from '../../engine/provincial-capital';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
   import { draftStore, budgetStore } from '../../stores/draft-store';
@@ -82,12 +83,20 @@
         good: true,
       });
     }
-    if (p.damageRepairedUSD > 0) {
+    if (p.damageRepairedUSD > 0 && !p.isExecuted) {
+      const repair = quoteRepair(node, p.damageRepairedUSD);
       rows.push({
         label: 'الضرر $B',
         before: (node.unrepairedDamageUSD / 1e9).toFixed(2),
-        after: (Math.max(0, node.unrepairedDamageUSD - p.damageRepairedUSD) / 1e9).toFixed(2),
-        delta: `-${(p.damageRepairedUSD / 1e9).toFixed(2)}`,
+        after: (repair.remainingUSD / 1e9).toFixed(2),
+        delta: `-${(repair.repairedUSD / 1e9).toFixed(2)}`,
+        good: true,
+      });
+      rows.push({
+        label: 'تعافي الخدمات %',
+        before: f1(node.reconstructionScore * 100),
+        after: f1(repair.recovery * 100),
+        delta: signed(Number(((repair.recovery - node.reconstructionScore) * 100).toFixed(1))),
         good: true,
       });
     }
@@ -834,6 +843,18 @@
             <dd dir="ltr" class="num font-bold text-[var(--c-neg)]">
               ${(node.unrepairedDamageUSD / 1_000_000_000).toFixed(2)}B
             </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 border-t border-[var(--c-line)] py-1.5">
+            <dt class="text-[var(--c-muted)]">الإصلاحات المنجزة</dt>
+            <dd dir="ltr" class="num font-bold text-[var(--c-pos)]">${((node.repairedCapitalUSD ?? 0) / 1e9).toFixed(2)}B</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 border-t border-[var(--c-line)] py-1.5">
+            <dt class="text-[var(--c-muted)]">أصول جديدة</dt>
+            <dd dir="ltr" class="num font-bold text-[var(--c-text)]">${((node.newCapitalUSD ?? 0) / 1e9).toFixed(2)}B</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-2 border-t border-[var(--c-line)] py-1.5">
+            <dt class="text-[var(--c-muted)]">تعافي الخدمات</dt>
+            <dd dir="ltr" class="num font-bold text-[var(--c-text)]">{(node.reconstructionScore * 100).toFixed(1)}%</dd>
           </div>
           <div class="flex items-baseline justify-between gap-2 border-t border-[var(--c-line)] py-1.5">
             <dt class="text-[var(--c-muted)]">أصول قبل الحرب</dt>
