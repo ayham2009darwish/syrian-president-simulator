@@ -30,6 +30,7 @@ import {
 } from './currency';
 import { drawEventsForTurn } from './events';
 import { checkFailStates } from './fail-states';
+import { closeSouthernPeriod, SOUTHERN_TERMS } from './southern-accord';
 import { projectCenturyOutcome } from './century-engine';
 import {
   updateSouthernFront,
@@ -479,8 +480,8 @@ export function simulateTurnTransitions(
   // fall back to vouchers for the turn (no hidden free ride).
   let southPolicy = directives.southernPolicy;
   if (southPolicy === 'HISTORIC_ACCORD') {
-    if (next.macro.politicalCapital >= 4) {
-      next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 4);
+    if (next.macro.politicalCapital >= SOUTHERN_TERMS.upkeepPC) {
+      next.macro.politicalCapital -= SOUTHERN_TERMS.upkeepPC;
     } else {
       southPolicy = 'LOCAL_VOUCHERS';
     }
@@ -623,6 +624,7 @@ export function simulateTurnTransitions(
     ).clearedPercent;
   }
   updateClearanceProgress(next, clearedPoints);
+  closeSouthernPeriod(next, directives.southernPolicy, southPolicy);
 
   // Power supply boost for a single governorate: only if blackout > 2 h
   // (checked before the action) and affordable.
@@ -1058,6 +1060,11 @@ function summarizeProjection(
   );
 
   return {
+    southern: {
+      ...projected.southernProgress!,
+      integration: projected.governorates.as_suwayda?.suwaydaIntegrationIndex ?? 0,
+      secession: projected.governorates.as_suwayda?.suwaydaSecessionProb ?? 0,
+    },
     treasurySYP: makeStat(
       currentState.macro.treasurySYP,
       projected.macro.treasurySYP,

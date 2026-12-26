@@ -1,3 +1,4 @@
+import { cappedImprovement } from './southern-accord';
 import { BASELINE_COMMISSIONS, BASELINE_GOVERNORATES } from './constants';
 import { capitalStockUSD, remainingDamageUSD, quoteRepair } from './provincial-capital';
 import type { GameState, DeminingQuote, GovernorateNode, UnrestTier, TurnDirectives, MigrationFlow, MigrationSummary } from './types';
@@ -78,7 +79,7 @@ export function updateSouthernFront(
         suwayda.prri = Math.max(10, suwayda.prri - 8);
         break;
       case 'UNCONDITIONAL_AID':
-        sii = Math.min(55, sii + 3);
+        sii = cappedImprovement(sii, 3, 55);
         ssp = Math.max(0, ssp - 10);
         tri = Math.min(100, tri + 20);
         break;
@@ -91,7 +92,7 @@ export function updateSouthernFront(
         suwayda.prri = Math.min(100, suwayda.prri + 25);
         break;
       case 'LOCAL_VOUCHERS':
-        sii = Math.min(65, sii + 4);
+        sii = cappedImprovement(sii, 4, 65);
         ssp = Math.max(0, ssp - 5);
         tri = Math.max(0, tri - 2);
         break;

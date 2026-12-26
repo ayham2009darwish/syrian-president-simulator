@@ -21,7 +21,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -6,
         effectCompetence: 8,
-        customEffectAr: 'تحقيق الوفاق التاريخي: خفض مؤشر الانفصال بالسويداء وغضب القبائل إلى الصفر',
+        customEffectAr: 'توقيع الوفاق التاريخي ورفع الاندماج إلى ١٠٠٪ وخفض احتمال الانفصال والغضب العشائري إلى الصفر',
       },
       {
         id: 'opt_disarm_suwayda',
