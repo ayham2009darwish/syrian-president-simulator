@@ -224,6 +224,9 @@ export interface CommissionState {
 }
 
 export interface TurnDirectives {
+  construction?: import('./development').Contract;
+  importMaterials?: boolean;
+  maintainAssets?: boolean;
   wageBumpPercent: number;
   wageRecurring?: boolean;
   foodSubsidyLevel: 'AUSTERE' | 'STANDARD' | 'GENEROUS' | null;
@@ -588,7 +591,10 @@ export interface MainRunMeta {
   recorded?: boolean;
 }
 
+export type Difficulty = 'sandbox' | 'easy' | 'normal' | 'hard' | 'realistic';
 export interface GameState {
+  industry?: import('./development').Industry;
+  difficulty?: Difficulty;
   workforce?: import('./workforce').Workforce;
   southernProgress?: SouthernProgress;
   turnNumber: number;

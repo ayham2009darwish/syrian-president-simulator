@@ -1202,10 +1202,10 @@
 {/if}
 
 {#if $saveWarning && !archiveOpen}
-  <button type="button" role="alert" class="pointer-events-auto fixed inset-x-4 bottom-4 z-[170] mx-auto min-h-11 max-w-lg border border-[var(--c-neg)] bg-[var(--c-bg)] p-3 text-sm text-[var(--c-text)]" onclick={() => {
+  <button type="button" class="pointer-events-auto fixed inset-x-4 bottom-4 z-[170] mx-auto min-h-11 max-w-lg border border-[var(--c-neg)] bg-[var(--c-bg)] p-3 text-sm text-[var(--c-text)]" onclick={() => {
     uiStore.setSettingsOpen(true);
     queueMicrotask(() => archiveOpen = true);
   }}>
-    {$saveWarning} · فتح الأرشيف
+    <span role="alert">{$saveWarning}</span> · فتح الأرشيف
   </button>
 {/if}

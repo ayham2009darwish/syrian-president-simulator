@@ -1,3 +1,4 @@
+import { quoteContract } from '../engine/development';
 import { currentCampaign, saveDraft } from './campaign';
 import { SOUTHERN_TERMS } from '../engine/southern-accord';
 import { quoteDemining } from '../engine/spatial';
@@ -230,6 +231,9 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     committedSYP += 9_000_000_000;
   }
 
+  const contract = quoteContract(gameState, draft.construction);
+  committedUSD += contract?.costUSD ?? 0;
+  committedSYP += contract?.costSYP ?? 0;
   // 9. Central Bank Dollar Auction
   committedUSD += draft.dollarAuctionUSD || 0;
 
@@ -388,6 +392,7 @@ function createDraftStore() {
       update((d) => ({
         ...d,
         workforceStrategy: 'MAINTAIN',
+        construction: undefined,
         wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
         // Reset one-time executed financial asset transactions that already modified GameState:
         signedLoanIds: [],
@@ -511,5 +516,6 @@ const previewStore = derived(
 );
 
 export const previewRangesStore = derived(previewStore, ($preview) => $preview.ranges);
+export const industryPreview = derived(previewStore, ($preview) => $preview.industry);
 export const projectedTurnStore = derived(previewStore, ($preview) => $preview.summary);
 export const projectedTransactionsStore = derived(previewStore, ($preview) => $preview.transactions);

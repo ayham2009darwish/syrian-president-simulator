@@ -1,3 +1,4 @@
+import { settleCementChoice } from './development';
 import { Journal } from './ledger';
 import type { GameState, EventCard, EventOption } from './types';
 import { ALL_EVENTS, MASTER_EVENTS, SOUTHERN_EVENTS } from './deck';
@@ -394,6 +395,8 @@ export function resolveEventOption(
       0
     );
   }
+
+  settleCementChoice(state, optionId);
 
   // Handle specific historic flags
   if (optionId === 'opt_historic_accord') {

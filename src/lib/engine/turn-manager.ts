@@ -102,6 +102,7 @@ export function hasDraftSelections(directives: TurnDirectives): boolean {
   if (!directives) return false;
   const def = getDefaultTurnDirectives();
   return (
+    !!directives.construction || directives.importMaterials === false || directives.maintainAssets === false ||
     directives.wageBumpPercent !== def.wageBumpPercent ||
     (directives.foodSubsidyLevel != null && directives.foodSubsidyLevel !== def.foodSubsidyLevel) ||
     (directives.workforceStrategy != null && directives.workforceStrategy !== def.workforceStrategy) ||
@@ -1026,6 +1027,7 @@ export function calculateProjectedTurnSummary(
 export function previewTurn(state: GameState, directives: TurnDirectives) {
   const projected = simulateTurnTransitions(state, directives);
   return {
+    industry: projected.industry,
     ranges: rehearsalRanges(state, projected),
     summary: summarizeProjection(state, directives, projected),
     audit: projected.lastTurnAudit!,

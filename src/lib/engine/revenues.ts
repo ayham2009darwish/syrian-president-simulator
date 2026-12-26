@@ -1,3 +1,4 @@
+import { develop } from './development';
 import { staffingQuote } from './workforce';
 import { payroll } from './payroll';
 import { quoteDemining } from './spatial';
@@ -395,7 +396,10 @@ export function auditSemiannualBudget(
   // Tied humanitarian food aid (strictly for grain/flour, non-discretionary)
   const tiedAidUSD = 160_000_000;
 
+  const contract = develop(state, directives);
+  const production = state.industry!;
   const discretionaryCapturedUSD = postTotal(journal, 'reservesUSD', 1, [
+    ['output', production.soldUSD, true],
     ['phosphate', phosphateUSD, true], ['oil', oilCapturedUSD, true], ['flight', airspaceUSD, true],
     ['transit', nassibUSD, true, 'nassibTransitFeeUSD'], ['ports', portUSD, true],
     ['remittances', remittanceCapturedUSD, true, 'remittanceCaptureSpread'],
@@ -561,6 +565,9 @@ export function auditSemiannualBudget(
   // Report the full expense but only debit the uncovered project amount
   // from free reserves. The restricted cost is posted at execution.
   const expendedUSD = grantCoverUSD + postTotal(journal, 'reservesUSD', -1, [
+    ['development', contract.costUSD, false, directives.construction?.sector],
+    ['materials', production.importedUSD, true, 'importMaterials'],
+    ['machinery', production.upkeepUSD, true, 'maintainAssets'],
     ['wheat', netWheatImportUSD, true, 'wheatProcurement'], ['fuel', fuelImportUSD, true, 'dieselSmuggling'],
     ['grid', gridCapExUSD, true, 'gridCapExUSD'], ['coupon', legacyCouponUSD, true],
     ['interest', signedLoanServiceUSD, true], ['oilInterest', iranOilCouponUSD, true],
@@ -679,6 +686,7 @@ export function auditSemiannualBudget(
     ['allowance', populistGrantSYP, false, 'populistGrant'], ['charity', charityFundSYP, true, 'charityFundActive'],
   ]);
   const investmentExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
+    ['development', contract.costSYP, false, directives.construction?.sector],
     ['clearance', deminingSYP, false, directives.deminingPriorityId ?? undefined],
     ['power', powerBoostSYP, false, directives.powerBoostGovId ?? undefined],
     ['procurement', wheatDomesticProcurementSYP, true, 'wheatProcurement'],
