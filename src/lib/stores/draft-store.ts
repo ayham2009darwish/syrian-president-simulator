@@ -1,3 +1,4 @@
+import { currentCampaign, saveDraft } from './campaign';
 import { writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState, ProjectedTurnSummary } from '../engine/types';
 import {
@@ -327,7 +328,6 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   };
 }
 
-const DRAFT_STORAGE_KEY = 'syria_president_draft_v1';
 
 /**
  * Decrees whose effect is a standing state (continuous toggle) or a per-turn
@@ -362,45 +362,14 @@ export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirec
   return normalized;
 }
 
-function loadStoredDraft(): TurnDirectives {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const saved = window.localStorage.getItem(DRAFT_STORAGE_KEY);
-      if (saved) {
-        return normalizeStoredDraft(JSON.parse(saved));
-      }
-    }
-  } catch (e) {
-    // Corrupt JSON, a partial write, or blocked storage (SecurityError in
-    // sandboxed/private contexts) must fall back to a fresh draft, never
-    // abort store initialisation.
-    console.error('Failed to load saved draft:', e);
-  }
-  return getDefaultTurnDirectives();
-}
-
-function persistDraft(draft: TurnDirectives): void {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-    }
-  } catch (e) {
-    console.error('Failed to save draft:', e);
-  }
-}
-
 function createDraftStore() {
-  const initial = loadStoredDraft();
+  const initial = normalizeStoredDraft(currentCampaign().draft);
   const { subscribe, set, update } = writable<TurnDirectives>(initial);
-
-  if (typeof window !== 'undefined') {
-    subscribe((draft) => {
-      persistDraft(draft);
-    });
-  }
+  subscribe(saveDraft);
 
   return {
     subscribe,
+    restore: (draft: TurnDirectives) => set(normalizeStoredDraft(draft)),
     setField: <K extends keyof TurnDirectives>(field: K, value: TurnDirectives[K]) => {
       update((d) => ({ ...d, [field]: value }));
     },

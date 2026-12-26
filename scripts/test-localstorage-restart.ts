@@ -96,7 +96,7 @@ async function runTest() {
     await sleep(1200);
 
     // 1. Verify localStorage has initial state saved
-    const stored = await evalCode(`Boolean(localStorage.getItem('president_game_state_v1'))`);
+    const stored = await evalCode(`Boolean(localStorage.getItem('president_campaign_v2'))`);
     console.log('1. localStorage has initial state saved:', stored);
     assert(stored, 'State was not saved to localStorage on initial load');
 
@@ -123,7 +123,7 @@ async function runTest() {
     console.log('2. Game advanced to Turn 02:', turn2Check);
     assert(turn2Check, 'UI did not advance to Turn 02');
 
-    const storedTurn = await evalCode(`JSON.parse(localStorage.getItem('president_game_state_v1')).turnNumber`);
+    const storedTurn = await evalCode(`JSON.parse(localStorage.getItem('president_campaign_v2')).game.turnNumber`);
     console.log('3. Stored turnNumber in localStorage is:', storedTurn);
     assert(storedTurn === 2, `Expected turnNumber 2 in localStorage, got ${storedTurn}`);
 
@@ -210,7 +210,7 @@ async function runTest() {
       `document.querySelector('header[aria-label="الشريط السيادي للمؤشرات"]')?.textContent?.includes('01/40')`
     );
     const storedTurnAfterRestart = await evalCode(
-      `JSON.parse(localStorage.getItem('president_game_state_v1')).turnNumber`
+      `JSON.parse(localStorage.getItem('president_campaign_v2')).game.turnNumber`
     );
     console.log('7. After confirm restart, back to Turn 01:', backToTurn1, 'stored turn:', storedTurnAfterRestart);
     assert(backToTurn1 && storedTurnAfterRestart === 1, 'Simulation did not reset to Turn 01');

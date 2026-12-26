@@ -1,3 +1,4 @@
+import { CAMPAIGN_KEY, LEGACY_GAME } from './save-migration';
 import { writable } from 'svelte/store';
 
 export interface UIState {
@@ -34,7 +35,7 @@ export interface UIState {
 
 const TOUR_KEY = 'president_guide_tour_v2';
 const STARTED_KEY = 'president_has_started_v1';
-const GAME_STATE_KEY = 'president_game_state_v1';
+
 
 function checkTourSeen(): boolean {
   try {
@@ -52,9 +53,10 @@ function checkGameStarted(): boolean {
     if (typeof window !== 'undefined' && window.localStorage) {
       if (window.localStorage.getItem(STARTED_KEY) === 'true') return true;
       if (window.localStorage.getItem(TOUR_KEY) === 'true') return true;
-      const raw = window.localStorage.getItem(GAME_STATE_KEY);
+      const raw = window.localStorage.getItem(CAMPAIGN_KEY) ?? window.localStorage.getItem(LEGACY_GAME);
       if (raw) {
-        const parsed = JSON.parse(raw);
+        const saved = JSON.parse(raw);
+        const parsed = saved?.game ?? saved;
         if (parsed && typeof parsed.turnNumber === 'number' && parsed.turnNumber > 1) {
           return true;
         }
