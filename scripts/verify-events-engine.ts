@@ -10,6 +10,8 @@ import {
   DISASTER_EVENTS,
   DEBT_EVENTS,
   SOVEREIGNTY_EVENTS,
+  REGIONAL_CHAINS,
+  DEVELOPMENT_EVENTS,
 } from '../src/lib/engine/deck';
 import { drawEventsForTurn, resolveEventOption, validateOptionAvailability } from '../src/lib/engine/events';
 import { createInitialGameState } from '../src/lib/engine/baseline';
@@ -35,6 +37,8 @@ const DECKS: Record<string, readonly unknown[]> = {
   DISASTER_EVENTS,
   DEBT_EVENTS,
   SOVEREIGNTY_EVENTS,
+  REGIONAL_CHAINS,
+  DEVELOPMENT_EVENTS,
 };
 for (const [name, deck] of Object.entries(DECKS)) {
   console.log(`  ${name}: ${deck.length}`);
@@ -201,3 +205,50 @@ if (simState.activeEvents.length !== 0) {
 }
 
 console.log(`\n ALL TESTS PASSED SUCCESSFULLY! Master deck of ${ALL_EVENTS.length} events verified.`);
+
+// A save between stages must deliver only the chosen branch on the due turn,
+// even alongside a mandatory event. Test every authored route through the resolver.
+const destinations = new Set<string>();
+const bareState = createInitialGameState(11);
+const byId = new Map(ALL_EVENTS.map(card => [card.id, card]));
+for (const card of ALL_EVENTS) {
+  if (!bareState.ministries[card.competenceMinistryId]) throw Error(card.id + ' missing ministry');
+  const choices = new Set<string>();
+  for (const opt of card.options) {
+    if (choices.has(opt.id)) throw Error('Repeated option ' + opt.id);
+    choices.add(opt.id);
+    for (const n of [opt.costSYP, opt.costUSD, opt.costPC, opt.effectTrust, opt.effectCorruption, opt.effectRRI, opt.effectCompetence]) {
+      if (!Number.isSafeInteger(n)) throw Error('Invalid option units ' + opt.id);
+    }
+    const target = opt.followUpId;
+    if (!target) continue;
+    if (card.followUpOnly || !byId.get(target)?.followUpOnly || destinations.has(target)) {
+      throw Error('Invalid branch ' + target);
+    }
+    destinations.add(target);
+    const state = structuredClone(richState);
+    state.turnNumber = 3;
+    state.macro.politicalCapital = 200;
+    resolveEventOption(state, card.id, opt.id);
+    if (!state.flags['event_resolved_' + card.id]) throw Error('Choice failed ' + opt.id);
+    const restored: GameState = JSON.parse(JSON.stringify(state));
+    restored.turnNumber = 4;
+    if (drawEventsForTurn(restored, prng).some(c => c.followUpOnly)) throw Error('Early branch ' + target);
+    restored.turnNumber = 5;
+    restored.activeEvents = structuredClone(drawEventsForTurn(restored, prng));
+    const branches = restored.activeEvents.filter(c => c.followUpOnly);
+    if (restored.activeEvents[0]?.id !== 'event_05_bab_el_mandeb' ||
+        branches.length !== 1 || branches[0].id !== target) throw Error('Wrong branch ' + target);
+    resolveEventOption(restored, target, branches[0].options[0].id);
+    if (!restored.flags['event_resolved_' + target] || drawEventsForTurn(restored, prng).some(c => c.followUpOnly)) {
+      throw Error('Branch not retired ' + target);
+    }
+  }
+}
+if (destinations.size !== ALL_EVENTS.filter(c => c.followUpOnly).length) throw Error('Unreachable follow-up');
+for (const card of ALL_EVENTS) {
+  if (!card.followUpOnly && !card.options.some(o => o.followUpId)) bareState.flags['event_resolved_' + card.id] = 1;
+}
+bareState.turnNumber = 39;
+if (drawEventsForTurn(bareState, prng).length) throw Error('Unfinishable chain in final turns');
+console.log(`Verified ${destinations.size} exclusive branches after save, scripted draw and resolution.`);

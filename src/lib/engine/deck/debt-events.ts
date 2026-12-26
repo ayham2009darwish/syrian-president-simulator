@@ -7,6 +7,7 @@ import type { EventCard } from '../types';
 export const DEBT_EVENTS: EventCard[] = [
   {
     id: 'event_debt_coast_fuel_sabotage',
+    competenceMinistryId: 'energy',
     titleAr: 'تخريب خطوط الفيول في الساحل رداً على التنصل من الديون الروسية',
     category: 'SECURITY',
     sourceAr: 'إدارة مرفأ طرطوس / شبكات متعهدي المحروقات الساحلية',
@@ -76,6 +77,7 @@ export const DEBT_EVENTS: EventCard[] = [
   },
   {
     id: 'event_debt_suwayda_contraband_surge',
+    competenceMinistryId: 'local_admin',
     titleAr: 'طفرة التهريب في الجنوب بعد وقف القسط النفطي الإيراني',
     category: 'SOUTHERN',
     sourceAr: 'وجهاء جبل العرب / قيادة شرطة درعا',
@@ -142,6 +144,7 @@ export const DEBT_EVENTS: EventCard[] = [
   },
   {
     id: 'event_debt_hasakah_oil_wheat_squeeze',
+    competenceMinistryId: 'agriculture',
     titleAr: 'ابتزاز نفطي وقمحي في الجزيرة بعد التنصل من طهران',
     category: 'SECURITY',
     sourceAr: 'مديرية الحبوب بالحسكة / إدارة حقول رميلان',

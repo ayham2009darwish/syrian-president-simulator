@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
-  import { canAffordEventOption } from '../engine/events';
+  import { canAffordEventOption, eventCompetenceDelta } from '../engine/events';
   import GameIcon from './GameIcon.svelte';
   import FxChip from './kit/FxChip.svelte';
   import { focusTrap } from './actions/focus-trap';
@@ -253,10 +253,12 @@
     if (opt.effectCorruption !== 0) {
       chips.push({ text: `فساد ${signed(opt.effectCorruption)}`, tone: opt.effectCorruption > 0 ? 'bad' : 'good' });
     }
-    if (opt.effectCompetence !== 0) {
+    const ministry = currentEvent && $gameStore.ministries[currentEvent.competenceMinistryId];
+    if (ministry && opt.effectCompetence !== 0) {
+      const delta = eventCompetenceDelta(ministry.competence, opt.effectCompetence);
       chips.push({
-        text: `كفاءة ${signed(opt.effectCompetence)}`,
-        tone: opt.effectCompetence > 0 ? 'good' : 'bad',
+        text: `كفاءة ${ministry.nameAr} ${signed(+delta.toFixed(1))}`,
+        tone: delta >= 0 ? 'good' : 'bad',
       });
     }
     return chips;
@@ -582,6 +584,9 @@
                         {#if eff.customSummaryAr}
                           <FxChip text="{getGovName(eff.governorateId)}: {eff.customSummaryAr}" tone="neutral" />
                         {:else}
+                          {#if eff.skilledLaborCount !== undefined}
+                            <FxChip text="{getGovName(eff.governorateId)}: {signed(eff.skilledLaborCount)} عامل ماهر" tone={eff.skilledLaborCount > 0 ? 'good' : 'bad'} />
+                          {/if}
                           {#if eff.prri !== undefined}
                             <FxChip text="{getGovName(eff.governorateId)}: {eff.prri > 0 ? `+${eff.prri}` : eff.prri} احتقان" tone={eff.prri > 0 ? 'bad' : 'good'} />
                           {/if}

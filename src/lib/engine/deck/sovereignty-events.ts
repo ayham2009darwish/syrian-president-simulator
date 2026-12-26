@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const SOVEREIGNTY_EVENTS: EventCard[] = [
   {
     id: 'event_32_nassib_transit_closure',
+    competenceMinistryId: 'finance',
     titleAr: 'أزمة تعليق عبور الشاحنات في معبر نصيب الحدودي مع الأردن',
     category: 'SOUTHERN',
     sourceAr: 'الجمارك العامة / وزارة الخارجية والمغتربين',
@@ -66,6 +67,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_33_quneitra_buffer_incursion',
+    competenceMinistryId: 'local_admin',
     titleAr: 'توغل عسكري في المنطقة العازلة وتجريف أراضي ريف القنيطرة',
     category: 'SOUTHERN',
     sourceAr: 'قيادة المنطقة الجنوبية / لجنة الهدنة وقوات أندوف (UNDOF)',
@@ -126,6 +128,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_34_suwayda_civil_disobedience',
+    competenceMinistryId: 'local_admin',
     titleAr: 'العصيان المدني وإغلاق الإدارات الحكومية والمالية في السويداء',
     category: 'SOUTHERN',
     sourceAr: 'مجلس محافظة السويداء / دار طائفة الموحدين المسلمين',
@@ -186,6 +189,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_35_hasakah_wheat_price_war',
+    competenceMinistryId: 'agriculture',
     titleAr: 'حرب أسعار شراء القمح مع الإدارة الذاتية في الجزيرة السورية',
     category: 'AGRICULTURE',
     sourceAr: 'المؤسسة السورية للحبوب / مكتب الأمن الوطني',
@@ -247,6 +251,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_36_albukamal_iraq_levy',
+    competenceMinistryId: 'finance',
     titleAr: 'نزاع رسوم الترانزيت على معبر البوكمال مع السلطات العراقية',
     category: 'TRADE',
     sourceAr: 'مديرية الجمارك العامة / إدارة معبر البوكمال الحدودي',
@@ -308,6 +313,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_37_deir_ez_zor_tribal_revolt',
+    competenceMinistryId: 'local_admin',
     titleAr: 'انتفاضة العشائر العربية وقطع المعابر النهرية في دير الزور',
     category: 'SECURITY',
     sourceAr: 'شعبة الاستخبارات العسكرية / وجهاء قبائل العكيدات والبقارة',
@@ -368,6 +374,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_38_lebanon_refugee_deportation',
+    competenceMinistryId: 'disaster',
     titleAr: 'موجة ترحيل مفاجئة لآلاف اللاجئين السوريين من لبنان',
     category: 'SOVEREIGNTY',
     sourceAr: 'إدارة الهجرة والجوازات / فرع الهلال الأحمر بحمص',
@@ -429,6 +436,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_39_espionage_cell_bust',
+    competenceMinistryId: 'media',
     titleAr: 'تفكيك شبكة تجسس واستطلاع إقليمية في ريف دمشق الجنوبي',
     category: 'SECURITY',
     sourceAr: 'شعبة المخابرات العسكرية / إدارة الأمن السياسي',
@@ -464,7 +472,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: 0,
         effectCompetence: 16,
-        customEffectAr: 'مكسب استخباري وتقني ثمين يعزز قدرات المنظومة الأمنية بصمت (+16 كفاءة)',
+        customEffectAr: 'مكسب استخباري وتقني ثمين يعزز قدرات المنظومة الأمنية بصمت',
         governorateEffects: [
           { governorateId: 'rif_dimashq', securityEfficacy: 10, customSummaryAr: 'تحديث تقنيات الرصد بريف دمشق' }
         ]
@@ -481,7 +489,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'تحصين رادارات الدفاع الجوي بالعاصمة ومنع الغارات الدقيقة المفاجئة (+16 كفاءة)',
+        customEffectAr: 'تحصين رادارات الدفاع الجوي بالعاصمة ومنع الغارات الدقيقة المفاجئة',
         governorateEffects: [
           { governorateId: 'rif_dimashq', securityEfficacy: 16, customSummaryAr: 'تأمين أجواء دمشق الجنوبية بالتشويش الذكي (+16 أمن)' }
         ]
@@ -490,6 +498,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_suwayda_accord_spoiler',
+    competenceMinistryId: 'local_admin',
     titleAr: 'محاولة اغتيال تخريبية تستهدف مشايخ الوفاق في السويداء',
     category: 'SOUTHERN',
     sourceAr: 'اللجنة الأمنية للجنوب / مرجعيات جبل العرب',

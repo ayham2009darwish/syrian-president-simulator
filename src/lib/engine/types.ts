@@ -519,13 +519,22 @@ export interface EventOption {
   effectRRI: number;
   effectCorruption: number;
   effectCompetence: number;
+  /** A successful choice schedules exactly this branch. */
+  followUpId?: string;
   customEffectAr: string;
   canChoose?: boolean;
   requirementsDescriptionAr?: string;
   governorateEffects?: EventGovernorateDelta[];
 }
 
+/** The eight portfolios simulated by the cabinet. */
+export type EventMinistryId =
+  | 'energy' | 'economy' | 'disaster' | 'local_admin'
+  | 'housing' | 'finance' | 'agriculture' | 'media';
+
 export interface EventCard {
+  /** Portfolio responsible for implementing this card's decisions. */
+  competenceMinistryId: EventMinistryId;
   id: string;
   titleAr: string;
   sourceAr: string;
@@ -545,9 +554,20 @@ export interface EventCard {
     | 'FOOD'
     | 'LOGISTICS'
     | 'SOVEREIGNTY'
-    | 'EDUCATION';
+    | 'EDUCATION'
+    | 'RETURN'
+    | 'HOUSING'
+    | 'SCIENCE'
+    | 'TECHNOLOGY'
+    | 'INSTITUTIONS'
+    | 'SOCIAL'
+    | 'BANKING'
+    | 'INVESTMENT'
+    | 'DIPLOMACY';
   descriptionAr: string;
   turnTrigger?: number;
+  /** Only a preceding choice can schedule this card. */
+  followUpOnly?: boolean;
   targetGovernorateId?: string;
   triggerCondition?: (state: GameState) => boolean;
   options: EventOption[];

@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const DISASTER_EVENTS: EventCard[] = [
   {
     id: 'event_46_coastal_mountain_wildfires',
+    competenceMinistryId: 'disaster',
     titleAr: 'حرائق الغابات الكارثية تلتهم جبال الساحل السوري',
     category: 'ENVIRONMENT',
     sourceAr: 'فوج إطفاء اللاذقية / مديرية الحراج بوزارة الزراعة',
@@ -66,6 +67,7 @@ export const DISASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_47_aleppo_post_earthquake_subsidence',
+    competenceMinistryId: 'housing',
     titleAr: 'تصدعات أرضية وانهيار مبانٍ عشوائية في حلب وحماة',
     category: 'INFRASTRUCTURE',
     sourceAr: 'الشركة العامة للدراسات الهندسية / مجلس مدينة حلب',
@@ -127,6 +129,7 @@ export const DISASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_48_barada_flash_floods',
+    competenceMinistryId: 'disaster',
     titleAr: 'طوفان مياه نهر بردى وسيول اليرموك تغمر ورشات ريف دمشق',
     category: 'ENVIRONMENT',
     sourceAr: 'محافظة ريف دمشق / الدفاع المدني',
@@ -179,7 +182,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'تحصين عاصمة البلاد وقرى وادي بردى هندسياً ضد الكوارث المائية الطبيعية (+16 كفاءة)',
+        customEffectAr: 'تحصين عاصمة البلاد وقرى وادي بردى هندسياً ضد الكوارث المائية الطبيعية',
         governorateEffects: [
           { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'جدران استنادية وسدود مائية بالقلمون (+10 إعمار)' },
           { governorateId: 'damascus', reconstructionPercentagePoints: 8, customSummaryAr: 'حماية دائمة لحوض دمشق من السيول' }
@@ -189,6 +192,7 @@ export const DISASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_49_apamea_antiquities_looting',
+    competenceMinistryId: 'local_admin',
     titleAr: 'نبش ونهب آثار موقع أفاميا وتدمر وتصديرها غير المشروع للغرب',
     category: 'SECURITY',
     sourceAr: 'المديرية العامة للآثار والمتاحف / الإنتربول الوطني',
@@ -251,6 +255,7 @@ export const DISASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_50_ghouta_landfill_smog',
+    competenceMinistryId: 'local_admin',
     titleAr: 'سحابة الدخان الكبريتي واشتعال مكبات النفايات العشوائية بالغوطة',
     category: 'ENVIRONMENT',
     sourceAr: 'مديرية صحة دمشق / محافظة ريف دمشق',
@@ -270,7 +275,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectRRI: -12,
         effectCorruption: -4,
         effectCompetence: 18,
-        customEffectAr: 'إنهاء سحابة التلوث نهائياً وتوليد طاقة كهربائية مستدامة لضواحي العاصمة (+18 كفاءة)',
+        customEffectAr: 'إنهاء سحابة التلوث نهائياً وتوليد طاقة كهربائية مستدامة لضواحي العاصمة',
         governorateEffects: [
           { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 12, prri: -15, blackoutHoursDelta: -2, customSummaryAr: 'معمل تدوير حديث وتوليد كهرباء بالغوطة (+12 إعمار)' },
           { governorateId: 'damascus', activeHospitalsPct: 8, prri: -10, customSummaryAr: 'هواء نقي وإنهاء حالات الاختناق بالعاصمة' }

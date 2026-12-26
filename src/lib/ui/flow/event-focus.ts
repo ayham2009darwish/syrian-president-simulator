@@ -34,6 +34,15 @@ export const CATEGORY_NAMES_AR: Record<string, string> = {
   LOGISTICS: 'لوجستيات',
   SOVEREIGNTY: 'سيادة',
   EDUCATION: 'تعليم',
+  RETURN: 'عودة اللاجئين',
+  HOUSING: 'إسكان',
+  SCIENCE: 'بحث علمي',
+  TECHNOLOGY: 'تقنية',
+  INSTITUTIONS: 'إدارة ورقابة',
+  SOCIAL: 'تنمية اجتماعية',
+  BANKING: 'مصارف',
+  INVESTMENT: 'استثمار',
+  DIPLOMACY: 'مفاوضات دولية',
 };
 
 export function getGovName(id: string): string {

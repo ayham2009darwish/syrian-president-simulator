@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const AGRICULTURE_EVENTS: EventCard[] = [
   {
     id: 'event_17_hasakah_sunn_pest',
+    competenceMinistryId: 'agriculture',
     titleAr: 'تفشي حشرة السونة وصدأ القمح في حقول الجزيرة السورية',
     category: 'AGRICULTURE',
     sourceAr: 'مديرية زراعة الحسكة / اتحاد الفلاحين',
@@ -65,6 +66,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_18_citrus_glut_coast',
+    competenceMinistryId: 'agriculture',
     titleAr: 'كساد قياسي لمحصول الحمضيات وتظاهرات مزارعي الساحل',
     category: 'AGRICULTURE',
     sourceAr: 'اتحاد غرف الزراعة / مديرية زراعة اللاذقية',
@@ -102,7 +104,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectRRI: -10,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'حل جذري دائم لمعضلة الحمضيات وخلق مئات فرص العمل الصناعية بالساحل (+16 كفاءة)',
+        customEffectAr: 'حل جذري دائم لمعضلة الحمضيات وخلق مئات فرص العمل الصناعية بالساحل',
         governorateEffects: [
           { governorateId: 'latakia', reconstructionPercentagePoints: 10, prri: -16, customSummaryAr: 'بناء معمل العصائر باللاذقية (+10 إعمار، -16 احتقان)' },
           { governorateId: 'tartus', reconstructionPercentagePoints: 6, prri: -10, customSummaryAr: 'ربط مزارع طرطوس بالمعمل الصناعي' }
@@ -130,6 +132,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_19_ain_fijah_aquifer',
+    competenceMinistryId: 'local_admin',
     titleAr: 'جفاف منسوب نبع الفيجة وأزمة مياه الشرب الخانقة في دمشق',
     category: 'INFRASTRUCTURE',
     sourceAr: 'مؤسسة مياه دمشق وريفها / وزارة الموارد المائية',
@@ -192,6 +195,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_20_hauran_grain_boycott',
+    competenceMinistryId: 'agriculture',
     titleAr: 'إضراب فلاحي حوران ورفض تسليم محصول القمح للمراكز الحكومية',
     category: 'SOUTHERN',
     sourceAr: 'محافظة درعا / فرع المؤسسة السورية للحبوب',
@@ -252,6 +256,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_21_badia_foot_mouth',
+    competenceMinistryId: 'agriculture',
     titleAr: 'تفشي وباء الحمى القلاعية في قطعان أغنام العواس بالبادية',
     category: 'AGRICULTURE',
     sourceAr: 'مديرية الصحة الحيوانية / نقابة الأطباء البيطريين',
@@ -316,6 +321,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_22_orontes_industrial_pollution',
+    competenceMinistryId: 'local_admin',
     titleAr: 'تلوث مياه نهر العاصي وتسمم حقول سهل الغاب بحماة',
     category: 'ENVIRONMENT',
     sourceAr: 'مديرية بيئة حماة / الهيئة العامة لإدارة وتنمية الغاب',
@@ -352,7 +358,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'تحديث البنية البيئية والصناعية لحوض العاصي وفق أعلى المعايير الدولية (+16 كفاءة)',
+        customEffectAr: 'تحديث البنية البيئية والصناعية لحوض العاصي وفق أعلى المعايير الدولية',
         governorateEffects: [
           { governorateId: 'hama', reconstructionPercentagePoints: 10, prri: -12, customSummaryAr: 'محطة معالجة كبرى على العاصي (+10 إعمار)' },
           { governorateId: 'homs', reconstructionPercentagePoints: 8, customSummaryAr: 'حماية وتطوير منشآت حمص الصناعية' }
@@ -378,6 +384,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_23_pistachio_smuggling',
+    competenceMinistryId: 'agriculture',
     titleAr: 'تهريب محصول الفستق الحلبي عالي القيمة إلى دول الجوار',
     category: 'AGRICULTURE',
     sourceAr: 'مكتب الفستق الحلبي / مديرية الجمارك العامة',
@@ -438,6 +445,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
   },
   {
     id: 'event_24_tartus_greenhouse_hail',
+    competenceMinistryId: 'agriculture',
     titleAr: 'عاصفة بَرَد مدمرة تجتاح مزارع الدفيئات البلاستيكية بطرطوس',
     category: 'AGRICULTURE',
     sourceAr: 'صندوق التخفيف من آثار الجفاف / اتحاد فلاحي طرطوس',

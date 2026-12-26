@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const MONETARY_EVENTS: EventCard[] = [
   {
     id: 'event_01_banknote_liquidity',
+    competenceMinistryId: 'finance',
     titleAr: 'أزمة السيولة النقدية وشلل أجهزة الصراف الآلي',
     category: 'MACRO',
     sourceAr: 'مصرف سورية المركزي / نقابة العاملين في المصارف',
@@ -66,6 +67,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_02_hawala_crackdown',
+    competenceMinistryId: 'finance',
     titleAr: 'ملاحقة شبكات الصرافة غير المرخصة والحوالات السوداء',
     category: 'MACRO',
     sourceAr: 'إدارة الأمن الجنائي / هيئة مكافحة غسل الأموال',
@@ -126,6 +128,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_03_goldsmiths_strike',
+    competenceMinistryId: 'finance',
     titleAr: 'اضطراب سوق الذهب وإضراب جمعية الصاغة بدمشق وحلب',
     category: 'MACRO',
     sourceAr: 'الجمعية الحرفية للصاغة / وزارة المالية',
@@ -188,6 +191,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_04_creditor_ultimatum',
+    competenceMinistryId: 'finance',
     titleAr: 'إنذار كونسورتيوم الدائنين السياديين للمطالبة بجدولة الديون',
     category: 'MACRO',
     sourceAr: 'نادي الدائنين الدولي / وزارة المالية',
@@ -250,6 +254,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_05_tax_resistance',
+    competenceMinistryId: 'finance',
     titleAr: 'تمرد كبار مستوردي العاصمة ضد الفوترة الإلكترونية',
     category: 'MACRO',
     sourceAr: 'غرفة تجارة دمشق / الهيئة العامة للضرائب والرسوم',
@@ -312,6 +317,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_06_customs_smuggling',
+    competenceMinistryId: 'finance',
     titleAr: 'فضيحة تهريب العملة الصعبة بالجمارك ومعابر الحدود الغربية',
     category: 'SECURITY',
     sourceAr: 'شعبة الاستخبارات العسكرية / الهيئة المركزية للرقابة والتفتيش',
@@ -374,6 +380,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_07_microfinance_insolvency',
+    competenceMinistryId: 'finance',
     titleAr: 'إفلاس شركة تمويل أصغر كبرى واحتجاز مدخرات المودعين بحمص',
     category: 'MACRO',
     sourceAr: 'مجلس النقد والتسليف / غرفة تجارة حمص',
@@ -436,6 +443,7 @@ export const MONETARY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_08_central_bank_float',
+    competenceMinistryId: 'finance',
     titleAr: 'مبادرة تعويم سعر الصرف الرسمي أمام السوق الموازي',
     category: 'MACRO',
     sourceAr: 'صندوق النقد العربي / رئاسة مجلس الوزراء',

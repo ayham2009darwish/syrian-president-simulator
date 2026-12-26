@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const ENERGY_EVENTS: EventCard[] = [
   {
     id: 'event_09_aleppo_amperat',
+    competenceMinistryId: 'energy',
     titleAr: 'إضراب كارتيل مولدات الأمبيرات الخاصة في أحياء حلب',
     category: 'ENERGY',
     sourceAr: 'محافظة حلب / غرفة صناعة حلب',
@@ -64,6 +65,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_10_baniyas_refinery_fire',
+    competenceMinistryId: 'energy',
     titleAr: 'حريق كارثي في وحدة التقطير الجوي بمصفاة بانياس النفطية',
     category: 'ENERGY',
     sourceAr: 'وزارة النفط والثروة المعدنية / فوج إطفاء طرطوس',
@@ -129,6 +131,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_11_palmyra_gas_sabotage',
+    competenceMinistryId: 'energy',
     titleAr: 'تخريب خط غاز محطات التوليد في عمق بادية تدمر',
     category: 'SECURITY',
     sourceAr: 'الفرقة 25 مهام خاصة / الشركة السورية للغاز',
@@ -181,7 +184,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 14,
-        customEffectAr: 'تأمين دائم لشريان الطاقة الاستراتيجي ورفع كفاءة الأمن في البادية (+14 كفاءة)',
+        customEffectAr: 'تأمين دائم لشريان الطاقة الاستراتيجي ورفع كفاءة الأمن في البادية',
         governorateEffects: [
           { governorateId: 'homs', securityEfficacy: 14, prri: -8, customSummaryAr: 'إحكام السيطرة على بادية تدمر (+14 أمن)' },
           { governorateId: 'deir_ez_zor', securityEfficacy: 10, customSummaryAr: 'تأمين محور تدمر-دير الزور (+10 أمن)' }
@@ -191,6 +194,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_12_solar_dust_storm',
+    competenceMinistryId: 'energy',
     titleAr: 'عاصفة غبارية خماسينية وشلل مزارع الطاقة الكهروضوئية',
     category: 'INFRASTRUCTURE',
     sourceAr: 'المركز الوطني لبحوث الطاقة / الأرصاد الجوية',
@@ -209,7 +213,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: -2,
         effectCompetence: 10,
-        customEffectAr: 'استعادة التوليد الشمسي بسرعة وحماية استثمارات الطاقة البديلة (+10 كفاءة)',
+        customEffectAr: 'استعادة التوليد الشمسي بسرعة وحماية استثمارات الطاقة البديلة',
         governorateEffects: [
           { governorateId: 'rif_dimashq', blackoutHoursDelta: -2, reconstructionPercentagePoints: 4, customSummaryAr: 'استعادة إنتاج مزارع عدرا (-2 سا تقنين)' },
           { governorateId: 'homs', blackoutHoursDelta: -2, customSummaryAr: 'استعادة حقول حسياء الشمسية (-2 سا تقنين)' }
@@ -252,6 +256,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_13_winter_diesel_freeze',
+    competenceMinistryId: 'energy',
     titleAr: 'موجة صقيع قطبية ونفاد مخصصات مازوت التدفئة بالمحافظات',
     category: 'ENDOGENOUS',
     sourceAr: 'وزارة الإدارة المحلية والبيئة / جمعية حماية المستهلك',
@@ -315,6 +320,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_14_contaminated_fuel_boiler',
+    competenceMinistryId: 'energy',
     titleAr: 'تلوث شحنة وقود الفيول وتخريب مراجل محطة توليد بانياس',
     category: 'INFRASTRUCTURE',
     sourceAr: 'الشركة العامة لتوليد الكهرباء / المفتشية العامة',
@@ -334,7 +340,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: -6,
         effectCompetence: 12,
-        customEffectAr: 'حماية المحطة وإعادتها للعمل بكامل كفاءتها لعقد قادم (+12 كفاءة)',
+        customEffectAr: 'حماية المحطة وإعادتها للعمل بكامل كفاءتها لعقد قادم',
         governorateEffects: [
           { governorateId: 'tartus', blackoutHoursDelta: -4, reconstructionPercentagePoints: 8, customSummaryAr: 'صيانة كاملة لمحطة بانياس (-4 سا تقنين)' },
           { governorateId: 'latakia', blackoutHoursDelta: -3, customSummaryAr: 'استقرار كهرباء الساحل' }
@@ -376,6 +382,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_15_deir_ez_zor_pipeline_leak',
+    competenceMinistryId: 'energy',
     titleAr: 'انفجار أنبوب نقل النفط الخام وتلوث أراضي دير الزور الزراعية',
     category: 'ENVIRONMENT',
     sourceAr: 'شركة الفرات للنفط / مجلس محافظة دير الزور',
@@ -435,6 +442,7 @@ export const ENERGY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_16_arab_gas_pipeline',
+    competenceMinistryId: 'energy',
     titleAr: 'مبادرة تفعيل خط الغاز العربي عبر الأردن ومصر',
     category: 'ENERGY',
     sourceAr: 'وزارة الخارجية / وزارة الطاقة والثروة المعدنية الأردنية',
