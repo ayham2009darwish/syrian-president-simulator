@@ -1,3 +1,5 @@
+import { quoteContract } from '../src/lib/engine/development';
+import { allowances, creditNames, partners } from '../src/lib/engine/policy';
 /**
  * Player-Legal Play Driver & UI Limits Validator for Endings Regression Tests
  *
@@ -279,6 +281,16 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   const errors: string[] = [];
   const L = UI_LIMITS_TABLE;
 
+  if (d.construction) {
+    const quote = quoteContract(state, d.construction);
+    const budget = calculateTurnBudget(state, {...d, construction: undefined});
+    if (!quote || !budget.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)) errors.push('invalid or unaffordable contract');
+  }
+  if (d.taxes && (![d.taxes.personal, d.taxes.customs, d.taxes.property, d.taxes.consumption]
+    .every(value => isStepAligned(value, 0, 20, 1)) || !Object.hasOwn(allowances, d.taxes.allowance))) errors.push('tax policy');
+  if (d.credit && !Object.hasOwn(creditNames, d.credit)) errors.push('credit policy');
+  if (d.partner && (!Object.hasOwn(partners, d.partner) ||
+    Boolean(d.terminateDeal) !== Boolean(state.relations?.deals.some(a => a.partner === d.partner)))) errors.push('agreement');
   // 1. Legacy / non-UI fields
   if (d.officialRateAdjustment !== L.legacyNoUiFields.officialRateAdjustment.requiredValue) {
     errors.push(`officialRateAdjustment=${d.officialRateAdjustment} (no UI control; must be 0)`);
@@ -320,7 +332,9 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
     d.dollarAuctionUSD > (state.macro.reservesUSD ?? 0)
       ? { ...d, dollarAuctionUSD: Math.max(0, state.macro.reservesUSD ?? 0) }
       : d;
-  const projected = calculateProjectedTurnSummary(state, safeForProj);
+  // A zero issue is valid under every dynamic ceiling. Avoid a full second
+  // simulation on this common path while retaining step validation below.
+  const projected = d.moneyPrintingSYP === 0 ? { deficitSYP: 0 } : calculateProjectedTurnSummary(state, safeForProj);
   const printingMaxSYP = Math.max(
     50_000_000_000,
     Math.ceil((projected.deficitSYP * 1.5) / 5_000_000_000) * 5_000_000_000

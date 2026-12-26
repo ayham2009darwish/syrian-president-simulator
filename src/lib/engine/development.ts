@@ -42,6 +42,7 @@ export const sectors = {
   airport: recipe('تأهيل مطار', 65, 4, 1200),
   port: recipe('محطة شحن', 50, 4, 930),
   water: recipe('محطة مياه', 22, 3, 320),
+  irrigation: recipe('ريّ زراعي', 15, 2, 360),
   waste: recipe('معالجة النفايات', 18, 2, 510),
 };
 export type Sector = keyof typeof sectors;
@@ -63,6 +64,7 @@ export function industryState(): Industry {
 export function quoteContract(state: GameState, order?: Contract) {
   if (!order || !Object.hasOwn(sectors, order.sector) || !Object.hasOwn(builders, order.builder)
     || !Object.hasOwn(state.governorates, order.province)) return null;
+  if (state.industry?.assets.some(a => a.start === state.turnNumber && a.id !== 'muslimiyah')) return null;
   const type = sectors[order.sector];
   const builder = builders[order.builder];
   const value = Math.round(type.costM * 1e6 * builder.price * (state.industry?.constructionIndex ?? 1));
@@ -80,7 +82,7 @@ function asset(order: Contract, turn: number, duration: number, priceUSD: number
 export function settleCementChoice(state: GameState, choice: string) {
   if (!choice.includes('cement')) return;
   const industry = state.industry ??= industryState();
-  if (choice === 'opt_rehab_state_cement_factory') {
+  if (choice === 'opt_rehab_state_cement_factory' && !industry.assets.some(a => a.id === 'muslimiyah')) {
     industry.assets.push({ ...asset({ province: 'aleppo', sector: 'cement', builder: 'public' }, state.turnNumber, 3, 50e6), id: 'muslimiyah' });
   } else if (choice === 'opt_cement_raid_confiscate' || choice === 'opt_cement_zero_duty_import') {
     industry.inventory.cement = (industry.inventory.cement ?? 0) + (choice === 'opt_cement_raid_confiscate' ? 45 : 85);
@@ -110,7 +112,7 @@ export function develop(state: GameState, d: TurnDirectives) {
   const made: Record<string, number> = {};
   const maintenance = d.maintainAssets !== false;
   const workforce = state.workforce?.capacity ?? 1;
-  let importBudget = d.importMaterials === false ? 0 : Math.min(8e6, Math.floor(state.macro.reservesUSD * .02));
+  let importBudget = d.importMaterials === false ? 0 : Math.max(0, Math.min(8e6, Math.floor(state.macro.reservesUSD * .02)));
   const labour = Object.fromEntries(Object.values(state.governorates).map(g => [g.id,
     Math.round(Math.min(g.population * .3, (g.skilledLaborCount + g.population * .015) * workforce))]));
   for (const a of industry.assets) {
@@ -139,7 +141,12 @@ export function develop(state: GameState, d: TurnDirectives) {
     const needed = type.needs;
     const power = a.sector === 'power' ? 1 : (24 - gov.dailyBlackoutHours) / 24;
     const availableWorkers = Math.min(type.jobs, labour[gov.id]);
-    const capacity = Math.floor(12 * Math.min(power, availableWorkers / type.jobs, a.condition,
+    const local = state.economy?.regions[gov.id];
+    const access = Math.min(1, .7 + (local?.roads ?? 45) / 200 + (stock.freight ?? 0) / 300);
+    const finance = d.credit === 'industry' ? 1 : d.credit === 'cautious' ? .75 : .92;
+    const demand = Math.min(1, .65 + (state.economy?.confidence ?? 50) / 140 + (state.relations?.deals.length ?? 0) * .03);
+    const productivity = 1 + Math.min(.15, ((stock.equipment ?? 0) + (stock.software ?? 0)) / 500);
+    const capacity = Math.floor(12 * productivity * Math.min(access, finance, demand, power, availableWorkers / type.jobs, a.condition,
       (gov.tier === 'REVOLT' ? .25 : gov.tier === 'RIOT' ? .65 : 1)) * builder.quality);
     for (const input of needed) {
       const purchase = Math.min(Math.floor(importBudget / rawPrice), Math.max(0, capacity - (stock[input] ?? 0)));
@@ -150,7 +157,7 @@ export function develop(state: GameState, d: TurnDirectives) {
     a.output = Math.min(capacity, ...needed.map(input => stock[input] ?? 0));
     for (const input of needed) stock[input] -= a.output;
     if (type.output) made[type.output] = (made[type.output] ?? 0) + a.output;
-    a.employed = Math.round(availableWorkers * (.4 + a.output / 20));
+    a.employed = Math.round(availableWorkers * clamp(.4 + a.output / 20));
     labour[gov.id] -= a.employed;
     industry.jobs += a.employed;
     const productionUSD = type.output ? a.output * 350_000 : 0;

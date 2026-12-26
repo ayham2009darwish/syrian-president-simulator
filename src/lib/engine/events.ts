@@ -184,9 +184,13 @@ export function drawEventsForTurn(state: GameState, prng: PRNG): EventCard[] {
         !drawnRaw.some((d) => d.id === e.id) &&
         (!e.triggerCondition || e.triggerCondition(state))
     );
-    if (pool.length > 0) {
+    // Difficulty changes only the stochastic pool, never mandatory narratives.
+    const extra = state.difficulty === 'realistic' ? .4 : state.difficulty === 'hard' ? .2 : 0;
+    const respite = state.difficulty === 'sandbox' ? .6 : state.difficulty === 'easy' ? .25 : 0;
+    if (pool.length > 0 && !(respite && prng.chance(respite))) {
       const idx = prng.nextInt(0, pool.length - 1);
-      drawnRaw.push(pool[idx]);
+      drawnRaw.push(pool.splice(idx, 1)[0]);
+      if (pool.length && extra && prng.chance(extra)) drawnRaw.push(pool[prng.nextInt(0, pool.length - 1)]);
     }
   }
 

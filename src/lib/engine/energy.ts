@@ -58,7 +58,11 @@ function dispatch(state: GameState, d: TurnDirectives) {
   const readiness = conventionalMW / CONVENTIONAL_MW;
   const fuel = clamp(0.7 + 0.26 * readiness +
     (d.dieselSmuggling === 'CRACKDOWN' ? 0.04 : d.dieselSmuggling === 'PERMISSIVE' ? -0.06 : 0));
-  const gasMW = conventionalMW * 0.66 * fuel;
+  // Purchased fuel for independent plants is consumed in their own recipe.
+  // Dispatch uses the previous close, avoiding a same-period power feedback loop.
+  const independentMW = (state.industry?.assets ?? []).reduce((n, a) =>
+    n + (a.sector === 'power' ? a.output * 12 : 0), 0);
+  const gasMW = conventionalMW * 0.66 * fuel + independentMW;
   const oilMW = conventionalMW * 0.18 * fuel;
   const hydroMW = conventionalMW * 0.16 * (winter ? 0.85 : 0.75);
   const rawSolarMW = renewableMW * 0.8 * (winter ? 0.18 : 0.27);
@@ -76,7 +80,8 @@ function dispatch(state: GameState, d: TurnDirectives) {
   const commercialLoss = 0.2 * leakage;
   const availableMW = Math.min(generationMW, transmissionMW, distributionMW) * (1 - technicalLoss);
   return {
-    installedMW: CONVENTIONAL_MW + renewableMW, conventionalMW, renewableMW, fuel,
+    installedMW: CONVENTIONAL_MW + renewableMW + (state.industry?.assets ?? [])
+      .filter(a => a.sector === 'power' && a.duration === a.progress).length * 168, conventionalMW, renewableMW, fuel,
     gasMW, oilMW, hydroMW, solarMW, windMW, batteryMW, importsMW,
     transmissionMW, distributionMW, technicalLoss, commercialLoss, availableMW,
     demandMW: powerDemandMW(state), reliefHours: 0, surgeHours: 0,

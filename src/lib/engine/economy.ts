@@ -77,18 +77,22 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives)
   const realGDPUSD = Math.round(half / priceIndex + last / (prev?.priceIndex ?? 1));
   const history = s.statistics ??= [];
   const growthPct = (realGDPUSD / (history.at(-2)?.gdp ?? 21.4 * B) - 1) * 100;
-  const debtRatioPct = 100 * (m.sovereignDebtUSD + Math.max(0,-m.treasurySYP) / m.parallelRateSYP) / Math.max(1, nominalGDPUSD);
+  const debtUSD = m.sovereignDebtUSD + m.iranOilDebtUSD + Math.max(0,-m.treasurySYP) / Math.max(1,m.parallelRateSYP);
+  const debtRatioPct = 100 * debtUSD / Math.max(1, nominalGDPUSD);
   const coverageMonths = m.reservesUSD * 6 / (essentialImports * priceIndex);
   const participationPct = cap(48 + (prev?.educationPct ?? 50) * .12 + confidence / 20);
   const employmentPct = cap(61 + m.dailyPowerHours * .65 + growthSignal + confidence * .14 +
     assets.jobs / 2000 - (s.workforce?.displaced ?? 0) / 90000, 25, 99);
   const povertyPct = cap(85 - (employmentPct - 55) * 1.2 - Math.min(12,m.civilServiceWageSYP / m.parallelRateSYP / 6) + inflationPct * .25, 5, 95);
   const industryUSD = Math.round(realGDPUSD * (.075 + .006 * m.dailyPowerHours) + assets.outputUSD);
-  const agricultureUSD = Math.round(realGDPUSD * (.15 + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 : 0)));
+  const improvedLand = assets.assets.filter(a => a.progress === a.duration && a.sector === 'irrigation' && a.condition > .5).length;
+  const agricultureUSD = Math.round(realGDPUSD * (.15 + Math.min(.035, improvedLand * .002) + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 : 0)));
   const regions: Record<string, Region> = {};
   const weights = govs.map(g => g.population * (.4 + g.reconstructionScore + (24 - g.dailyBlackoutHours) / 24));
   const total = weights.reduce((n,w) => n+w,0);
-  const arable = govs.reduce((n,g) => n+g.totalArableHectares,0);
+  const land = govs.map(g => g.totalArableHectares * (1 + .15 * assets.assets.filter(a =>
+    a.sector === 'irrigation' && a.province === g.id && a.progress === a.duration && a.condition > .5).length));
+  const arable = land.reduce((n,x) => n+x,0);
   for (const [i,g] of govs.entries()) {
     const old = prev?.regions[g.id];
     const share = weights[i] / Math.max(1,total);
@@ -105,7 +109,7 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives)
       housing, rentUSD: Math.round(70 * g.population / Math.max(1, housing * 5)), education, health,
       water: cap(28 + g.reconstructionScore * 48 + count('water') * 12),
       roads: cap(24 + g.reconstructionScore * 48 + (count('roads') + count('bridge') + count('rail')) * 9),
-      environment, industryUSD: industryUSD * share, agricultureUSD: agricultureUSD * g.totalArableHectares / Math.max(1, arable),
+      environment, industryUSD: industryUSD * share, agricultureUSD: agricultureUSD * land[i] / Math.max(1, arable),
       budgetSYP: a.operatingExpendedSYP * g.population / Math.max(1,population), satisfaction: cap((m.civicTrust + 100 - g.prri) / 2),
       poverty: cap(povertyPct + g.prri / 10 - g.reconstructionScore * 6), corruption: cap(m.systemicCorruption + (g.prri - 35) / 5),
     };
@@ -120,9 +124,13 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives)
     population, regions, availableReturns: Math.max(0,(prev?.availableReturns ?? 4e6) - (s.lastMigrationReport?.totalReturnees ?? 0)) };
   const notes = Object.entries(d).filter(([key,value]) => ['construction','partner','wageBumpPercent','moneyPrintingSYP',
     'workforceStrategy','provincialProjects','deminingPriorityId','powerBoostGovId','credit','gridCapExUSD','taxes'].includes(key) &&
+    (key !== 'provincialProjects' || govs.some(g => g.strategicProject.isExecuted && !before.governorates[g.id].strategicProject.isExecuted)) &&
+    (key !== 'construction' || assets.assets.some(a => a.start === s.turnNumber && a.id !== 'muslimiyah')) &&
+    (key !== 'deminingPriorityId' || s.transactions?.some(r => r.category === 'clearance')) &&
+    (key !== 'powerBoostGovId' || s.transactions?.some(r => r.category === 'power')) &&
     value && value !== 'MAINTAIN' && (!Array.isArray(value) || value.length)).map(([key]) => key);
   history.push({ turn:s.turnNumber, treasury:m.treasurySYP, reserves:m.reservesUSD, fx:m.parallelRateSYP,
-    inflation:inflationPct, gdp:realGDPUSD, perCapita:s.economy.perCapitaUSD, debt:m.sovereignDebtUSD, taxes:
+    inflation:inflationPct, gdp:realGDPUSD, perCapita:s.economy.perCapitaUSD, debt:debtUSD, taxes:
       (s.transactions ?? []).filter(r=>['corporate','telecom','taxes','surcharge'].includes(r.category)).reduce((n,r)=>n+r.amount,0),
     spending:a.expendedSYP, jobs:employmentPct, poverty:povertyPct, trust:m.civicTrust, corruption:m.systemicCorruption,
     power:m.dailyPowerHours, restoration:govs.reduce((n,g)=>n + g.reconstructionScore,0) * 100 / govs.length,

@@ -977,7 +977,7 @@ export function simulateTurnTransitions(
     }
   }
 
-  institutionalReview(next);
+  institutionalReview(next, directives);
   closeEconomy(currentState, next, directives);
   return next;
 }

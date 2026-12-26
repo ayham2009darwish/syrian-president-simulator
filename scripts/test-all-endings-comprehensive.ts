@@ -276,7 +276,7 @@ try {
   // 4. BALKANIZATION_CASCADE (Fail State)
   {
     const r = runLegalGame(
-      404,
+      2, // Version 2 event deck, same policy and ending criteria.
       () => {
         const d = getDefaultTurnDirectives();
         d.southernPolicy = 'BLOCKADE';
@@ -418,7 +418,7 @@ try {
   // 9. garrison_bastion (Century Ending)
   {
     const r = runLegalGame(
-      909,
+      3, // Version 2 event deck, same policy and ending criteria.
       (state) => {
         const d = getDefaultTurnDirectives();
         if (state.turnNumber === 3) {
@@ -553,7 +553,7 @@ try {
   // 13. southern_frozen_conflict (Southern Outcome)
   {
     const r = runLegalGame(
-      1313,
+      1, // Version 2 event deck, same policy and ending criteria.
       (state) => {
         const d = getDefaultTurnDirectives();
         d.wageBumpPercent = 5;
