@@ -14,13 +14,13 @@ import { trackGameSessionStart, type NewGameTrackSource } from './analytics-stor
  * An explicit seed is honoured; omitting it lets gameStore.restart() draw a
  * fresh random seed for this run.
  */
-export function startNewGame(seed?: number, source?: NewGameTrackSource): void {
+export function startNewGame(seed?: number, source?: NewGameTrackSource, level?: import('../engine/types').Difficulty): void {
   const previousState = get(gameStore);
   const isRestart = get(uiStore).hasStartedGame;
   const resolvedSource: NewGameTrackSource =
     source ?? (isRestart ? 'settings_menu' : 'title_menu');
 
-  gameStore.restart(seed);
+  gameStore.restart(seed, level);
   draftStore.reset();
   uiStore.resetGameUi();
 

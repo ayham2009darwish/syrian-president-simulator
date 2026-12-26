@@ -213,7 +213,8 @@ export function updateClearanceProgress(state: GameState, clearedPoints: number)
  * while calm and reconstructed hubs attract returnees and economic migrants.
  */
 export function processInterProvincialMigration(
-  governorates: Record<string, GovernorateNode>
+  governorates: Record<string, GovernorateNode>,
+  previous?: import('./economy').Economy
 ): MigrationSummary {
   let totalDisplacedMigrants = 0;
   let totalReturnees = 0;
@@ -231,11 +232,9 @@ export function processInterProvincialMigration(
       const fledCount = Math.round(node.population * flightRatio);
       if (fledCount > 1000 && targetSafe.length > 0) {
         node.population -= fledCount;
-        if (node.idpPopulation && node.idpPopulation > fledCount) {
-          node.idpPopulation -= fledCount;
-        }
-        const perDest = Math.round(fledCount / targetSafe.length);
-        for (const dest of targetSafe) {
+        node.idpPopulation = Math.max(0, (node.idpPopulation ?? 0) - fledCount);
+        for (const [i, dest] of targetSafe.entries()) {
+          const perDest = Math.floor(fledCount / targetSafe.length) + Number(i < fledCount % targetSafe.length);
           dest.population += perDest;
           dest.idpPopulation = (dest.idpPopulation ?? 0) + perDest;
           if (perDest > 0) flows.push({ fromId: node.id, toId: dest.id, count: perDest, kind: 'flight' });
@@ -247,9 +246,12 @@ export function processInterProvincialMigration(
 
     // 2. Reconstruction Attraction & Returnees
     if (node.reconstructionScore >= 0.55 && node.dailyBlackoutHours <= 16 && node.tier === 'CALM') {
-      const returneeRate = 0.01;
-      const newReturnees = Math.round(node.population * returneeRate);
-      if (newReturnees > 500) {
+      const local = previous?.regions[node.id];
+      const returneeRate = local
+        ? .01 * Math.min(1, local.housing * 5.5 / Math.max(1, node.population), local.employmentPct / 80)
+        : .01;
+      const newReturnees = Math.min((previous?.availableReturns ?? 4e6) - totalReturnees, Math.round(node.population * returneeRate));
+      if (newReturnees > 0) {
         node.population += newReturnees;
         node.returneePopulation = (node.returneePopulation ?? 0) + newReturnees;
         totalReturnees += newReturnees;

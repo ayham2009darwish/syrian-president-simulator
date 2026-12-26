@@ -11,6 +11,7 @@ export const ACCOUNT_NAMES = {
 } as const;
 
 export const CATEGORY_NAMES = {
+  trade: 'عائد الاتفاقات', agreements: 'التزامات الاتفاقات', taxes: 'الضرائب الإضافية',
   development: 'التعاقد والإنشاء', machinery: 'صيانة الأصول', materials: 'استيراد مستلزمات الإنتاج', output: 'عائد المنشآت',
   staffing: "تكاليف إعادة الهيكلة",
   sweep: 'إيراد ضبط الحدود', loan: 'قرض جديد', mortgage: 'رهن سيادي',

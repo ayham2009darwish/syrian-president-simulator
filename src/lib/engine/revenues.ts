@@ -1,3 +1,4 @@
+import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
 import { staffingQuote } from './workforce';
 import { payroll } from './payroll';
@@ -397,9 +398,11 @@ export function auditSemiannualBudget(
   const tiedAidUSD = 160_000_000;
 
   const contract = develop(state, directives);
+  const agreements = updateRelations(state, directives);
   const production = state.industry!;
   const discretionaryCapturedUSD = postTotal(journal, 'reservesUSD', 1, [
     ['output', production.soldUSD, true],
+    ['trade', agreements.revenueUSD, true],
     ['phosphate', phosphateUSD, true], ['oil', oilCapturedUSD, true], ['flight', airspaceUSD, true],
     ['transit', nassibUSD, true, 'nassibTransitFeeUSD'], ['ports', portUSD, true],
     ['remittances', remittanceCapturedUSD, true, 'remittanceCaptureSpread'],
@@ -565,6 +568,7 @@ export function auditSemiannualBudget(
   // Report the full expense but only debit the uncovered project amount
   // from free reserves. The restricted cost is posted at execution.
   const expendedUSD = grantCoverUSD + postTotal(journal, 'reservesUSD', -1, [
+    ['agreements', agreements.feeUSD, true, directives.partner],
     ['development', contract.costUSD, false, directives.construction?.sector],
     ['materials', production.importedUSD, true, 'importMaterials'],
     ['machinery', production.upkeepUSD, true, 'maintainAssets'],
@@ -632,6 +636,7 @@ export function auditSemiannualBudget(
     }
   }
   const grossCapturedSYP = postTotal(journal, 'treasurySYP', 1, [
+    ['taxes', additionalTax(state, directives), true, 'taxes'],
     ['corporate', corporateTaxSYP, true, 'corporateTaxRate'], ['telecom', telecomExciseSYP, true, 'telecomExciseRate'],
     ['surcharge', fuelSurchargeSYP, true], ['utilities', utilityBillsSYP, true],
     ['dividends', recurringSOEProfitSYP, true], ['productivity', capacityRevenueBonusSYP, true],

@@ -1,3 +1,4 @@
+import { setDifficulty } from '../engine/policy';
 import { writable } from 'svelte/store';
 import type { GameState, TurnDirectives } from '../engine/types';
 import { createInitialGameState } from '../engine/baseline';
@@ -116,11 +117,12 @@ function createGameStore() {
         });
       }
     },
-    restart: (seed?: number) => {
+    restart: (seed?: number, level: import('../engine/types').Difficulty = 'normal') => {
       // Every caller passes no seed: without a fresh one every replay drew the
       // same event deck and stochastic outcomes. An explicit seed is still
       // honoured (tests and share codes depend on it).
       const fresh = attachFreshMainRunMeta(createInitialGameState(seed ?? generateSeed()));
+      setDifficulty(fresh, level);
       activateCampaign(startCampaign(fresh));
       set(fresh);
     },

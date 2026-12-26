@@ -1,3 +1,5 @@
+import { institutionalReview } from './policy';
+import { closeEconomy } from './economy';
 import { applyRepair } from './provincial-capital';
 import { payroll } from './payroll';
 import { Journal } from './ledger';
@@ -102,6 +104,7 @@ export function hasDraftSelections(directives: TurnDirectives): boolean {
   if (!directives) return false;
   const def = getDefaultTurnDirectives();
   return (
+    !!directives.partner || !!directives.taxes || !!directives.credit ||
     !!directives.construction || directives.importMaterials === false || directives.maintainAssets === false ||
     directives.wageBumpPercent !== def.wageBumpPercent ||
     (directives.foodSubsidyLevel != null && directives.foodSubsidyLevel !== def.foodSubsidyLevel) ||
@@ -808,7 +811,7 @@ export function simulateTurnTransitions(
     audit.seignioragePrintedSYP,
     fxDrainUSD,
     next.macro.reservesUSD,
-    2.5,
+    Math.max(-8, Math.min(8, currentState.economy?.growthPct ?? 2.5)),
     affordableAuctionUSD
   );
 
@@ -966,7 +969,7 @@ export function simulateTurnTransitions(
   // pulled back into RIOT by a neighbour, breaking the accord's guarantee.
   applyForcedTiers();
 
-  next.lastMigrationReport = processInterProvincialMigration(next.governorates);
+  next.lastMigrationReport = processInterProvincialMigration(next.governorates, currentState.economy);
   // Accumulate gov-to-gov legs into the persistent ledger (runs on a discarded
   // clone during previews, so only committed turns persist history).
   {
@@ -1013,6 +1016,8 @@ export function simulateTurnTransitions(
     }
   }
 
+  institutionalReview(next);
+  closeEconomy(currentState, next, directives);
   return next;
 }
 
@@ -1027,6 +1032,8 @@ export function calculateProjectedTurnSummary(
 export function previewTurn(state: GameState, directives: TurnDirectives) {
   const projected = simulateTurnTransitions(state, directives);
   return {
+    economy: projected.economy,
+    relations: projected.relations,
     industry: projected.industry,
     ranges: rehearsalRanges(state, projected),
     summary: summarizeProjection(state, directives, projected),

@@ -6,6 +6,8 @@
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
   import { analyticsStore } from '../stores/analytics-store';
+  import { difficultyNames } from '../engine/policy';
+  let level = $state<keyof typeof difficultyNames>('normal');
   import { startNewGame as startNewGameSession } from '../stores/new-game';
   import { versionStore } from '../stores/version-store';
   import { theme } from '../stores/theme-store';
@@ -171,7 +173,7 @@
   function confirmNewGame(): void {
     fx('confirm');
     const source = $uiStore.hasStartedGame ? 'settings_menu' : 'title_menu';
-    startNewGameSession(undefined, source);
+    startNewGameSession(undefined, source, level);
     closeSettings(false);
     if (!hasSeenTour()) {
       setTimeout(() => {
@@ -334,6 +336,14 @@
               {/if}
             </header>
 
+            <label class="mt-4 flex w-full items-center justify-between gap-3 text-[var(--c-text-2)]">
+              صعوبة اللعبة الجديدة
+              <select class="kit-btn sec min-h-11 px-4 bg-[var(--c-panel)]" bind:value={level}>
+                {#each Object.entries(difficultyNames) as [key, name]}
+                  <option value={key}>{name}</option>
+                {/each}
+              </select>
+            </label>
             <nav class="mt-6 flex w-full flex-col gap-2.5" aria-label="القائمة الرئيسية">
               {#if hasSave}
                 <button

@@ -1,3 +1,4 @@
+import { updateRelations } from '../engine/policy';
 import { quoteContract } from '../engine/development';
 import { currentCampaign, saveDraft } from './campaign';
 import { SOUTHERN_TERMS } from '../engine/southern-accord';
@@ -231,6 +232,9 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     committedSYP += 9_000_000_000;
   }
 
+  // The quotation may only mutate the cloned foreign-relations ledger.
+  const snapshot = { ...gameState, relations: structuredClone(gameState.relations) };
+  committedUSD += updateRelations(snapshot, draft).feeUSD;
   const contract = quoteContract(gameState, draft.construction);
   committedUSD += contract?.costUSD ?? 0;
   committedSYP += contract?.costSYP ?? 0;
@@ -337,6 +341,9 @@ export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirec
   normalized.wageRecurring = parsed.wageRecurring === true;
   if (!normalized.wageRecurring) normalized.wageBumpPercent = 0;
   normalized.workforceStrategy = 'MAINTAIN';
+  normalized.construction = undefined;
+  normalized.partner = undefined;
+  normalized.terminateDeal = false;
   normalized.populistGrant = false;
   normalized.importSurge = false;
   normalized.terminatedLoanIds = [];
@@ -393,6 +400,8 @@ function createDraftStore() {
         ...d,
         workforceStrategy: 'MAINTAIN',
         construction: undefined,
+        partner: undefined,
+        terminateDeal: false,
         wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
         // Reset one-time executed financial asset transactions that already modified GameState:
         signedLoanIds: [],
@@ -519,3 +528,5 @@ export const previewRangesStore = derived(previewStore, ($preview) => $preview.r
 export const industryPreview = derived(previewStore, ($preview) => $preview.industry);
 export const projectedTurnStore = derived(previewStore, ($preview) => $preview.summary);
 export const projectedTransactionsStore = derived(previewStore, ($preview) => $preview.transactions);
+export const economyPreview = derived(previewStore, ($preview) => $preview.economy);
+export const relationsPreview = derived(previewStore, ($preview) => $preview.relations);

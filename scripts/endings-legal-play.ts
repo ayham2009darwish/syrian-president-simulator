@@ -248,6 +248,8 @@ export function advanceDraftLikeStore(d: TurnDirectives): TurnDirectives {
     ...d,
     workforceStrategy: 'MAINTAIN',
     construction: undefined,
+    partner: undefined,
+    terminateDeal: false,
     wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
     signedLoanIds: [],
     executedMortgageIds: [],

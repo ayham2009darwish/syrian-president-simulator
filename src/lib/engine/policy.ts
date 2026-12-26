@@ -1,0 +1,90 @@
+import type { Difficulty, GameState, TurnDirectives } from './types';
+import { BASELINE_MINISTRIES } from './constants';
+
+export const difficultyNames = {
+  sandbox: 'تجريبي', easy: 'ميسّر', normal: 'عادي', hard: 'صعب', realistic: 'واقعي',
+} as const;
+export const partners = { jordan: 'الأردن', iraq: 'العراق', turkey: 'تركيا', gulf: 'دول الخليج', bank: 'البنك الدولي' };
+export type Partner = keyof typeof partners;
+export interface TradeDeal { partner: Partner; start: number; end: number; tradeUSD: number }
+export interface ExternalRelations {
+  trust: Record<Partner, number>; deals: TradeDeal[]; breaches: number; completed: number;
+}
+export interface TaxPolicy {
+  personal: number; consumption: number; customs: number; property: number;
+  allowance: 'none' | 'small' | 'farm' | 'export' | 'industry';
+}
+export const taxLabels = { personal: 'دخل الأفراد', consumption: 'الاستهلاك', customs: 'الجمارك', property: 'العقارات' };
+export const allowances = { none: 'دون إعفاء', small: 'المشروعات الصغيرة', farm: 'الزراعة', export: 'التصدير', industry: 'الصناعة' };
+export const taxDefaults: TaxPolicy = { personal: 0, consumption: 0, customs: 0, property: 0, allowance: 'none' };
+export const creditNames = { balanced: 'متوازن', cautious: 'حذر', housing: 'الإسكان', farm: 'الزراعة', industry: 'الصناعة' };
+export type Credit = keyof typeof creditNames;
+export const cap = (v: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, v));
+export function setDifficulty(s: GameState, level: Difficulty) {
+  s.difficulty = level;
+  const adjustment = {sandbox: 30, easy: 12, normal: 0, hard: -6, realistic: -10}[level];
+  s.macro.reservesUSD = Math.round(s.macro.reservesUSD * (1 + adjustment / 50));
+  for (const m of Object.values(s.ministries)) m.competence = cap(m.competence + adjustment);
+}
+
+export function additionalTax(s: GameState, d: TurnDirectives) {
+  const t = d.taxes ?? taxDefaults;
+  const taxBase = (s.economy?.nominalGDPUSD ?? 21.4e9) / 2 * s.macro.parallelRateSYP;
+  const compliance = (s.macro.taxCompliancePct ?? 35) / 100 * (1 - s.macro.systemicCorruption / 150);
+  const average = .32 * cap(t.personal, 0, 20) + .4 * cap(t.consumption, 0, 20) +
+    .16 * cap(t.customs, 0, 20) + .12 * cap(t.property, 0, 20);
+  return Math.round(taxBase * compliance * average / 100 * (t.allowance === 'none' ? 1 : .85)
+    * (1 - (s.economy?.informalPct ?? 40) / 100));
+}
+
+export function updateRelations(s: GameState, d: TurnDirectives) {
+  const f: ExternalRelations = s.relations ??= { trust: {jordan: 55, iraq: 55, turkey: 55, gulf: 55, bank: 55}, deals: [], breaches: 0, completed: 0 };
+  const t = s.turnNumber;
+  const partner = d.partner;
+  const cancelled = d.terminateDeal;
+  const existing = f.deals.find(a => a.partner === partner);
+  let feeUSD = 0;
+  let revenueUSD = 0;
+  if (existing && cancelled && partner) {
+    f.trust[partner] = cap(f.trust[partner] - 25);
+    f.breaches++;
+    feeUSD += 5e6;
+    f.deals = f.deals.filter(a => a !== existing);
+  } else if (!cancelled && partner && Object.hasOwn(partners, partner) && !existing) {
+    // At low trust, spend one period rebuilding credibility before signing.
+    if (f.trust[partner] < 40) {
+      f.trust[partner] = cap(f.trust[partner] + 10);
+      feeUSD += 2e6;
+    } else {
+      feeUSD += 10e6;
+      f.deals.push({ partner, start: t, end: t + 5, tradeUSD: Math.round(3e6 + f.trust[partner] * 30_000) });
+    }
+  }
+  for (const a of f.deals) {
+    feeUSD += 1e6;
+    if (t > a.start) {
+      const compliant = (d.taxes?.customs ?? 0) <= 10 && s.macro.sovereignLeverage >= 30;
+      if (compliant) revenueUSD += a.tradeUSD;
+      else f.breaches++;
+      f.trust[a.partner] = cap(f.trust[a.partner] + (compliant ? 2 : -8));
+      if (t === a.end && compliant) f.completed++;
+    }
+  }
+  f.deals = f.deals.filter(a => a.end > t);
+  return { feeUSD, revenueUSD };
+}
+
+export function institutionalReview(s: GameState) {
+  const capacity = s.workforce?.capacity ?? 1;
+  for (const m of Object.values(s.ministries)) {
+    const regular = BASELINE_MINISTRIES[m.id]?.allocatedBudgetSYP ?? 1;
+    const funding = cap(m.allocatedBudgetSYP / Math.max(1, regular), 0, 1);
+    m.competence = cap(m.competence - (1 - funding * capacity) * 2);
+    m.performance = {
+      capacity: Math.round(funding * capacity * m.competence),
+      corruption: cap(s.macro.systemicCorruption + (50 - m.competence) / 4),
+      independence: cap(s.macro.sovereignLeverage - (m.isOpposition ? 0 : 5)),
+      satisfaction: Math.round((s.macro.civicTrust + funding * capacity * m.competence) / 2),
+    };
+  }
+}

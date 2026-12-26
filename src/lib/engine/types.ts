@@ -1,3 +1,5 @@
+import type { Economy, Observation } from './economy';
+import type { ExternalRelations, Partner, TaxPolicy, Credit } from './policy';
 export type Season = 'H1_HARVEST' | 'H2_WINTER';
 
 export type UnrestTier = 'CALM' | 'TENSE' | 'RIOT' | 'REVOLT';
@@ -202,6 +204,7 @@ export interface GovernorateNode extends ProvincialCapital {
 }
 
 export interface MinistryProfile {
+  performance?: { capacity: number; corruption: number; independence: number; satisfaction: number };
   id: string;
   nameAr: string;
   ministerNameAr: string;
@@ -224,6 +227,10 @@ export interface CommissionState {
 }
 
 export interface TurnDirectives {
+  taxes?: TaxPolicy;
+  credit?: Credit;
+  partner?: Partner;
+  terminateDeal?: boolean;
   construction?: import('./development').Contract;
   importMaterials?: boolean;
   maintainAssets?: boolean;
@@ -593,6 +600,9 @@ export interface MainRunMeta {
 
 export type Difficulty = 'sandbox' | 'easy' | 'normal' | 'hard' | 'realistic';
 export interface GameState {
+  economy?: Economy;
+  statistics?: Observation[];
+  relations?: ExternalRelations;
   industry?: import('./development').Industry;
   difficulty?: Difficulty;
   workforce?: import('./workforce').Workforce;
