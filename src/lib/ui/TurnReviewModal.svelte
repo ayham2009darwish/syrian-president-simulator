@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
   import { gameStore } from '../stores/game-store';
-  import { draftStore, budgetStore, previewRangesStore, projectedTurnStore } from '../stores/draft-store';
+  import TransactionList from './stats/TransactionList.svelte';
+  import { draftStore, budgetStore, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
   import { uiStore } from '../stores/ui-store';
   import GameIcon from './GameIcon.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
@@ -477,6 +478,7 @@
               {/if}
             </section>
           {/if}
+          <TransactionList rows={$projectedTransactionsStore} title="تفاصيل القيود المتوقعة" />
         </div>
 
         <!-- Consolidated deficit & over-budget warnings pinned outside scroll area above footer -->

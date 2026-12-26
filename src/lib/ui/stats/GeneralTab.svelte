@@ -5,6 +5,7 @@
   import { selectStatAndJump } from '../shell/section-nav';
   import { statState } from '../panels/shared';
   import KpiTile from './KpiTile.svelte';
+  import TransactionList from './TransactionList.svelte';
   import LedgerBlock from './LedgerBlock.svelte';
   import TickValue from './TickValue.svelte';
   import {
@@ -151,6 +152,7 @@
     </div>
   </section>
 
+  <TransactionList rows={$gameStore.transactions ?? []} title="آخر موازنة وتسويات الأزمات اللاحقة" />
   <LedgerBlock title="مؤشرات كلية حالية" rows={macroRows} />
   <LedgerBlock title="التوقعات النطاقية للبروفة" rows={rangeRows} />
 

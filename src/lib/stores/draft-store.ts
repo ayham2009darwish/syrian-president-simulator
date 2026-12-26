@@ -532,4 +532,4 @@ const previewStore = derived(
 
 export const previewRangesStore = derived(previewStore, ($preview) => $preview.ranges);
 export const projectedTurnStore = derived(previewStore, ($preview) => $preview.summary);
-export const projectedAuditStore = derived(previewStore, ($preview) => $preview.audit);
+export const projectedTransactionsStore = derived(previewStore, ($preview) => $preview.transactions);
