@@ -4,6 +4,7 @@
   import { uiStore } from '../stores/ui-store';
   import { startNewGame } from '../stores/new-game';
   import { focusTrap } from './actions/focus-trap';
+  import CenturyProjection from './CenturyProjection.svelte';
   import NationalScore from './stats/NationalScore.svelte';
   import StatTile from './kit/StatTile.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
@@ -107,7 +108,7 @@
       <!-- Top kicker strip -->
       <header class="shrink-0 border-b border-[var(--c-line)] bg-[var(--c-panel)] {isDesktop ? 'px-[var(--flow-pad-x)] py-3' : 'px-5 py-2.5 sm:px-7 phone-l:py-2'}">
         <div class="flex flex-wrap items-center justify-between gap-2 {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
-          <span class="font-bold text-[var(--c-accent)]">تقرير المئوية · مصير الجمهورية بعد مئة عام</span>
+          <span class="font-bold text-[var(--c-accent)]">تقرير المئوية · محاكاة خيالية</span>
           <span class="border border-[var(--c-accent)] bg-[var(--c-bg)] px-2.5 py-0.5 font-bold text-[var(--c-text)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11.5px]'}">
             الدرجة السيادية: <span class="num text-[var(--c-accent)]" dir="ltr">{ending.finalScore} / 100</span>
           </span>
@@ -158,9 +159,14 @@
 
         <!-- Ruled historical retrospective narrative -->
         <div class="mt-5 space-y-5 text-start text-[var(--c-text)] phone-l:mt-3.5 phone-l:space-y-3.5">
-          {#if ending.scoreVersion === 2}<NationalScore />{/if}
+          {#if ending.scoreVersion === 2}
+            <NationalScore />
+            <CenturyProjection />
+          {:else}
+            <p>تقرير خيالي محفوظ وفق إصدار التقييم الأول.</p>
+          {/if}
           <section class="space-y-2">
-            <GroupDivider label="المسار التنموي والمؤسسي العام" />
+            <GroupDivider label="حصيلة العهد عند انتقال السلطة" />
             <p class="reading-text max-w-[65ch] text-[var(--c-text-2)] {isDesktop ? 'text-[var(--flow-fs-base)] leading-[1.78]' : 'text-[13.5px] leading-[1.75]'}">
               {ending.reportAr}
             </p>

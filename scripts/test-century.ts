@@ -1,3 +1,4 @@
+import { projectInBatches, projectFutures, projectionInput, simulateFuture, YEARS, SCENARIO_COUNT, type Projection } from '../src/lib/engine/century-projection';
 import assert from 'node:assert/strict';
 import { createInitialGameState } from '../src/lib/engine/baseline';
 import { nationalScore, nationalIndicators, SCORE_VERSION } from '../src/lib/engine/national-score';
@@ -57,3 +58,32 @@ const legacy = { ...current, id: 'legacy', score: 2000, details: undefined };
 assert.deepEqual(sortTopRuns([legacy, current]), [current]);
 assert.deepEqual(sortTopRuns([legacy, current], 10, 1), [legacy]);
 console.log('PASS | 11 pillars, directional incentives, committed history, 50/30/20, isolated score editions');
+
+const transfer = projectionInput(state);
+const copy = structuredClone(transfer);
+const forecast = projectFutures(transfer);
+assert.deepEqual(transfer, copy);
+assert.equal(SCENARIO_COUNT, 100);
+assert.equal(YEARS, 80);
+assert.equal(forecast.ranking.reduce((n, r) => n + r.count, 0), SCENARIO_COUNT);
+assert.equal(forecast.examples.length, 3);
+assert.equal(new Set(forecast.examples.map(p => p.seed)).size, 3);
+assert.deepEqual(projectFutures(transfer), forecast);
+assert.notDeepEqual(projectFutures({ ...transfer, seed: transfer.seed + 1 }), forecast);
+assert.notDeepEqual(simulateFuture({ ...transfer, power: 0 }, 0).end.industryUSD,
+  simulateFuture(transfer, 0).end.industryUSD);
+for (const path of forecast.examples) {
+  assert.equal(path.years.length, 81);
+  assert.equal(path.regions.length, Object.keys(state.governorates).length);
+  assert.equal(path.end.year, transfer.initial.year + YEARS);
+  assert.ok(path.regions.every(r => r.service >= 0 && r.service <= 100));
+  for (const year of path.years) {
+    assert.ok(Object.values(year).every(Number.isFinite));
+    assert.ok(year.population > 0 && year.gdpUSD > 0 && year.capitalUSD > 0 && year.debtUSD >= 0);
+    for (const index of [year.living, year.technology, year.institutions, year.education, year.environment,
+      year.infrastructure, year.climateExposure, year.urbanPct]) assert.ok(index >= 0 && index <= 100);
+  }
+}
+const fallback = await new Promise<Projection>(resolve => projectInBatches(transfer, resolve));
+assert.deepEqual(fallback, forecast);
+console.log('PASS | 100 reproducible 80-year trajectories, bounds, policy consequences and batched fallback');
