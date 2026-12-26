@@ -52,7 +52,7 @@ gets right, and what it gets wrong — see [`../notes/`](../notes/README.md).
 Honest list of what is *not* documented here yet, so nobody assumes it is:
 
 - No per-module API reference. Read the source.
-- The event deck (68 cards) has no design rationale per card; only the engine
+- The event deck (150 cards) has no design rationale per card; only the engine
   mechanics that apply to all of them are documented.
 - No performance budget or profiling notes for the 3D map.
 - `century-engine.ts` is documented as behaviour only, not as intent — the design

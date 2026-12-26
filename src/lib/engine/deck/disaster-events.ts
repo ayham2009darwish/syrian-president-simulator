@@ -185,7 +185,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         customEffectAr: 'تحصين عاصمة البلاد وقرى وادي بردى هندسياً ضد الكوارث المائية الطبيعية',
         governorateEffects: [
           { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'جدران استنادية وسدود مائية بالقلمون (+10 إعمار)' },
-          { governorateId: 'damascus', reconstructionPercentagePoints: 8, customSummaryAr: 'حماية دائمة لحوض دمشق من السيول' }
+          { governorateId: 'damascus', reconstructionPercentagePoints: 8, customSummaryAr: 'تحسين تصريف المياه في حوض دمشق' }
         ]
       }
     ]
@@ -266,7 +266,7 @@ export const DISASTER_EVENTS: EventCard[] = [
       {
         id: 'opt_waste_to_energy_plant',
         labelAr: 'إنشاء معمل تدوير نفايات وإنتاج طاقة حيوية (Waste-to-Energy) بريف دمشق',
-        descriptionAr: 'حل بيئي صناعي متكامل ينهي مشكلة القمامة نهائياً ويولد 15 ميغاواط من الكهرباء النظيفة.',
+        descriptionAr: 'تجربة استرداد الطاقة من النفايات لتخفيف الضغط على المكب.',
         requirementsDescriptionAr: 'احتياطي نقد أجنبي >= $30M',
         costUSD: 30_000_000,
         costSYP: 2_500_000_000,
@@ -275,7 +275,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectRRI: -12,
         effectCorruption: -4,
         effectCompetence: 18,
-        customEffectAr: 'إنهاء سحابة التلوث نهائياً وتوليد طاقة كهربائية مستدامة لضواحي العاصمة',
+        customEffectAr: 'تخفيف التلوث وتحسين الخدمات في ضواحي العاصمة',
         governorateEffects: [
           { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 12, prri: -15, blackoutHoursDelta: -2, customSummaryAr: 'معمل تدوير حديث وتوليد كهرباء بالغوطة (+12 إعمار)' },
           { governorateId: 'damascus', activeHospitalsPct: 8, prri: -10, customSummaryAr: 'هواء نقي وإنهاء حالات الاختناق بالعاصمة' }
@@ -309,7 +309,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectRRI: 4,
         effectCorruption: -4,
         effectCompetence: 10,
-        customEffectAr: 'جباية 1.20B SP سنوياً لتمويل النظافة العامة مع تذمر أصحاب المطاعم والورش',
+        customEffectAr: 'جباية 1.20B SP لمرة واحدة لتمويل النظافة العامة مع تذمر أصحاب المطاعم والورش',
         governorateEffects: [
           { governorateId: 'damascus', prri: 4, customSummaryAr: 'احتجاج تجاري على رسم النظافة الجديد' },
           { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 4, customSummaryAr: 'تحديث آليات النظافة بالريف' }

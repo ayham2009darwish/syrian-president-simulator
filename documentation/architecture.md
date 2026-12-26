@@ -67,7 +67,7 @@ engine modules directly.
 | `century-engine.ts` | Post-survival ending selection. |
 | `currency.ts` | FX depreciation, real wage, dual-currency affordability, auction. |
 | `oligarch-helpers.ts` | Confiscated-asset settlement / liquidation math. |
-| `deck/` | 10 event files, 68 cards total. Data only. |
+| `deck/` | 12 event decks, 150 cards including 32 follow-ups. |
 
 ### `src/lib/stores/`
 

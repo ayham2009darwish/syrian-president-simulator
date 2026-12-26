@@ -119,7 +119,7 @@ export const MONETARY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: 14,
         effectCompetence: -6,
-        customEffectAr: 'تدفقات نقدية مستمرة مع تآكل هيبة القانون واستشراء الفساد المؤسسي (+14 فساد)',
+        customEffectAr: 'استئناف التحويلات مع تآكل هيبة القانون واستشراء الفساد المؤسسي (+14 فساد)',
         governorateEffects: [
           { governorateId: 'rif_dimashq', securityEfficacy: -8, customSummaryAr: 'تراجع هيبة الضابطة الجمركية (-8 أمن)' }
         ]
@@ -480,7 +480,7 @@ export const MONETARY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: 14,
         effectCompetence: -12,
-        customEffectAr: 'استقرار أسعار المواد الأساسية على حساب نزيف مستمر لاحتياطي العملات الصعبة (-$70M)',
+        customEffectAr: 'استقرار أسعار المواد الأساسية على حساب سحب من احتياطي العملات الصعبة (-$70M)',
         governorateEffects: [
           { governorateId: 'damascus', prri: -6, customSummaryAr: 'استقرار أسعار خبز وأدوية دمشق (-6 احتقان)' }
         ]

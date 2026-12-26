@@ -121,7 +121,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 14,
-        customEffectAr: 'إصلاح بنيوي دائم للمصفاة واستعادة القدرة التكريرية الوطنية بأقل كلفة ممكنة',
+        customEffectAr: 'إصلاح أقسام المصفاة المتضررة وتخفيف التقنين',
         governorateEffects: [
           { governorateId: 'tartus', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'ترميم وتحديث المصفاة (+10 إعمار، -10 احتقان)' },
           { governorateId: 'latakia', securityEfficacy: 6, customSummaryAr: 'حماية المنشآت الحيوية بالساحل (+6 أمن)' }
@@ -175,7 +175,7 @@ export const ENERGY_EVENTS: EventCard[] = [
       },
       {
         id: 'opt_badia_security_cordon',
-        labelAr: 'نشر طائرات مسيرة وأفواج حراسة دائمة على طول أنابيب الغاز',
+        labelAr: 'نشر طائرات مسيرة وأفواج حراسة مؤقتة على طول أنابيب الغاز',
         descriptionAr: 'تأمين الحماية الفضائية والبرية للبادية لمنع تكرار الهجمات وتأمين حقول الفوسفات والغاز.',
         costUSD: 18_000_000,
         costSYP: 1_500_000_000,
@@ -184,7 +184,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 14,
-        customEffectAr: 'تأمين دائم لشريان الطاقة الاستراتيجي ورفع كفاءة الأمن في البادية',
+        customEffectAr: 'رفع كفاءة الحراسة في البادية',
         governorateEffects: [
           { governorateId: 'homs', securityEfficacy: 14, prri: -8, customSummaryAr: 'إحكام السيطرة على بادية تدمر (+14 أمن)' },
           { governorateId: 'deir_ez_zor', securityEfficacy: 10, customSummaryAr: 'تأمين محور تدمر-دير الزور (+10 أمن)' }
@@ -340,7 +340,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: -6,
         effectCompetence: 12,
-        customEffectAr: 'حماية المحطة وإعادتها للعمل بكامل كفاءتها لعقد قادم',
+        customEffectAr: 'استعادة تشغيل المحطة بعد أعمال الصيانة',
         governorateEffects: [
           { governorateId: 'tartus', blackoutHoursDelta: -4, reconstructionPercentagePoints: 8, customSummaryAr: 'صيانة كاملة لمحطة بانياس (-4 سا تقنين)' },
           { governorateId: 'latakia', blackoutHoursDelta: -3, customSummaryAr: 'استقرار كهرباء الساحل' }

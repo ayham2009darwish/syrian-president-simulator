@@ -115,11 +115,9 @@ so corruption is the most efficient thing a player can attack for revenue.
 — the state can never be so bad it collects nothing, nor so good it collects
 everything.
 
-> **Note.** `effectCompetence` on event options feeds `avgCompetence` and is
-> therefore the only event-authored lever on tax revenue. It was authored on all
-> 194 options and read by nothing until it was wired up; it now moves the
-> national average by the full per-option delta. `scripts/test-event-effects.ts`
-> asserts each effect lands exactly once.
+> Event competence changes apply to the implementing ministry. A gain of
+> eight points in one of eight portfolios moves average competence by one
+> point before tapering or clamping. See [events](../docs/EVENT_SYSTEM.md).
 
 ---
 

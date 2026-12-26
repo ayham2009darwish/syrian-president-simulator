@@ -57,7 +57,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -2,
         effectCompetence: 12,
-        customEffectAr: 'تأمين بديل تصديري سيادي دائم لا يخضع للابتزاز السياسي على الحدود البرية',
+        customEffectAr: 'تحويل الصادرات المتأخرة إلى المسار البحري',
         governorateEffects: [
           { governorateId: 'tartus', reconstructionPercentagePoints: 8, prri: -6, customSummaryAr: 'تنشيط رصيف الرورو بمرفأ طرطوس (+8 إعمار)' },
           { governorateId: 'daraa', prri: -4, customSummaryAr: 'تفريغ فائض برادات حوران' }
@@ -304,7 +304,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'تثبيت مسار الترانزيت العراقي عبر الأراضي السورية لعقود وجني عوائد عملة صعبة دائمة',
+        customEffectAr: 'تسهيل عبور البضائع العراقية وتخفيف التوتر عند المعبر',
         governorateEffects: [
           { governorateId: 'deir_ez_zor', reconstructionPercentagePoints: 10, securityEfficacy: 8, prri: -10, customSummaryAr: 'تأسيس مقر النقل المشترك بدير الزور (+10 إعمار)' }
         ]
@@ -516,7 +516,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
       {
         id: 'opt_spoiler_joint_tribunal',
         labelAr: 'محكمة عشائرية مشتركة وحماية مشددة لرموز الوفاق',
-        descriptionAr: 'محاكمة علنية للخلية بمشاركة وجهاء الدروز والبدو معاً، وفرض طوق حماية دائم حول فعاليات المصالحة.',
+        descriptionAr: 'محاكمة علنية للخلية بمشاركة وجهاء الدروز والبدو معاً، وتنظيم الحماية حول فعاليات المصالحة.',
         costUSD: 0,
         costSYP: 2_000_000_000,
         costPC: 10,

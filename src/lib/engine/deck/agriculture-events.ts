@@ -94,8 +94,8 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
       },
       {
         id: 'opt_citrus_concentrate_factory',
-        labelAr: 'تأسيس معمل عصائر مكثفة حكومي دائم في جبلة لامتصاص الفائض',
-        descriptionAr: 'استثمار بنيوي استراتيجي يحول الفائض السنوي لمنتج صناعي تصديري يدعم الخزينة لعقود.',
+        labelAr: 'تجهيز خط لإنتاج العصير المكثف في جبلة لامتصاص الفائض',
+        descriptionAr: 'توجيه فائض هذا الموسم إلى التصنيع وتجهيز الشحنة للتصدير.',
         requirementsDescriptionAr: 'احتياطي نقد أجنبي >= $20M',
         costUSD: 20_000_000,
         costSYP: 1_800_000_000,
@@ -104,7 +104,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectRRI: -10,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'حل جذري دائم لمعضلة الحمضيات وخلق مئات فرص العمل الصناعية بالساحل',
+        customEffectAr: 'تخفيف ضغط فائض الحمضيات على مزارعي الساحل',
         governorateEffects: [
           { governorateId: 'latakia', reconstructionPercentagePoints: 10, prri: -16, customSummaryAr: 'بناء معمل العصائر باللاذقية (+10 إعمار، -16 احتقان)' },
           { governorateId: 'tartus', reconstructionPercentagePoints: 6, prri: -10, customSummaryAr: 'ربط مزارع طرطوس بالمعمل الصناعي' }
@@ -186,7 +186,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -4,
         effectCompetence: 14,
-        customEffectAr: 'تأمين بنية مياه شرب حديثة تضمن الاستدامة وتتفادى الأمراض الوبائية المنقولة بالماء',
+        customEffectAr: 'تحسين خدمات مياه الشرب للحد من مخاطر التلوث',
         governorateEffects: [
           { governorateId: 'damascus', activeHospitalsPct: 8, prri: -10, customSummaryAr: 'تأمين مياه المشافي والمدارس بدمشق (+8 صحة)' }
         ]
