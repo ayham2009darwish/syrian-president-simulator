@@ -138,7 +138,15 @@ export function recordDecision(action: Action, next: GameState): void {
 
 /** Persist a switch or autosave preference immediately. If storage is unavailable or
  * contains an unreadable save, avoid replacing it. Named saves remain independent. */
-export function checkpoint(c: Campaign): void {
+export function checkpoint(c: Campaign, restoring = false): void {
+  if (!storage && restoring && typeof window !== 'undefined') {
+    // Recovery is the only explicit operation allowed to replace a bad v2
+    // checkpoint. Back it up first. v1 inputs are never overwritten.
+    const local = window.localStorage;
+    const bad = local.getItem(CAMPAIGN_KEY);
+    if (bad !== null) local.setItem(CAMPAIGN_KEY + '_recovery_' + Date.now(), bad);
+    storage = local;
+  }
   if (!storage) throw new Error('تعذّر الوصول إلى الحفظ التلقائي.');
   const raw = JSON.stringify(c);
   decodeCampaign(raw);

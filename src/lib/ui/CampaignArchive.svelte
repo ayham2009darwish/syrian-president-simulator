@@ -1,0 +1,208 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { gameStore } from '../stores/game-store';
+  import { draftStore } from '../stores/draft-store';
+  import { uiStore } from '../stores/ui-store';
+  import { checkpoint, currentCampaign, decodeCampaign, saveWarning, type Campaign } from '../stores/campaign';
+  import { listSlots, loadSlot, storeSlot, type SlotInfo } from '../stores/campaign-slots';
+  import { CAMPAIGN_KEY, LEGACY_GAME, LEGACY_DRAFT } from '../stores/save-migration';
+  import { branchCampaign, replayCampaign } from '../stores/replay';
+  import { ALL_EVENTS } from '../engine/deck';
+
+  let { back, resume }: { back: () => void; resume: () => void } = $props();
+  const run = currentCampaign();
+  let name = $state(run.name);
+  let auto = $state(run.autosave);
+  let iron = $state(run.ironman);
+  let locked = $derived(iron && !run.game.isGameOver);
+  let status = $state('');
+  let busy = $state(false);
+  let slots = $state<SlotInfo[]>([]);
+  let file: HTMLInputElement;
+  let header: HTMLButtonElement;
+  let position = $state(run.decisions.length);
+  let step = $derived(run.decisions[position - 1]);
+  let card = $derived(step && step.action.kind !== 'turn'
+    ? ALL_EVENTS.find(e => step.action.kind !== 'turn' && e.id === step.action.eventId) : undefined);
+
+  async function attempt(fn: () => Promise<void> | void) {
+    if (busy) return;
+    busy = true;
+    status = '';
+    try {
+      await fn();
+    } catch (error) {
+      status = error instanceof Error && /[ء-ي]/.test(error.message)
+        ? error.message : 'تعذّر إتمام العملية. تأكّد من مساحة التخزين وصحّة الملف.';
+    } finally { busy = false; }
+  }
+
+  onMount(() => {
+    header.focus();
+    void attempt(async () => { slots = await listSlots(); });
+  });
+
+  function configure(change: Partial<Pick<Campaign, 'autosave' | 'ironman'>>) {
+    const next = { ...run, ...change, name: name.trim() || run.name };
+    checkpoint(next);
+    Object.assign(run, next);
+    auto = next.autosave;
+    iron = next.ironman;
+    status = auto ? 'تم حفظ الإعدادات والحملة.' : 'تم حفظ آخر نقطة. احفظ يدوياً بعد أي تعديل جديد.';
+  }
+
+  function download(raw: string, filename: string) {
+    const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+    const anchor = document.createElement('a');
+    anchor.download = filename;
+    anchor.href = url;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function save() {
+    if (locked) return;
+    const named = { ...run, name: name.trim() || run.name };
+    await storeSlot(named);
+    run.name = named.name;
+    if (auto && !$saveWarning) checkpoint(run);
+    slots = await listSlots();
+    status = 'تم حفظ نسخة مستقلة.';
+  }
+
+  function restore(c: Campaign) {
+    if (locked || (c.ironman && !c.game.isGameOver)) throw new Error('لا يمكن تحميل مسار مغلق أثناء اللعب.');
+    if (!confirm('ستحل هذه الحملة محل الحملة النشطة. تأكّد من حفظ مسارك الحالي أولاً.')) return;
+    checkpoint(c, true);
+    gameStore.restore(c);
+    draftStore.restore(c.draft);
+    uiStore.resetGameUi();
+    resume();
+  }
+
+  async function importFile() {
+    const selected = file.files?.[0];
+    file.value = '';
+    if (!selected) return;
+    if (selected.size > 8_000_000) throw new Error('حجم الملف يتجاوز الحد المسموح.');
+    const saved = decodeCampaign(await selected.text());
+    replayCampaign(saved);
+    restore(saved);
+  }
+
+  async function fork() {
+    if (iron) return;
+    const next = branchCampaign(run, position);
+    await storeSlot(run);
+    slots = await listSlots();
+    restore(next);
+  }
+
+  function rescue() {
+    const raw = [CAMPAIGN_KEY, LEGACY_GAME, LEGACY_DRAFT].map(key => [key, localStorage.getItem(key)]);
+    download(JSON.stringify(Object.fromEntries(raw)), 'president-recovery.json');
+  }
+</script>
+
+<section class="archive scroll-area mx-auto h-full w-full max-w-3xl overflow-y-auto p-4 text-start sm:p-8" aria-label="أرشيف الحملات">
+  <header class="flex items-center justify-between gap-2">
+    <h1 class="font-display text-2xl font-bold">أرشيف الحملات</h1>
+    <button bind:this={header} onclick={back}>عودة</button>
+  </header>
+  <div class="my-3 flex flex-wrap gap-x-5 text-sm text-[var(--c-text-2)]">
+    <span>الدور {run.game.turnNumber}</span>
+    <span>البذرة <bdi>{run.game.seed}</bdi></span>
+    <span>إصدار المحاكاة <bdi>{run.engineVersion}</bdi></span>
+  </div>
+  {#if $saveWarning}
+    <p role="alert" class="mb-2 text-[var(--c-neg)]">{$saveWarning}</p>
+    <button onclick={() => attempt(rescue)}>تنزيل بيانات الاسترداد الأصلية</button>
+  {/if}
+  <p role="status" class="min-h-6 text-sm font-bold text-[var(--c-accent)]">{status}</p>
+  <fieldset disabled={busy}>
+    <div class="box">
+      <label class="flex flex-col gap-1 font-bold" for="campaign-name">اسم الحملة</label>
+      <input id="campaign-name" maxlength="80" bind:value={name} onchange={() => attempt(() => configure({}))} />
+      <div class="flex flex-wrap gap-2">
+        <button disabled={locked} class="primary" onclick={() => attempt(save)}>حفظ نسخة جديدة</button>
+        <button disabled={locked} onclick={() => download(JSON.stringify(run), 'president-turn-' + run.game.turnNumber + '.json')}>تصدير</button>
+        <input bind:this={file} type="file" accept=".json,application/json" hidden onchange={() => attempt(importFile)} />
+        <button disabled={locked} onclick={() => file.click()}>استيراد ملف</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button disabled={iron} aria-pressed={auto} onclick={() => attempt(() => configure({ autosave: !auto }))}>
+          الحفظ التلقائي · {auto ? 'مفعّل' : 'متوقف'}
+        </button>
+        {#if !iron && run.game.turnNumber === 1 && !run.decisions.length}
+          <button onclick={() => {
+            if (confirm('سيُفرض الحفظ التلقائي وتتوقف النسخ اليدوية والعودة إلى دور سابق حتى نهاية الحملة. هل تتابع؟')) {
+              void attempt(() => configure({ ironman: true, autosave: true }));
+            }
+          }}>تفعيل المسار المغلق</button>
+        {/if}
+      </div>
+      {#if iron}<p>مسار مغلق · لا عودة إلى الأدوار السابقة.</p>{/if}
+    </div>
+    <h2>النسخ المحفوظة على هذا الجهاز</h2>
+    {#each slots as slot (slot.id)}
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--c-line)] py-2">
+        <div class="min-w-0">
+          <p class="truncate font-bold">{slot.name}</p>
+          <p class="text-sm">الدور {slot.turn} · {new Date(slot.saved).toLocaleString('ar-SY')}</p>
+        </div>
+        <button disabled={locked} onclick={() => attempt(async () => restore(await loadSlot(slot.id)))}>تحميل</button>
+      </div>
+    {:else}
+      <p class="text-sm text-[var(--c-text-2)]">لم تُحفظ نسخ يدوية بعد.</p>
+    {/each}
+    <h2>سجل القرارات وإعادة المحاكاة</h2>
+    {#if run.initial.turnNumber > 1}
+      <p>تبدأ الإعادة من دور ترقية الحفظ رقم {run.initial.turnNumber}.</p>
+    {/if}
+    {#if run.decisions.length}
+      <div class="box">
+        <label for="replay-step">الخطوة {position} من {run.decisions.length} · الدور {step?.turn ?? run.initial.turnNumber}</label>
+        <input type="range" id="replay-step" dir="ltr" min="0" max={run.decisions.length} step="1" bind:value={position} />
+        {#if step}
+          <p class="font-bold">{card?.titleAr ?? 'توقيع قرارات الدور'}</p>
+          {#if step.action.kind === 'turn'}
+            <p>رفع الأجور <bdi>{step.action.directives.wageBumpPercent}%</bdi> · استثمار الكهرباء <bdi>{step.action.directives.gridCapExUSD.toLocaleString('en-US')}$</bdi> · المشاريع {step.action.directives.provincialProjects.length}</p>
+            <details>
+              <summary>جميع القرارات التقنية</summary>
+              <pre dir="ltr" class="whitespace-pre-wrap break-all text-left text-xs">{JSON.stringify(step.action.directives, null, 2)}</pre>
+            </details>
+          {:else if step.action.kind === 'option'}
+            <p>{card?.options.find(o => step.action.kind === 'option' && o.id === step.action.optionId)?.labelAr}</p>
+          {:else}
+            <p>تعذّرت الاستجابة للأزمة</p>
+          {/if}
+          <p>الخزينة <bdi>{step.treasurySYP.toLocaleString('en-US')}</bdi> ل.س · الاحتياطي <bdi>{step.reservesUSD.toLocaleString('en-US')}$</bdi></p>
+          <p>الثقة <bdi>{step.trust}%</bdi> · الكهرباء <bdi>{step.power}</bdi> ساعة يومياً</p>
+        {:else}
+          <p>نقطة البداية</p>
+        {/if}
+        <div class="flex flex-wrap gap-2">
+          <button onclick={() => attempt(() => {
+            const result = replayCampaign(run, position);
+            status = 'تطابقت مؤشرات الإعادة حتى الدور ' + result.turnNumber;
+          })}>إعادة حتى هنا والتحقق</button>
+          <button disabled={iron || position === run.decisions.length} onclick={() => attempt(fork)}>حفظ الأصل وبدء مسار بديل</button>
+        </div>
+      </div>
+    {:else}
+      <p>ستظهر القرارات هنا بعد توقيع أول دور.</p>
+    {/if}
+  </fieldset>
+</section>
+
+<style>
+  .archive { line-height: 1.65; }
+  fieldset { min-width: 0; }
+  h2 { font-size: 1.15rem; font-weight: bold; margin: 1.4rem 0 .6rem; }
+  .box { display: grid; gap: .75rem; background: var(--c-panel); padding: 1rem; border: 1px solid var(--c-line); }
+  input:not([hidden]) { width: 100%; background: var(--c-bg); border: 1px solid var(--c-line-strong); min-height: 44px; padding-inline: .6rem; accent-color: var(--c-accent); }
+  button { font-weight: bold; background: var(--c-bg); border: 1px solid var(--c-line-strong); min-height: 44px; padding-inline: .9rem; }
+  button:enabled:hover, button:focus-visible { border-color: var(--c-accent); }
+  button:disabled { opacity: .5; }
+  .primary { color: var(--c-ink); background: var(--c-text); }
+</style>
