@@ -218,6 +218,8 @@ export interface CommissionState {
   mandateAr?: string;
   isActive: boolean;
   progress: number;
+  /** Sum of actual reductions across governorates in the clearance programme. */
+  clearedPoints?: number;
 }
 
 export interface TurnDirectives {
@@ -280,6 +282,16 @@ export interface OligarchExecution {
   liquidationUSD: number;
 }
 
+export interface DeminingQuote {
+  openingPct: number;
+  clearedPercent: number;
+  remainingPct: number;
+  costUSD: number;
+  costSYP: number;
+  recoveryGain: number;
+  unrestRelief: number;
+}
+
 /**
  * The provincial actions the turn will actually execute. Produced by the same
  * resolver for the preview and the commit, so the audit bills only what ran.
@@ -289,7 +301,7 @@ export interface ProvincialExecution {
   projectCostUSD: number;
   projectCostSYP: number;
   projectPoliticalCapital: number;
-  demining: boolean;
+  demining: DeminingQuote | null;
   powerBoost: boolean;
 }
 

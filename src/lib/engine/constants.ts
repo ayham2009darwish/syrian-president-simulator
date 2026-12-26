@@ -837,6 +837,14 @@ export const BASELINE_MINISTRIES: Record<string, MinistryProfile> = {
 
 // Sovereign Bodies & Specialized Presidential Commissions (Direct Presidential System)
 export const BASELINE_COMMISSIONS: Record<string, CommissionState> = {
+  demining: {
+    id: 'demining',
+    nameAr: 'برنامج إزالة التلوث بالألغام (محاكاة)',
+    mandateAr: 'نسبة النقاط التي أزيلت من مجموع التلوث في المحافظات',
+    isActive: true,
+    progress: 0,
+    clearedPoints: 0,
+  },
   presidential_secretariat: {
     id: 'presidential_secretariat',
     nameAr: 'الأمانة العامة لرئاسة الجمهورية',

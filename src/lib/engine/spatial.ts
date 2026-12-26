@@ -1,5 +1,6 @@
-import { capitalStockUSD, remainingDamageUSD } from './provincial-capital';
-import type { GovernorateNode, UnrestTier, TurnDirectives, MigrationFlow, MigrationSummary } from './types';
+import { BASELINE_COMMISSIONS, BASELINE_GOVERNORATES } from './constants';
+import { capitalStockUSD, remainingDamageUSD, quoteRepair } from './provincial-capital';
+import type { GameState, DeminingQuote, GovernorateNode, UnrestTier, TurnDirectives, MigrationFlow, MigrationSummary } from './types';
 
 /**
  * Computes the Provincial Riot Risk Index (PRRI) for a governorate.
@@ -155,29 +156,54 @@ export function updateSouthernFront(
   }
 }
 
-/**
- * Applies demining progress to the targeted governorate.
- */
+/** The single provincial budget slot is priced after any local strategic
+ * project. The project already pays for its own reduction and service gain. */
+export function quoteDemining(gov: GovernorateNode, projectIds: string[] = []): DeminingQuote {
+  const project = gov.strategicProject;
+  const included = project && !project.isExecuted && projectIds.includes(project.id);
+  const openingPct = Math.max(0, gov.mineSaturationPct - (included ? project.mineClearancePct : 0));
+  const recovery = included ? quoteRepair(gov, project.damageRepairedUSD).recovery : gov.reconstructionScore;
+  const clearedPercent = Math.min(8, openingPct);
+  const prri = Math.max(0, gov.prri + (included ? project.prriDelta : 0));
+  return {
+    openingPct,
+    clearedPercent,
+    remainingPct: openingPct - clearedPercent,
+    costUSD: Math.round(2_500_000 * clearedPercent),
+    costSYP: Math.round(1_000_000_000 * clearedPercent),
+    recoveryGain: Math.max(0, Math.min(1 - recovery, clearedPercent * 0.003)),
+    unrestRelief: Math.min(prri, Math.round(5 * clearedPercent / 8)),
+  };
+}
+
 export function applyDemining(
   governorates: Record<string, GovernorateNode>,
-  targetGovernorateId: string | null
+  targetGovernorateId: string | null,
+  approved?: DeminingQuote
 ): { clearedPercent: number; governorateNameAr?: string } {
-  if (!targetGovernorateId || !governorates[targetGovernorateId]) {
-    return { clearedPercent: 0 };
-  }
+  const target = targetGovernorateId && governorates[targetGovernorateId];
+  if (!target) return { clearedPercent: 0 };
+  const quote = approved ?? quoteDemining(target);
+  target.mineSaturationPct = quote.remainingPct;
+  target.reconstructionScore = Math.min(1, target.reconstructionScore + quote.recoveryGain);
+  target.prri = Math.max(0, target.prri - quote.unrestRelief);
+  return { clearedPercent: quote.clearedPercent, governorateNameAr: target.nameAr };
+}
 
-  const target = governorates[targetGovernorateId];
-  if (target.mineSaturationPct <= 0) {
-    return { clearedPercent: 0, governorateNameAr: target.nameAr };
-  }
-
-  const cleared = Math.min(target.mineSaturationPct, 8); // Methodical clearance rate: 8% per turn
-  target.mineSaturationPct -= cleared;
-
-  // Reduced danger improves reconstruction score slightly
-  target.reconstructionScore = Math.min(1.0, target.reconstructionScore + (cleared * 0.003));
-
-  return { clearedPercent: cleared, governorateNameAr: target.nameAr };
+/** Equal-province risk points, not hectares. Include project reductions.
+ * A legacy campaign has no counter so infer its starting progress once. */
+export function updateClearanceProgress(state: GameState, clearedPoints: number): void {
+  const previous = state.commissions.demining;
+  const remaining = Object.values(state.governorates).reduce((sum, g) => sum + g.mineSaturationPct, 0);
+  const cleared = previous?.clearedPoints === undefined
+    ? Math.max(clearedPoints, Object.values(BASELINE_GOVERNORATES).reduce((sum, g) => sum + g.mineSaturationPct, 0) - remaining)
+    : previous.clearedPoints + clearedPoints;
+  const total = cleared + remaining;
+  state.commissions.demining = {
+    ...BASELINE_COMMISSIONS.demining,
+    clearedPoints: cleared,
+    progress: total > 0 ? Math.round(1000 * cleared / total) / 10 : 100,
+  };
 }
 
 /**

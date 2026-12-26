@@ -22,7 +22,7 @@
  */
 
 import { calculateTurnBudget } from '../src/lib/stores/draft-store';
-import { BASELINE_GOVERNORATES } from '../src/lib/engine/constants';
+import { quoteDemining } from '../src/lib/engine/spatial';
 import { createInitialGameState } from '../src/lib/engine/baseline';
 import {
   getDefaultTurnDirectives,
@@ -196,7 +196,7 @@ export const UI_LIMITS_TABLE = {
     },
     provincialActions: {
       deminingPriorityId:
-        'BASELINE_GOVERNORATES[id].mineSaturationPct > 8 && gov.mineSaturationPct > 8 && budgetWithout.canAffordWithFxCoverage(20_000_000, 8_000_000_000)',
+        'quote.clearedPercent > 0 && budgetWithout.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)',
       powerBoostGovId:
         'gov.dailyBlackoutHours > 2 && budgetWithout.canAffordWithFxCoverage(10_000_000, 3_000_000_000)',
       provincialProjects:
@@ -411,16 +411,16 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   // 9. Provincial actions & projects (ProvincialPanel.svelte)
   if (d.deminingPriorityId) {
     const gov = state.governorates[d.deminingPriorityId];
-    const basePct = Number(BASELINE_GOVERNORATES[d.deminingPriorityId]?.mineSaturationPct ?? 0);
     if (!gov) {
       errors.push(`deminingPriorityId=${d.deminingPriorityId} unknown governorate`);
     } else {
-      if (basePct <= 8 || gov.mineSaturationPct <= 8) {
-        errors.push(`deminingPriorityId=${d.deminingPriorityId} ineligible (base=${basePct}, cur=${gov.mineSaturationPct})`);
+      const quote = quoteDemining(gov, d.provincialProjects);
+      if (quote.clearedPercent <= 0) {
+        errors.push(`deminingPriorityId=${d.deminingPriorityId} ineligible after project`);
       }
       const bWithout = calculateTurnBudget(state, { ...d, deminingPriorityId: null });
-      if (!bWithout.canAffordWithFxCoverage(20_000_000, 8_000_000_000)) {
-        errors.push(`deminingPriorityId=${d.deminingPriorityId} fails FX coverage ($20M, 8B SYP)`);
+      if (!bWithout.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)) {
+        errors.push(`deminingPriorityId=${d.deminingPriorityId} fails FX coverage for residual cost`);
       }
     }
   }

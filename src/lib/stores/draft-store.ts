@@ -1,3 +1,4 @@
+import { quoteDemining } from '../engine/spatial';
 import { writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState, ProjectedTurnSummary } from '../engine/types';
 import {
@@ -126,9 +127,10 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   // 2. Demining Priority
   if (draft.deminingPriorityId) {
     const gov = gameState.governorates[draft.deminingPriorityId];
-    if (gov && gov.mineSaturationPct > 8) {
-      committedUSD += 20_000_000;
-      committedSYP += 8_000_000_000;
+    if (gov) {
+      const quote = quoteDemining(gov, draft.provincialProjects);
+      committedUSD += quote.costUSD;
+      committedSYP += quote.costSYP;
     }
   }
 

@@ -23,3 +23,11 @@ the project's invoice and restricted grant funding remain separate cash flows.
 
 Run `npm run test:capital` for arithmetic, grant restrictions, forecast
 consistency, repeat orders, new damage and save round trips.
+
+## Provincial clearance budget
+
+The programme reduces a province's abstract contamination indicator by up to 8 percentage points per half-year. The approved strategic project acts first and pays for its own reduction. A separate order costs $2.5 million and 1 billion SYP per point still eligible. Zero risk consumes no money. The order adds 0.3 percentage points to the service index for each point cleared, capped at 100%, and reduces unrest by up to five points proportionately. It never writes down physical damage. These values are gameplay parameters.
+
+Latakia starts at 8%. Its project leaves 4%, so a simultaneous clearance allocation costs $10 million and 4 billion SYP, with up to 1.2 points of additional service recovery. The commission counts actual reductions from both sources. Its percentage is cumulative points removed divided by points removed plus remaining provincial contamination, equally weighting governorates. A save without an earlier counter infers reduction from baseline. This is a risk index, not land area.
+
+Run `npm run test:demining` for amounts, eligibility, service caps, commission counters and project ordering.

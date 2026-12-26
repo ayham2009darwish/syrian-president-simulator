@@ -32,6 +32,8 @@ import { checkFailStates } from './fail-states';
 import { projectCenturyOutcome } from './century-engine';
 import {
   updateSouthernFront,
+  applyDemining,
+  updateClearanceProgress,
   applySpatialContagion,
   processInterProvincialMigration,
   getUnrestTier,
@@ -663,6 +665,7 @@ export function simulateTurnTransitions(
   // Grant-bucket cover: ring-fenced Gulf dollars pay project USD costs first.
   // Refunded to reserves before the reserve clamp (the audit books the full cost).
   let grantCoverUSD = 0;
+  let clearedPoints = 0;
   for (const projId of provincialPlan.projectIds) {
     for (const gov of Object.values(next.governorates)) {
       if (gov.strategicProject && gov.strategicProject.id === projId && !gov.strategicProject.isExecuted) {
@@ -702,7 +705,9 @@ export function simulateTurnTransitions(
         }
 
         if (gov.strategicProject.mineClearancePct) {
-          gov.mineSaturationPct = Math.max(0, gov.mineSaturationPct - gov.strategicProject.mineClearancePct);
+          const reduction = Math.min(gov.mineSaturationPct, gov.strategicProject.mineClearancePct);
+          gov.mineSaturationPct -= reduction;
+          clearedPoints += reduction;
         }
         if (gov.strategicProject.golanTensionDelta) {
           if (gov.golanTensionIndex !== undefined) {
@@ -736,18 +741,12 @@ export function simulateTurnTransitions(
     }
   }
 
-  // Demining priority: only where mine contamination exceeds 8% (checked before
-  // the action) and affordable.
-  if (provincialPlan.demining && directives.deminingPriorityId) {
-    const dGov = next.governorates[directives.deminingPriorityId];
-    if (dGov) {
-      dGov.mineSaturationPct = Math.max(0, dGov.mineSaturationPct - 8);
-      dGov.prri = Math.max(0, dGov.prri - 5);
-      if (next.commissions && next.commissions['demining']) {
-        next.commissions['demining'].progress = Math.min(100, next.commissions['demining'].progress + 8);
-      }
-    }
+  if (provincialPlan.demining) {
+    clearedPoints += applyDemining(
+      next.governorates, directives.deminingPriorityId, provincialPlan.demining
+    ).clearedPercent;
   }
+  updateClearanceProgress(next, clearedPoints);
 
   // Power supply boost for a single governorate: only if blackout > 2 h
   // (checked before the action) and affordable.

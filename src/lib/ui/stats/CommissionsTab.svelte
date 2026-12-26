@@ -49,6 +49,9 @@
               <div class="text-[13px] font-bold leading-[1.4] text-[var(--c-text)]">
                 {comm.nameAr}
               </div>
+              {#if comm.clearedPoints !== undefined}
+                <p class="text-[11px] text-[var(--c-muted)]">انخفض مجموع التلوّث بمقدار {comm.clearedPoints} نقطة في المحافظات</p>
+              {/if}
               {#if comm.leaderNameAr}
                 <div class="mt-0.5 text-[11.5px] leading-[1.4] text-[var(--c-muted)]">
                   رئيس الهيئة: <span class="text-[var(--c-text-2)]">{comm.leaderNameAr}</span>

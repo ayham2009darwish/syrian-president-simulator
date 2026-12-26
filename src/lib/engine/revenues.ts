@@ -1,3 +1,4 @@
+import { quoteDemining } from './spatial';
 import type {
   GameState,
   TurnDirectives,
@@ -125,7 +126,7 @@ export function resolveProvincialExecution(
     projectCostUSD: 0,
     projectCostSYP: 0,
     projectPoliticalCapital: 0,
-    demining: false,
+    demining: null,
     powerBoost: false,
   };
 
@@ -163,17 +164,14 @@ export function resolveProvincialExecution(
   const deminingGov = directives.deminingPriorityId
     ? state.governorates[directives.deminingPriorityId]
     : undefined;
-  plan.demining = Boolean(
-    deminingGov &&
-      deminingGov.mineSaturationPct > 8 &&
-      canAffordDirectiveCost(
-        state.macro.reservesUSD,
-        state.macro.treasurySYP,
-        20_000_000,
-        8_000_000_000,
-        state.macro.parallelRateSYP
-      )
-  );
+  if (deminingGov) {
+    const quote = quoteDemining(deminingGov, plan.projectIds);
+    if (quote.clearedPercent > 0 && canAffordDirectiveCost(
+      state.macro.reservesUSD, state.macro.treasurySYP, quote.costUSD, quote.costSYP, state.macro.parallelRateSYP
+    )) {
+      plan.demining = quote;
+    }
+  }
 
   const boostGov = directives.powerBoostGovId
     ? state.governorates[directives.powerBoostGovId]
@@ -562,12 +560,9 @@ export function auditSemiannualBudget(
     Math.min(directives.extraDebtRepaymentUSD ?? 0, reservesAfterTermination, totalRemainingPrincipalUSD)
   );
 
-  // Demining priority expenditure: billed only when Phase 4 actually cleared
-  // the target. Eligibility is resolved from the pre-Phase-4 state, so a target
-  // sitting at 9-16% (reduced below the 8% threshold by the action itself) is
-  // still charged instead of becoming free.
-  const emergencyDeminingUSD = execution.provincial.demining ? 20_000_000 : 0;
-  const deminingSYP = execution.provincial.demining ? 8_000_000_000 : 0;
+  // Bill the accepted quote, even when the action just reduced the target to zero.
+  const emergencyDeminingUSD = execution.provincial.demining?.costUSD ?? 0;
+  const deminingSYP = execution.provincial.demining?.costSYP ?? 0;
 
   // Power supply boost expenditure: same rule, one targeted governorate.
   const powerBoostUSD = execution.provincial.powerBoost ? 10_000_000 : 0;
