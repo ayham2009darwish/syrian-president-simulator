@@ -1,6 +1,7 @@
 import { staffingQuote } from './workforce';
 import { payroll } from './payroll';
 import { quoteDemining } from './spatial';
+import { postTotal, type Journal } from './ledger';
 import type {
   GameState,
   TurnDirectives,
@@ -242,7 +243,9 @@ export function resolveEffectiveAuctionUSD(
 export function auditSemiannualBudget(
   state: GameState,
   directives: TurnDirectives,
-  plan?: TurnExecutionPlan
+  plan?: TurnExecutionPlan,
+  journal?: Journal,
+  grantCoverUSD = 0
 ): RevenueAudit {
   const { macro, governorates, ministries } = state;
 
@@ -372,10 +375,7 @@ export function auditSemiannualBudget(
   // for MONETIZE_AS_STATE_LAND: Phase 1 applies the political cost (trust and
   // PRRI) but no longer touches the treasury, so the policy pays its single
   // explicit per-turn yield here — receipted, and identical in preview/commit.
-  if (directives.propertyRestitution === 'MONETIZE_AS_STATE_LAND') {
-    oligarchCashInflowUSD += 120_000_000;
-    oligarchCashInflowSYP += 8_000_000_000;
-  }
+  const monetize = directives.propertyRestitution === 'MONETIZE_AS_STATE_LAND';
 
   // Phase 2 already credited every accepted loan before handing us its
   // execution plan. Only a standalone audit on unmutated input simulates cash.
@@ -395,17 +395,14 @@ export function auditSemiannualBudget(
   // Tied humanitarian food aid (strictly for grain/flour, non-discretionary)
   const tiedAidUSD = 160_000_000;
 
-  const discretionaryCapturedUSD =
-    phosphateUSD +
-    oilCapturedUSD +
-    airspaceUSD +
-    nassibUSD +
-    portUSD +
-    remittanceCapturedUSD +
-    oligarchCashInflowUSD +
-    foreignLoanDisbursementUSD +
-    mortgageCashInjectionUSD;
-
+  const discretionaryCapturedUSD = postTotal(journal, 'reservesUSD', 1, [
+    ['phosphate', phosphateUSD, true], ['oil', oilCapturedUSD, true], ['flight', airspaceUSD, true],
+    ['transit', nassibUSD, true, 'nassibTransitFeeUSD'], ['ports', portUSD, true],
+    ['remittances', remittanceCapturedUSD, true, 'remittanceCaptureSpread'],
+    ['assets', oligarchCashInflowUSD, false, 'oligarchDecisions'],
+    ['land', monetize ? 120_000_000 : 0, true, 'propertyRestitution'],
+    ['loan', foreignLoanDisbursementUSD], ['mortgage', mortgageCashInjectionUSD],
+  ]);
   const grossCapturedUSD = discretionaryCapturedUSD + tiedAidUSD;
 
   // Concessional facilities: general tranches join discretionary USD here
@@ -413,6 +410,7 @@ export function auditSemiannualBudget(
   // is excluded, so the audit never double-counts it).
   const facilityTurn = computeFacilityTurn(state, directives);
   const facilityGeneralUSD = Math.max(0, facilityTurn.inflowUSD - facilityTurn.ringFencedUSD);
+  journal?.post('reservesUSD', 'facilities', facilityGeneralUSD);
   const discretionaryWithFacilitiesUSD = discretionaryCapturedUSD + facilityGeneralUSD;
 
   // ---------------------------------------------------------
@@ -559,21 +557,21 @@ export function auditSemiannualBudget(
   // UNDOF liaison mission (Quneitra dossier): $8M/turn observer presence
   const liaisonMissionUSD = directives.golanBorderStance === 'UN_LIAISON' ? 8_000_000 : 0;
 
-  const expendedUSD =
-    netWheatImportUSD +
-    fuelImportUSD +
-    gridCapExUSD +
-    debtServiceUSD +
-    iranOilCouponUSD +
-    mortgageDrainUSD +
-    termination.totalPaidUSD +
-    debtRepaymentPaidUSD +
-    emergencyDeminingUSD +
-    powerBoostUSD +
-    importSurgeUSD +
-    liaisonMissionUSD +
-    directives.dollarAuctionUSD +
-    provincialProjectsCostUSD;
+  const projectIds = execution.provincial.projectIds.join('|');
+  // Report the full expense but only debit the uncovered project amount
+  // from free reserves. The restricted cost is posted at execution.
+  const expendedUSD = grantCoverUSD + postTotal(journal, 'reservesUSD', -1, [
+    ['wheat', netWheatImportUSD, true, 'wheatProcurement'], ['fuel', fuelImportUSD, true, 'dieselSmuggling'],
+    ['grid', gridCapExUSD, true, 'gridCapExUSD'], ['coupon', legacyCouponUSD, true],
+    ['interest', signedLoanServiceUSD, true], ['oilInterest', iranOilCouponUSD, true],
+    ['mortgageCost', mortgageDrainUSD, true], ['buyback', termination.totalPaidUSD, false, termination.terminatedIds.join('|')],
+    ['principal', debtRepaymentPaidUSD, false, 'extraDebtRepaymentUSD'],
+    ['clearance', emergencyDeminingUSD, false, directives.deminingPriorityId ?? undefined],
+    ['power', powerBoostUSD, false, directives.powerBoostGovId ?? undefined],
+    ['imports', importSurgeUSD, false, 'importSurge'], ['liaison', liaisonMissionUSD, true, 'golanBorderStance'],
+    ['auction', directives.dollarAuctionUSD ?? 0, false, 'dollarAuctionUSD'],
+    ['projects', provincialProjectsCostUSD - grantCoverUSD, false, projectIds],
+  ]);
 
   const netUSDDelta = discretionaryWithFacilitiesUSD - expendedUSD;
 
@@ -626,15 +624,13 @@ export function auditSemiannualBudget(
       projectRevenueSYP += proj.recurringRevenueSYPPerTurn ?? 0;
     }
   }
-  const grossCapturedSYP =
-    corporateTaxSYP +
-    telecomExciseSYP +
-    fuelSurchargeSYP +
-    utilityBillsSYP +
-    recurringSOEProfitSYP +
-    capacityRevenueBonusSYP +
-    projectRevenueSYP +
-    oligarchCashInflowSYP;
+  const grossCapturedSYP = postTotal(journal, 'treasurySYP', 1, [
+    ['corporate', corporateTaxSYP, true, 'corporateTaxRate'], ['telecom', telecomExciseSYP, true, 'telecomExciseRate'],
+    ['surcharge', fuelSurchargeSYP, true], ['utilities', utilityBillsSYP, true],
+    ['dividends', recurringSOEProfitSYP, true], ['productivity', capacityRevenueBonusSYP, true],
+    ['projectIncome', projectRevenueSYP, true], ['assets', oligarchCashInflowSYP, false, 'oligarchDecisions'],
+    ['land', monetize ? 8_000_000_000 : 0, true, 'propertyRestitution'],
+  ]);
 
   // ---------------------------------------------------------
   // 5. DOMESTIC CURRENCY EXPENDITURES (SYP)
@@ -674,38 +670,28 @@ export function auditSemiannualBudget(
   // hole now digs itself deeper instead of sitting free.
   const overdraftInterestSYP = Math.round(Math.max(0, -macro.treasurySYP) * 0.05);
 
-  const expendedSYP =
-    civilPayrollSYP + staffing.workforce.programSYP +
-    militaryPayrollSYP +
-    subsidyCostSYP +
-    totalMinistryOpExSYP +
-    deminingSYP +
-    powerBoostSYP +
-    golanDrainSYP +
-    overdraftInterestSYP +
-    wheatDomesticProcurementSYP +
-    brainGainCostSYP +
-    populistGrantSYP +
-    charityFundSYP +
-    provincialProjectsCostSYP;
-
-  // Honest-deficit split: investment builds future revenue (projects, demining,
-  // power, domestic wheat procurement); everything else is consumed this turn.
-  // Both sides stay in SYP — Grid CapEx is paid in USD and is not part of
-  // `expendedSYP`, so converting it to SYP and subtracting it here understated
-  // operating spend by the CapEx equivalent. The two sum to `expendedSYP` exactly.
-  const investmentExpendedSYP =
-    deminingSYP +
-    powerBoostSYP +
-    wheatDomesticProcurementSYP +
-    provincialProjectsCostSYP;
-  const operatingExpendedSYP = expendedSYP - investmentExpendedSYP;
+  const operatingExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
+    ['staffing', staffing.workforce.programSYP, false, 'workforceStrategy'],
+    ['salaries', civilPayrollSYP, true, 'wageBumpPercent'], ['military', militaryPayrollSYP, true],
+    ['subsidy', subsidyCostSYP, true, 'foodSubsidyLevel'], ['administration', totalMinistryOpExSYP, true],
+    ['border', golanDrainSYP, true, 'golanBorderStance'], ['overdraftInterest', overdraftInterestSYP, true],
+    ['experts', brainGainCostSYP, true, 'expatriateBrainGainIncentive'],
+    ['allowance', populistGrantSYP, false, 'populistGrant'], ['charity', charityFundSYP, true, 'charityFundActive'],
+  ]);
+  const investmentExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
+    ['clearance', deminingSYP, false, directives.deminingPriorityId ?? undefined],
+    ['power', powerBoostSYP, false, directives.powerBoostGovId ?? undefined],
+    ['procurement', wheatDomesticProcurementSYP, true, 'wheatProcurement'],
+    ['projects', provincialProjectsCostSYP, false, projectIds],
+  ]);
+  const expendedSYP = operatingExpendedSYP + investmentExpendedSYP;
 
   // Seigniorage & Domestic Fiscal Balance (SYP)
   // Unfunded domestic spending draws down the public treasury directly into an overdraft / deficit.
   const rawSYPDeficit = expendedSYP - grossCapturedSYP;
   const seignioragePrintedSYP = directives.moneyPrintingSYP ?? 0;
 
+  journal?.post('treasurySYP', 'printing', seignioragePrintedSYP, false, 'moneyPrintingSYP');
   const netSYPDelta = grossCapturedSYP + seignioragePrintedSYP - expendedSYP;
 
   // Runway in turns (sibling of the month-based runway below, for the treasury card).

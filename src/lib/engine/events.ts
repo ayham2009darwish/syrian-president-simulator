@@ -1,3 +1,4 @@
+import { Journal } from './ledger';
 import type { GameState, EventCard, EventOption } from './types';
 import { ALL_EVENTS, MASTER_EVENTS, SOUTHERN_EVENTS } from './deck';
 import { PRNG } from './prng';
@@ -232,6 +233,7 @@ export function resolveEventOption(
     return;
   }
 
+  const journal = new Journal(state, true);
   // Apply hard currency costs / gains
   if (option.costUSD > 0) {
     state.macro.reservesUSD = Math.max(0, state.macro.reservesUSD - option.costUSD);
@@ -239,6 +241,7 @@ export function resolveEventOption(
     state.macro.reservesUSD += -option.costUSD;
   }
 
+  journal.capture(state.macro, 'reservesUSD', 'crisis', optionId);
   // Apply political capital
   state.macro.politicalCapital = Math.max(0, Math.min(200, state.macro.politicalCapital - option.costPC));
 
@@ -259,6 +262,9 @@ export function resolveEventOption(
   } else if (option.costSYP < 0) {
     state.macro.treasurySYP += -option.costSYP;
   }
+
+  journal.capture(state.macro, 'reservesUSD', 'fxCoverage', optionId);
+  journal.capture(state.macro, 'treasurySYP', optionId === 'opt_emergency_print' ? 'printing' : 'crisis', optionId);
 
   // Apply governance deltas
   state.macro.civicTrust = Math.max(0, Math.min(100, state.macro.civicTrust + option.effectTrust));
@@ -411,6 +417,9 @@ export function resolveEventOption(
     }
   }
 
+  journal.capture(state.macro, 'sovereignDebtUSD', 'crisis', optionId);
+  journal.capture(state.macro, 'm2MoneySupplySYP', 'printing', optionId);
+  journal.close(state);
   // Mark event as resolved
   state.flags[`event_resolved_${eventId}`] = 1;
   state.activeEvents = state.activeEvents.filter((e) => e.id !== eventId);

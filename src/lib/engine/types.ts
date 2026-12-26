@@ -602,6 +602,8 @@ export interface GameState {
   activeEvents: EventCard[];
   flags: Record<string, number>;
   lastTurnAudit: RevenueAudit | null;
+  /** Most recent fiscal receipt and ordered crisis settlements. */
+  transactions?: import('./ledger').GovernmentTransaction[];
   isGameOver: boolean;
   failState: FailStateResult | null;
   centuryEnding: CenturyEnding | null;

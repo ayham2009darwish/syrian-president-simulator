@@ -1,5 +1,6 @@
 import { applyRepair } from './provincial-capital';
 import { payroll } from './payroll';
+import { Journal } from './ledger';
 import type {
   GameState,
   TurnDirectives,
@@ -173,6 +174,7 @@ export function simulateTurnTransitions(
   directives: TurnDirectives
 ): GameState {
   const next: GameState = cloneGameState(currentState);
+  const journal = new Journal(currentState);
   // Receipt bookkeeping: the audit can only report the flows it books itself,
   // so the true reserve change is measured against the opening balance at the
   // very end of the turn (see restateAuditReservesDelta).
@@ -240,6 +242,7 @@ export function simulateTurnTransitions(
         next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 12);
         next.macro.systemicCorruption = Math.max(0, next.macro.systemicCorruption - 4);
         next.macro.reservesUSD += 15_000_000;
+        journal.capture(next.macro, 'reservesUSD', 'sweep', actId);
       }
     } else if (actId === 'TRIBAL_CUSTOMS_COUNCIL') {
       if (next.macro.politicalCapital >= 8) {
@@ -294,6 +297,7 @@ export function simulateTurnTransitions(
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 12);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 3);
       next.macro.iranOilDebtUSD = 0;
+      journal.capture(next.macro, 'iranOilDebtUSD', 'repudiation', actId);
       const suw = next.governorates['as_suwayda'];
       if (suw) {
         suw.prri = Math.min(100, suw.prri + 6);
@@ -314,6 +318,7 @@ export function simulateTurnTransitions(
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 10);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
       next.macro.sovereignDebtUSD = Math.max(0, next.macro.sovereignDebtUSD - 1_500_000_000);
+      journal.capture(next.macro, 'sovereignDebtUSD', 'repudiation', actId);
       for (const gid of ['latakia', 'tartus']) {
         const g = next.governorates[gid];
         if (g) {
@@ -331,6 +336,7 @@ export function simulateTurnTransitions(
       next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
       next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
       next.macro.sovereignDebtUSD = Math.max(0, next.macro.sovereignDebtUSD - 4_600_000_000);
+      journal.capture(next.macro, 'sovereignDebtUSD', 'repudiation', actId);
       next.flags.Debt_Repudiated_Paris = 1;
       next.enactedDecrees.push('REPUDIATE_PARIS');
     } else if (actId === 'MARTIAL_LAW') {
@@ -447,6 +453,8 @@ export function simulateTurnTransitions(
     next.macro.sovereignDebtUSD = (next.macro.sovereignDebtUSD ?? 6_100_000_000) + loan.disbursementUSD;
     next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
     next.macro.politicalCapital -= loan.politicalCapitalCost;
+    journal.capture(next.macro, 'reservesUSD', 'loan', loan.id);
+    journal.capture(next.macro, 'sovereignDebtUSD', 'loan', loan.id);
   }
 
   if (directives.executedMortgageIds && directives.executedMortgageIds.length > 0) {
@@ -455,6 +463,7 @@ export function simulateTurnTransitions(
       if (mort && !mort.isMortgaged) {
         mort.isMortgaged = true;
         next.macro.reservesUSD += mort.immediateCashUSD;
+        journal.capture(next.macro, 'reservesUSD', 'mortgage', mort.id);
         next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 14);
         next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 5);
       }
@@ -554,6 +563,7 @@ export function simulateTurnTransitions(
         if (bucketCover > 0) {
           next.macro.grantBucketUSD = (next.macro.grantBucketUSD ?? 0) - bucketCover;
           grantCoverUSD += bucketCover;
+          journal.capture(next.macro, 'grantBucketUSD', 'projects', projId);
         }
 
         applyRepair(gov, gov.strategicProject.damageRepairedUSD);
@@ -695,7 +705,7 @@ export function simulateTurnTransitions(
       importSurge: surgeApplied,
       brainGain: brainGainApplied,
     },
-  });
+  }, journal, grantCoverUSD);
   next.lastTurnAudit = audit;
 
   // Concessional facilities AFTER the audit: the audit's own pure tranche
@@ -703,6 +713,7 @@ export function simulateTurnTransitions(
   // must not precede it. General tranches reach reserves via netUSDDelta;
   // only the ring-fenced bucket is credited here.
   applyFacilityTurn(next, directives);
+  journal.capture(next.macro, 'grantBucketUSD', 'grants');
 
   // Full early termination (sovereign buyback) of signed loans: pay the whole
   // remaining principal from reserves, all-or-nothing per loan in listed order
@@ -718,6 +729,7 @@ export function simulateTurnTransitions(
       if (!loan || paid <= 0) continue;
       loan.remainingPrincipalUSD = 0;
       next.macro.sovereignDebtUSD = Math.max(0, (next.macro.sovereignDebtUSD ?? 0) - paid);
+      journal.capture(next.macro, 'sovereignDebtUSD', 'buyback', id);
       next.macro.sovereignLeverage = Math.min(
         SOVEREIGN_LEVERAGE_CAP,
         (next.macro.sovereignLeverage ?? SOVEREIGN_LEVERAGE_CAP) + LOAN_TERMINATION_LEVERAGE_EARNED
@@ -747,6 +759,7 @@ export function simulateTurnTransitions(
       const pay = Math.min(remaining, toPay);
       loan.remainingPrincipalUSD = remaining - pay;
       next.macro.sovereignDebtUSD = Math.max(0, (next.macro.sovereignDebtUSD ?? 0) - pay);
+      journal.capture(next.macro, 'sovereignDebtUSD', 'principal', loan.id);
       principalRetiredUSD += pay;
       toPay -= pay;
     }
@@ -779,6 +792,7 @@ export function simulateTurnTransitions(
   );
   next.macro.treasurySYP = next.macro.treasurySYP + audit.netSYPDelta;
   next.macro.m2MoneySupplySYP += audit.seignioragePrintedSYP;
+  journal.capture(next.macro, 'm2MoneySupplySYP', 'printing', 'moneyPrintingSYP');
 
   // Update civil service wage
   next.macro.civilServiceWageSYP = payroll(
@@ -810,6 +824,7 @@ export function simulateTurnTransitions(
     const m2AfterSterilisation = Math.max(M2_FLOOR_SYP, next.macro.m2MoneySupplySYP - auctionDestroyedSYP);
     audit.auctionAbsorbedSYP = next.macro.m2MoneySupplySYP - m2AfterSterilisation;
     next.macro.m2MoneySupplySYP = m2AfterSterilisation;
+    journal.capture(next.macro, 'm2MoneySupplySYP', 'auction', 'dollarAuctionUSD');
   }
 
   // Restate the receipt's USD delta to the turn's real reserve change. The FX
@@ -818,6 +833,7 @@ export function simulateTurnTransitions(
   // disbursements, mortgage injections, oligarch settlements) which the audit
   // cannot see because those objects are already flipped by the time it runs.
   restateAuditReservesDelta(audit, openingReservesUSD, next.macro.reservesUSD);
+  journal.close(next);
 
   // Remittance Policy side-effects (Plan section 7.2)
   const skimSpreadVal = directives.remittanceCaptureSpread ?? 10;
@@ -1013,6 +1029,7 @@ export function previewTurn(state: GameState, directives: TurnDirectives) {
     ranges: rehearsalRanges(state, projected),
     summary: summarizeProjection(state, directives, projected),
     audit: projected.lastTurnAudit!,
+    transactions: projected.transactions ?? [],
   };
 }
 
