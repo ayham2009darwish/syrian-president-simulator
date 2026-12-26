@@ -135,3 +135,13 @@ export function recordDecision(action: Action, next: GameState): void {
   active.game = next;
   scheduleSave();
 }
+
+/** Persist a switch or autosave preference immediately. If storage is unavailable or
+ * contains an unreadable save, avoid replacing it. Named saves remain independent. */
+export function checkpoint(c: Campaign): void {
+  if (!storage) throw new Error('تعذّر الوصول إلى الحفظ التلقائي.');
+  const raw = JSON.stringify(c);
+  decodeCampaign(raw);
+  storage.setItem(CAMPAIGN_KEY, raw);
+  saveWarning.set('');
+}
