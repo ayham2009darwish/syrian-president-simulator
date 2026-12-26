@@ -213,6 +213,7 @@ export interface CommissionState {
 
 export interface TurnDirectives {
   wageBumpPercent: number;
+  wageRecurring?: boolean;
   foodSubsidyLevel: 'AUSTERE' | 'STANDARD' | 'GENEROUS' | null;
   officialRateAdjustment: number;
   dollarAuctionUSD: number;

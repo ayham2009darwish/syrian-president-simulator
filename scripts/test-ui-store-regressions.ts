@@ -179,7 +179,8 @@ console.log('=== One-shot directives cleared, periodic decisions kept ===');
   draftStore.setField('moneyPrintingSYP', 12_000_000_000);
   draftStore.setField('populistGrant', true);
   draftStore.setField('importSurge', true);
-  draftStore.setField('wageBumpPercent', 50); // continuous policy
+  draftStore.setField('wageBumpPercent', 50);
+  draftStore.setField('wageRecurring', true); // explicit continuous policy
   draftStore.setField('activePoliticalActions', [
     'MARTIAL_LAW',
     'SMUGGLING_BORDER_SWEEP',
@@ -196,6 +197,11 @@ console.log('=== One-shot directives cleared, periodic decisions kept ===');
   check('one-shot grant cleared after commit', after.populistGrant === false);
   check('one-shot import surge cleared after commit', after.importSurge === false);
   check('continuous wage policy preserved', after.wageBumpPercent === 50);
+  check('explicit recurrence survives reload', normalizeStoredDraft(after).wageBumpPercent === 50);
+  check('legacy draft cannot authorize recurrence', normalizeStoredDraft({ wageBumpPercent: 120 }).wageBumpPercent === 0);
+  draftStore.setField('wageRecurring', false);
+  draftStore.advanceToNextTurn();
+  check('ordinary raise clears after commitment', get(draftStore).wageBumpPercent === 0);
   check(
     'continuous + periodic decrees preserved, one-time dropped',
     after.activePoliticalActions.includes('MARTIAL_LAW') &&

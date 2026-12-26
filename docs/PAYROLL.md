@@ -1,0 +1,3 @@
+# Civil payroll
+A raise changes the monthly wage once. The consent checkbox is required for subsequent increases. Resetting the raise to zero revokes it. A saved draft without explicit consent cannot authorize recurring raises. The next-period estimate holds headcount fixed. Currency conversion shows the projected market rate, not CPI-adjusted purchasing power.
+Round the monthly amount to the nearest SYP before multiplying by paid positions and six months. For a 120 percent raise on 4,050 the new monthly amount is 8,910, then 19,602 only on renewal. Run `node --import tsx scripts/test-payroll.ts` and `npm run test:ui-store`.

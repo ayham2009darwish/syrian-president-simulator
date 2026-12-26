@@ -246,6 +246,7 @@ function isStepAligned(value: number, min: number, max: number, step: number): b
 export function advanceDraftLikeStore(d: TurnDirectives): TurnDirectives {
   return {
     ...d,
+    wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
     signedLoanIds: [],
     executedMortgageIds: [],
     signedFacilityIds: [],

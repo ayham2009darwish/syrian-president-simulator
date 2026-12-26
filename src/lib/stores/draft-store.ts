@@ -351,6 +351,8 @@ export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirec
   normalized.activePoliticalActions = (normalized.activePoliticalActions || []).filter((a) =>
     PERSISTENT_POLITICAL_ACTIONS.includes(a)
   );
+  normalized.wageRecurring = parsed.wageRecurring === true;
+  if (!normalized.wageRecurring) normalized.wageBumpPercent = 0;
   normalized.populistGrant = false;
   normalized.importSurge = false;
   normalized.terminatedLoanIds = [];
@@ -402,7 +404,10 @@ function createDraftStore() {
   return {
     subscribe,
     setField: <K extends keyof TurnDirectives>(field: K, value: TurnDirectives[K]) => {
-      update((d) => ({ ...d, [field]: value }));
+      update((d) => ({
+        ...d, [field]: value,
+        ...(field === 'wageBumpPercent' && value === 0 ? { wageRecurring: false } : {}),
+      }));
     },
     /**
      * Facility-conditionality locks live here (not just in the UI) so no
@@ -433,6 +438,7 @@ function createDraftStore() {
     advanceToNextTurn: () => {
       update((d) => ({
         ...d,
+        wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
         // Reset one-time executed financial asset transactions that already modified GameState:
         signedLoanIds: [],
         executedMortgageIds: [],
@@ -458,7 +464,7 @@ function createDraftStore() {
         activePoliticalActions: (d.activePoliticalActions || []).filter((a) =>
           PERSISTENT_POLITICAL_ACTIONS.includes(a)
         ),
-        // Selected ongoing policies (subsidies, wages, tax rates, diesel smuggling, brain gain, charity fund) are preserved!
+        // Selected ongoing policies (subsidies, explicitly recurring wages, tax rates, diesel smuggling, brain gain, charity fund) are preserved!
       }));
     },
     togglePoliticalAction: (action: string) => {

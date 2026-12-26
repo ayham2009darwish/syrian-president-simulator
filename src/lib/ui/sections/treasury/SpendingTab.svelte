@@ -1,7 +1,8 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../../stores/game-store';
-  import { draftStore, budgetStore } from '../../../stores/draft-store';
+  import { payroll } from '../../../engine/payroll';
+  import { draftStore, budgetStore, projectedTurnStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
   import {
     CHARITY_FUND_COST_SYP,
@@ -343,22 +344,13 @@
     });
   });
 
-  let wageUsdDelta = $derived(
-    Math.round(
-      (($gameStore.macro.civilServiceWageSYP || 4_050) * ($draftStore.wageBumpPercent / 100)) /
-        ($gameStore.macro.parallelRateSYP || 150)
-    )
-  );
+  let staff = $derived($projectedTurnStore.civilServiceHeadcount.projected);
+  let current = $derived($gameStore.macro.civilServiceWageSYP);
+  let first = $derived(payroll(current, $draftStore.wageBumpPercent, staff));
+  let second = $derived(payroll(first.monthlySYP, $draftStore.wageRecurring ? $draftStore.wageBumpPercent : 0, staff));
+  let wageUsdDelta = $derived(Math.round((first.monthlySYP - current) / Math.max(1, $gameStore.macro.parallelRateSYP)));
   let wageRelief = $derived(previewWageUnrestRelief($draftStore.wageBumpPercent));
-  let wageCostB = $derived(
-    (
-      ((($gameStore.macro.civilServiceHeadcount ?? 1_400_000) *
-        ($gameStore.macro.civilServiceWageSYP || 450_000) *
-        ($draftStore.wageBumpPercent / 100) *
-        6) /
-        1_000_000_000)
-    ).toFixed(2)
-  );
+  let wageCostB = $derived(formatBillion(first.costSYP - payroll(current, 0, staff).costSYP));
 </script>
 
 <div class="flex flex-col gap-2" role="tabpanel" aria-label="الإنفاق">
@@ -408,6 +400,27 @@
               زيادة الرواتب بنسبة +{$draftStore.wageBumpPercent}% ترفع متوسط الأجر الحقيقي لموظفي الدولة وتمتص الاحتقان الشعبي، مقابل زيادة كتلة الرواتب بـSP ومخاطر عجز الموازنة.
             {/snippet}
           </Lever>
+          {#if $draftStore.wageBumpPercent > 0}
+            <div class="mt-1 rounded-lg border border-[var(--c-line)] p-3 text-sm leading-6" data-payroll>
+              <label class="flex min-h-11 items-center gap-2 font-bold">
+                <input type="checkbox" class="size-5" checked={$draftStore.wageRecurring}
+                  onchange={(e) => draftStore.setField('wageRecurring', e.currentTarget.checked)} />
+                تكرار الزيادة كل دور
+              </label>
+              <p class="font-bold">{$draftStore.wageRecurring ? 'تحذير — زيادة تراكمية في الأجور' : 'مرة واحدة — يبقى الراتب الجديد بعد الزيادة'}</p>
+              <p>الراتب الشهري الحالي <bdi>{current.toLocaleString('en-US')}</bdi> ل.س</p>
+              <p>الملاك المتوقع <bdi>{staff.toLocaleString('en-US')}</bdi> موظف</p>
+              {#each [first, second] as period, i}
+                <p>{i === 0 ? 'هذا الدور' : 'الدور التالي عند ثبات الملاك'} ·
+                  <bdi>{period.monthlySYP.toLocaleString('en-US')}</bdi> ل.س شهرياً ·
+                  <bdi>{formatBillion(period.costSYP)}</bdi> مليار ل.س لستة أشهر</p>
+              {/each}
+              <p>ما يعادل <bdi dir="ltr">${$projectedTurnStore.realWageUSD.projected.toLocaleString('en-US')}</bdi> شهرياً بسعر الصرف المتوقع لهذا الدور</p>
+              {#if $projectedTurnStore.treasurySYP.projected < 0}
+                <p class="font-bold text-[var(--c-bad)]">تنبيه — الرصيد المتوقع للخزينة سالب بعد تنفيذ القرارات.</p>
+              {/if}
+            </div>
+          {/if}
         {:else if entry.kind === 'control' && entry.key === 'foodSubsidyLevel'}
           <!-- Food Subsidies Tier -->
           <Stance

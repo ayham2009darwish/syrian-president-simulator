@@ -175,7 +175,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'wageBumpPercent',
       section: 'tax',
-      title: `زيادة رواتب العاملين في الدولة: +${draft.wageBumpPercent}%`,
+      title: `زيادة رواتب العاملين في الدولة: +${draft.wageBumpPercent}% · ${draft.wageRecurring ? 'تراكمية كل دور' : 'مرة واحدة'}`,
       costText: `+${draft.wageBumpPercent}%`,
       costTone: 'neg',
       onJump: () => jumpToOption('wageBumpPercent', 'tax'),
