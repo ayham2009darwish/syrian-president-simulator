@@ -1,3 +1,4 @@
+import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
 import { MAX_TURNS } from '../engine/constants';
 import { ALL_EVENTS } from '../engine/deck';
@@ -62,6 +63,8 @@ export function readGame(input: unknown, legacy = false): GameState {
     Number(input.turnNumber) <= MAX_TURNS + 1 && typeof input.isGameOver === 'boolean');
   requireSave(record(input.macro));
   const baseline = createInitialGameState();
+  // Detect unbooked completed legacy repairs before filling new ledger fields.
+  if (legacy) migrateProvincialCapital(input as unknown as GameState);
   fill(input, baseline);
   const state = input as unknown as GameState;
   requireSave(Number.isSafeInteger(state.seed) && Number.isInteger(state.calendarYear));

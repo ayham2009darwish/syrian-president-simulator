@@ -44,3 +44,17 @@ for (const bad of ['{', '{}', '{"schema":3}', '{"__proto__":{}}',
   assert.equal(raw.get(CAMPAIGN_KEY), bad);
 }
 console.log('Campaign migration, pending order, malformed inputs and idempotence passed.');
+
+// An executed legacy project has already awarded its service bonus.
+{
+  const { readGame } = await import('../src/lib/stores/save-migration');
+  const legacy = createInitialGameState(21);
+  const a = legacy.governorates.aleppo;
+  a.strategicProject!.isExecuted = true;
+  delete a.repairedCapitalUSD;
+  a.reconstructionScore = 0.6;
+  const migrated = readGame(legacy, true);
+  assert.equal(migrated.governorates.aleppo.unrepairedDamageUSD, 30_060_000_000);
+  assert.equal(readGame(migrated).governorates.aleppo.reconstructionScore, 0.6);
+  assert.equal(migrated.governorates.aleppo.unrepairedDamageUSD, 30_060_000_000);
+}
