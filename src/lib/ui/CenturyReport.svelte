@@ -4,6 +4,7 @@
   import { uiStore } from '../stores/ui-store';
   import { startNewGame } from '../stores/new-game';
   import { focusTrap } from './actions/focus-trap';
+  import NationalScore from './stats/NationalScore.svelte';
   import StatTile from './kit/StatTile.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
   import { shellLayout } from './shell/viewport';
@@ -12,7 +13,7 @@
   import { hasModifierKey, isTypingTarget } from './flow/kbd';
   import './flow/flow-desktop.css';
   import GameIcon from './GameIcon.svelte';
-  import { sortTopRuns } from '../records';
+  import { scoreVersion, sortTopRuns } from '../records/store';
   import { mainRecords } from '../stores/main-records';
 
   let layout = $derived($shellLayout);
@@ -25,7 +26,9 @@
   let currentRunRank = $derived.by(() => {
     const runId = $gameStore.runMeta?.runId;
     if (!runId) return null;
-    const idx = sortTopRuns($runsListStore, 10).findIndex((r) => r.id === runId);
+    const run = $runsListStore.find(r => r.id === runId);
+    if (!run) return null;
+    const idx = sortTopRuns($runsListStore, 10, scoreVersion(run)).findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   });
 
@@ -70,7 +73,7 @@
 
     if (e.key === 'Enter') {
       const targetEl = e.target as HTMLElement | null;
-      const onOtherAction = targetEl?.closest('button:not([data-century-restart]), a');
+      const onOtherAction = targetEl?.closest('button:not([data-century-restart]), a, summary, select');
       if (!onOtherAction) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -155,6 +158,7 @@
 
         <!-- Ruled historical retrospective narrative -->
         <div class="mt-5 space-y-5 text-start text-[var(--c-text)] phone-l:mt-3.5 phone-l:space-y-3.5">
+          {#if ending.scoreVersion === 2}<NationalScore />{/if}
           <section class="space-y-2">
             <GroupDivider label="المسار التنموي والمؤسسي العام" />
             <p class="reading-text max-w-[65ch] text-[var(--c-text-2)] {isDesktop ? 'text-[var(--flow-fs-base)] leading-[1.78]' : 'text-[13.5px] leading-[1.75]'}">

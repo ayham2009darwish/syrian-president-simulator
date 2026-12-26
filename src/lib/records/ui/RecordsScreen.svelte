@@ -4,7 +4,7 @@
   import { focusTrap } from '../../ui/actions/focus-trap';
   import { fx } from '../../ui/fx/feedback';
   import { formatDatePartsAr } from '../format';
-  import { sortTopRuns } from '../store';
+  import { scoreVersions, sortTopRuns } from '../store';
   import type {
     AchievementDef,
     AchievementGroup,
@@ -41,7 +41,10 @@
   const unlockedStore = $derived(store.unlocked);
   const runsStore = $derived(store.runs);
   const unlockedMap = $derived($unlockedStore);
-  const rankedRuns = $derived(sortTopRuns($runsStore, topLimit));
+  const versions = $derived(scoreVersions($runsStore));
+  let selection = $state(0);
+  const version = $derived(versions.includes(selection) ? selection : versions[0]);
+  const rankedRuns = $derived(sortTopRuns($runsStore, topLimit, version));
 
   const unlockedCount = $derived(
     defs.reduce((acc, def) => acc + (unlockedMap[def.id] ? 1 : 0), 0)
@@ -289,6 +292,18 @@
           {/each}
         {/if}
       {:else}
+        {#if versions.length > 1 || version > 1}
+          <label class="flex flex-wrap items-center gap-2 text-sm">
+            إصدار التقييم
+            <select class="border border-[var(--c-line)] bg-[var(--c-panel)] p-2"
+              value={version} onchange={(e) => selection = Number(e.currentTarget.value)}>
+              {#each versions as v}
+                <option value={v}>{v}{v === 1 ? ' · الأرشيف' : ''}</option>
+              {/each}
+            </select>
+            <span>لكل إصدار ترتيب مستقل.</span>
+          </label>
+        {/if}
         <TopRunsList runs={rankedRuns} />
       {/if}
     </div>

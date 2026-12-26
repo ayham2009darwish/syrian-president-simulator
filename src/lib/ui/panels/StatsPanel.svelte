@@ -1,5 +1,6 @@
 <script lang="ts">
   import CommissionsTab from '../stats/CommissionsTab.svelte';
+  import NationalScore from '../stats/NationalScore.svelte';
   import GeneralTab from '../stats/GeneralTab.svelte';
   import MinistriesTab from '../stats/MinistriesTab.svelte';
   import ProvincesTab from '../stats/ProvincesTab.svelte';
@@ -12,6 +13,7 @@
   <div class="oc-tab-enter space-y-2">
     {#if tab === 'general'}
       <GeneralTab />
+      <NationalScore />
     {:else if tab === 'ministries'}
       <MinistriesTab />
     {:else if tab === 'commissions'}

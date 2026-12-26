@@ -137,11 +137,21 @@ function trimLatestRuns(list: RunRecord[]): RunRecord[] {
     .map((entry) => entry.item);
 }
 
-/** Sort runs by score desc, then endedAt desc. */
-export function sortTopRuns(list: readonly RunRecord[], n = 10): RunRecord[] {
+/** Untagged records (including the independent mini-games) use v1. */
+export function scoreVersion(run: RunRecord): number {
+  const version = run.details?.scoreVersion;
+  return typeof version === 'number' && Number.isSafeInteger(version) && version > 0 ? version : 1;
+}
+
+export function scoreVersions(list: readonly RunRecord[]) {
+  return [...new Set(list.map(scoreVersion))].sort((a, b) => b - a);
+}
+
+/** Scores are only comparable within an edition. Default to the newest. */
+export function sortTopRuns(list: readonly RunRecord[], n = 10, version = scoreVersions(list)[0]): RunRecord[] {
   const limit = Math.max(0, Math.floor(n));
   if (limit === 0) return [];
-  return [...list]
+  return list.filter(run => scoreVersion(run) === version)
     .sort((a, b) => b.score - a.score || b.endedAt - a.endedAt)
     .slice(0, limit);
 }
@@ -217,7 +227,9 @@ export function createRecordsStore(
 
   function getRunRank(runId: string, limit = 10): number | null {
     if (!runId) return null;
-    const ranked = topRuns(limit);
+    const record = runsState.find(run => run.id === runId);
+    if (!record) return null;
+    const ranked = sortTopRuns(runsState, limit, scoreVersion(record));
     const idx = ranked.findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   }

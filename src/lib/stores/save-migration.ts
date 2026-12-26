@@ -1,3 +1,4 @@
+import { validScoreHistory } from '../engine/national-score';
 import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
 import { MAX_TURNS } from '../engine/constants';
@@ -75,6 +76,7 @@ export function readGame(input: unknown, legacy = false): GameState {
   }
   requireSave(state.enactedDecrees?.every(id => typeof id === 'string'));
   requireSave(state.facilities.every(record));
+  if (state.scoreHistory !== undefined) requireSave(validScoreHistory(state.scoreHistory, state));
   if (state.runMeta) requireSave(record(state.runMeta));
   if (state.lastTurnAudit) requireSave(record(state.lastTurnAudit));
   if (legacy) upgradeLegacyGame(state);

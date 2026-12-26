@@ -1,14 +1,14 @@
 import { hasSouthernReconciliation } from './southern-accord';
 import type { GameState, CenturyEnding } from './types';
-import { calculateRealWageUSD } from './currency';
+import { nationalScore } from './national-score';
 
 /**
- * Executes the 100-Year Generational Projection Engine (Years 21 to 100).
+ * Preserve the campaign achievement IDs at handover. The subsequent 80 years
+ * are simulated independently by the projection worker.
  * Runs upon successful survival of all 40 turns.
  */
 export function projectCenturyOutcome(state: GameState): CenturyEnding {
   const { macro, governorates } = state;
-  const realWage = calculateRealWageUSD(macro.civilServiceWageSYP, macro.parallelRateSYP);
   const governorateList = Object.values(governorates);
   // Guarded: an empty governorate map produced NaN here, and because every
   // ending branch compares finalScore, a NaN made all of them false — silently
@@ -22,12 +22,7 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
   const hasHistoricAccord = hasSouthernReconciliation(state);
   const hasHighSecession = (suwayda?.suwaydaSecessionProb ?? 0) >= 60;
 
-  // Composite national score (0 - 100)
-  const economicPillar = Math.min(30, (macro.reservesUSD / 10_000_000) * 1.5);
-  const socialPillar = Math.min(25, (macro.civicTrust * 0.25));
-  const infrastructurePillar = Math.min(25, avgReconstruction * 25);
-  const integrityPillar = Math.max(0, 20 - (macro.systemicCorruption * 0.20));
-  const finalScore = Math.round(economicPillar + socialPillar + infrastructurePillar + integrityPillar);
+  const { finalScore, version: scoreVersion } = nationalScore(state);
 
   // Determine National Generational Ending
   let id = 'hollowed_republic';
@@ -92,5 +87,6 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
     southernTitleAr,
     southernReportAr,
     finalScore,
+    scoreVersion,
   };
 }
