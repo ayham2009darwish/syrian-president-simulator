@@ -585,14 +585,14 @@
                           {#if eff.prri !== undefined}
                             <FxChip text="{getGovName(eff.governorateId)}: {eff.prri > 0 ? `+${eff.prri}` : eff.prri} احتقان" tone={eff.prri > 0 ? 'bad' : 'good'} />
                           {/if}
-                          {#if eff.dailyBlackoutHours !== undefined}
-                            <FxChip text="{getGovName(eff.governorateId)}: {eff.dailyBlackoutHours > 0 ? `+${eff.dailyBlackoutHours}` : eff.dailyBlackoutHours} س تقنين" tone={eff.dailyBlackoutHours > 0 ? 'bad' : 'good'} />
+                          {#if eff.blackoutHoursDelta !== undefined}
+                            <FxChip text="{getGovName(eff.governorateId)}: {eff.blackoutHoursDelta > 0 ? `+${eff.blackoutHoursDelta}` : eff.blackoutHoursDelta} س تقنين" tone={eff.blackoutHoursDelta > 0 ? 'bad' : 'good'} />
                           {/if}
                           {#if eff.securityEfficacy !== undefined}
                             <FxChip text="{getGovName(eff.governorateId)}: {eff.securityEfficacy > 0 ? `+${eff.securityEfficacy}` : eff.securityEfficacy} أمن" tone={eff.securityEfficacy > 0 ? 'good' : 'bad'} />
                           {/if}
-                          {#if eff.reconstructionScore !== undefined}
-                            <FxChip text="{getGovName(eff.governorateId)}: {eff.reconstructionScore > 0 ? `+${eff.reconstructionScore}` : eff.reconstructionScore} إعمار" tone={eff.reconstructionScore > 0 ? 'good' : 'bad'} />
+                          {#if eff.reconstructionPercentagePoints !== undefined}
+                            <FxChip text="{getGovName(eff.governorateId)}: {eff.reconstructionPercentagePoints > 0 ? `+${eff.reconstructionPercentagePoints}` : eff.reconstructionPercentagePoints} نقطة إعمار" tone={eff.reconstructionPercentagePoints > 0 ? 'good' : 'bad'} />
                           {/if}
                           {#if eff.activeHospitalsPct !== undefined}
                             <FxChip text="{getGovName(eff.governorateId)}: {eff.activeHospitalsPct > 0 ? `+${eff.activeHospitalsPct}` : eff.activeHospitalsPct} مشافي" tone={eff.activeHospitalsPct > 0 ? 'good' : 'bad'} />

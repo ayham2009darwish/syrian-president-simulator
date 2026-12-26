@@ -444,11 +444,12 @@ export interface EventGovernorateDelta {
   governorateId: string;
   governorateNameAr?: string;
   prri?: number;
-  dailyBlackoutHours?: number;
+  blackoutHoursDelta?: number;
   sectarianAnxiety?: number;
   securityEfficacy?: number;
   activeHospitalsPct?: number;
-  reconstructionScore?: number;
+  /** One point is 0.01 of the governorate service index. */
+  reconstructionPercentagePoints?: number;
   suwaydaIntegrationIndex?: number;
   suwaydaSecessionProb?: number;
   tribalRageIndex?: number;

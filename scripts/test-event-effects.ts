@@ -49,11 +49,6 @@ const FIELD_RULES: Record<string, { base: number; min: number; max: number }> = 
 /** These options have bespoke handlers that overwrite Suwayda state wholesale. */
 const SPECIAL_CASE_OPTIONS = new Set(['opt_historic_accord', 'opt_disarm_suwayda']);
 
-/** Mirrors the normaliser the applier uses for reconstructionScore. */
-function normalisedReconstructionDelta(raw: number): number {
-  return Math.abs(raw) > 1 ? raw / 100 : raw;
-}
-
 function freshRichState(): GameState {
   const state = createInitialGameState();
   // Unblock every option so affordability is never what fails a check here.
@@ -68,6 +63,23 @@ function setProbe(gov: GovernorateNode, field: string): void {
   (gov as unknown as Record<string, number>)[field] = rule.base;
 }
 
+// Exercise the real resolver, including the formerly ambiguous ±1 boundary.
+const card = ALL_EVENTS.find(c => c.id === 'event_25_cement_cartel')!;
+const option = card.options[0];
+const previous = option.governorateEffects;
+try {
+  for (const points of [-100, -2, -1, -0.5, 0, 0.01, 0.1, 1, 2, 100]) {
+    const state = freshRichState();
+    const gov = state.governorates.aleppo;
+    gov.reconstructionScore = 0.5;
+    option.governorateEffects = [{ governorateId: gov.id, reconstructionPercentagePoints: points }];
+    resolveEventOption(state, card.id, option.id);
+    check('explicit points ' + points, gov.reconstructionScore === Math.max(0, Math.min(1, 0.5 + points / 100)));
+  }
+} finally {
+  option.governorateEffects = previous;
+}
+
 console.log('=== TEST 1: every governorate effect is applied exactly once ===');
 for (const card of ALL_EVENTS) {
   for (const option of card.options) {
@@ -80,10 +92,12 @@ for (const card of ALL_EVENTS) {
       if (!expected.has(eff.governorateId)) expected.set(eff.governorateId, new Map());
       const perGov = expected.get(eff.governorateId)!;
       for (const field of Object.keys(FIELD_RULES)) {
-        const raw = (eff as unknown as Record<string, number | undefined>)[field];
+        const raw = field === 'reconstructionScore' ? eff.reconstructionPercentagePoints :
+          field === 'dailyBlackoutHours' ? eff.blackoutHoursDelta :
+          (eff as unknown as Record<string, number | undefined>)[field];
         if (raw === undefined) continue;
         const rule = FIELD_RULES[field];
-        const delta = field === 'reconstructionScore' ? normalisedReconstructionDelta(raw) : raw;
+        const delta = field === 'reconstructionScore' ? raw / 100 : raw;
         const start = perGov.has(field) ? perGov.get(field)! : rule.base;
         perGov.set(field, Math.max(rule.min, Math.min(rule.max, start + delta)));
       }

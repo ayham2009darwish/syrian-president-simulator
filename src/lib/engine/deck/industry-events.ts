@@ -23,8 +23,8 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'كسر الاحتكار فوراً ومصادرة 3.50B SP واستئناف مشاريع البناء (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'hama', prri: -10, reconstructionScore: 8, customSummaryAr: 'توفير الإسمنت لورشات حماة (+8 إعمار)' },
-          { governorateId: 'aleppo', reconstructionScore: 8, prri: -8, customSummaryAr: 'استئناف إعمار أحياء حلب الشرقية' }
+          { governorateId: 'hama', prri: -10, reconstructionPercentagePoints: 8, customSummaryAr: 'توفير الإسمنت لورشات حماة (+8 إعمار)' },
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 8, prri: -8, customSummaryAr: 'استئناف إعمار أحياء حلب الشرقية' }
         ]
       },
       {
@@ -41,8 +41,8 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'هبوط أسعار الإسمنت بنسبة 40% واستمرار الإعمار على حساب الاحتياطي الأجنبي',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 6, customSummaryAr: 'تفريغ بواخر الإسمنت بمرفأ طرطوس' },
-          { governorateId: 'damascus', reconstructionScore: 6, prri: -6, customSummaryAr: 'انتعاش ورشات البناء بدمشق' }
+          { governorateId: 'tartus', reconstructionPercentagePoints: 6, customSummaryAr: 'تفريغ بواخر الإسمنت بمرفأ طرطوس' },
+          { governorateId: 'damascus', reconstructionPercentagePoints: 6, prri: -6, customSummaryAr: 'انتعاش ورشات البناء بدمشق' }
         ]
       },
       {
@@ -59,7 +59,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'تحقيق السيادة الصناعية في مواد البناء وتوفير آلاف فرص العمل للشباب (+16 كفاءة)',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 12, prri: -12, customSummaryAr: 'تشغيل مجمع إسمنت المسلمية بحلب (+12 إعمار)' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 12, prri: -12, customSummaryAr: 'تشغيل مجمع إسمنت المسلمية بحلب (+12 إعمار)' }
         ]
       }
     ]
@@ -148,8 +148,8 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'إنعاش صناعة حديد التسليح وخفض تكاليف الإعمار مع تذمر شبكات تجارة الخردة',
         governorateEffects: [
-          { governorateId: 'homs', reconstructionScore: 8, prri: -6, customSummaryAr: 'دوران أفران حسياء للصلب (+8 إعمار)' },
-          { governorateId: 'hama', reconstructionScore: 8, customSummaryAr: 'تزويد مصانع حديد حماة بالمواد الخام' }
+          { governorateId: 'homs', reconstructionPercentagePoints: 8, prri: -6, customSummaryAr: 'دوران أفران حسياء للصلب (+8 إعمار)' },
+          { governorateId: 'hama', reconstructionPercentagePoints: 8, customSummaryAr: 'تزويد مصانع حديد حماة بالمواد الخام' }
         ]
       },
       {
@@ -165,7 +165,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'تحصيل $22M للخزينة العامة مع ارتفاع طفيف في تكاليف مقاولي البناء',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 4, customSummaryAr: 'عوائد تصدير خردة الموانئ' }
+          { governorateId: 'tartus', reconstructionPercentagePoints: 4, customSummaryAr: 'عوائد تصدير خردة الموانئ' }
         ]
       },
       {
@@ -182,8 +182,8 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'تنظيف ركام المدن بطريقة حضارية وخلق آلاف الوظائف للشباب المسرحين (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 10, prri: -10, customSummaryAr: 'تدوير ركام أحياء حلب (+10 إعمار)' },
-          { governorateId: 'homs', reconstructionScore: 10, prri: -10, customSummaryAr: 'تنظيف أحياء حمص القديمة وبابا عمرو' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'تدوير ركام أحياء حلب (+10 إعمار)' },
+          { governorateId: 'homs', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'تنظيف أحياء حمص القديمة وبابا عمرو' }
         ]
       }
     ]
@@ -274,7 +274,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'حماية آلاف الوظائف النسيجية بحلب ومصادرات بـ 2.80B SP مع تذمر تجار التجزئة',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 10, prri: -12, skilledLaborCount: 400, customSummaryAr: 'حماية أنوال ومعامل نسيج حلب (+10 إعمار)' },
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 10, prri: -12, skilledLaborCount: 400, customSummaryAr: 'حماية أنوال ومعامل نسيج حلب (+10 إعمار)' },
           { governorateId: 'damascus', prri: 6, customSummaryAr: 'غلاء الملابس الجاهزة بأسواق العاصمة' }
         ]
       },
@@ -291,7 +291,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'طفرة في تنافسية المنتجات النسيجية السورية محلياً وإقليمياً وتوسيع التصدير',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 12, prri: -14, dailyBlackoutHours: -2, customSummaryAr: 'دعم كهرباء وغزول الشيخ نجار (-14 احتقان)' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 12, prri: -14, blackoutHoursDelta: -2, customSummaryAr: 'دعم كهرباء وغزول الشيخ نجار (-14 احتقان)' }
         ]
       },
       {
@@ -396,8 +396,8 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'تحديث أرصفة المرفأ بالكامل ورفع إيرادات رسوم الترانزيت بنسبة 35% (+16 كفاءة)',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 12, prri: -10, customSummaryAr: 'تحديث رافعات مرفأ طرطوس (+12 إعمار)' },
-          { governorateId: 'latakia', reconstructionScore: 6, customSummaryAr: 'تخفيف الضغط اللوجستي عن موانئ الساحل' }
+          { governorateId: 'tartus', reconstructionPercentagePoints: 12, prri: -10, customSummaryAr: 'تحديث رافعات مرفأ طرطوس (+12 إعمار)' },
+          { governorateId: 'latakia', reconstructionPercentagePoints: 6, customSummaryAr: 'تخفيف الضغط اللوجستي عن موانئ الساحل' }
         ]
       },
       {
@@ -413,7 +413,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'حل إسعافي مقبول مع ازدحام رصيف اللاذقية وتأخر وصول المواد الأولية للمصانع',
         governorateEffects: [
-          { governorateId: 'latakia', prri: 6, reconstructionScore: 4, customSummaryAr: 'ازدحام رصيف حاويات اللاذقية' },
+          { governorateId: 'latakia', prri: 6, reconstructionPercentagePoints: 4, customSummaryAr: 'ازدحام رصيف حاويات اللاذقية' },
           { governorateId: 'tartus', prri: -4, customSummaryAr: 'تخفيف تكدس السفن بطرطوس' }
         ]
       },
@@ -430,7 +430,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'دخول $30M سيولة للخزينة وتطوير فوري للمرفأ مع جدل سياسي حول التنازل عن إدارة الأصول',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 14, prri: 8, customSummaryAr: 'تحديث الرصيف مع احتجاج نقابة العمال (+14 إعمار)' }
+          { governorateId: 'tartus', reconstructionPercentagePoints: 14, prri: 8, customSummaryAr: 'تحديث الرصيف مع احتجاج نقابة العمال (+14 إعمار)' }
         ]
       }
     ]

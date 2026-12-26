@@ -23,7 +23,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 6,
         customEffectAr: 'كسر الكارتيل وإعادة التغذية فوراً (+8 ثقة) مع تحمل نفقات الصيانة والوقود',
         governorateEffects: [
-          { governorateId: 'aleppo', prri: -14, dailyBlackoutHours: -4, securityEfficacy: 8, customSummaryAr: 'إعادة النور لأحياء حلب (-14 احتقان، -4 سا تقنين)' }
+          { governorateId: 'aleppo', prri: -14, blackoutHoursDelta: -4, securityEfficacy: 8, customSummaryAr: 'إعادة النور لأحياء حلب (-14 احتقان، -4 سا تقنين)' }
         ]
       },
       {
@@ -39,7 +39,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: -6,
         customEffectAr: 'عودة الكهرباء خلال ساعات مع غضب شعبي عارم من غلاء الفواتير (+14 احتقان)',
         governorateEffects: [
-          { governorateId: 'aleppo', prri: 16, dailyBlackoutHours: -4, customSummaryAr: 'غلاء فواتير المولدات بحلب (+16 احتقان)' }
+          { governorateId: 'aleppo', prri: 16, blackoutHoursDelta: -4, customSummaryAr: 'غلاء فواتير المولدات بحلب (+16 احتقان)' }
         ]
       },
       {
@@ -55,9 +55,9 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'إنعاش معامل الشيخ نجار بحلب مع زيادة ساعات التقنين في حمص وريف دمشق',
         governorateEffects: [
-          { governorateId: 'aleppo', dailyBlackoutHours: -6, reconstructionScore: 8, prri: -10, customSummaryAr: 'إنعاش مصانع حلب (-6 سا تقنين، +8 إعمار)' },
-          { governorateId: 'homs', dailyBlackoutHours: 2, prri: 6, customSummaryAr: 'زيادة التقنين في حمص (+2 سا تقنين)' },
-          { governorateId: 'rif_dimashq', dailyBlackoutHours: 2, prri: 6, customSummaryAr: 'زيادة التقنين بريف دمشق (+2 سا تقنين)' }
+          { governorateId: 'aleppo', blackoutHoursDelta: -6, reconstructionPercentagePoints: 8, prri: -10, customSummaryAr: 'إنعاش مصانع حلب (-6 سا تقنين، +8 إعمار)' },
+          { governorateId: 'homs', blackoutHoursDelta: 2, prri: 6, customSummaryAr: 'زيادة التقنين في حمص (+2 سا تقنين)' },
+          { governorateId: 'rif_dimashq', blackoutHoursDelta: 2, prri: 6, customSummaryAr: 'زيادة التقنين بريف دمشق (+2 سا تقنين)' }
         ]
       }
     ]
@@ -121,7 +121,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'إصلاح بنيوي دائم للمصفاة واستعادة القدرة التكريرية الوطنية بأقل كلفة ممكنة',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 10, prri: -10, customSummaryAr: 'ترميم وتحديث المصفاة (+10 إعمار، -10 احتقان)' },
+          { governorateId: 'tartus', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'ترميم وتحديث المصفاة (+10 إعمار، -10 احتقان)' },
           { governorateId: 'latakia', securityEfficacy: 6, customSummaryAr: 'حماية المنشآت الحيوية بالساحل (+6 أمن)' }
         ]
       }
@@ -149,8 +149,8 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 6,
         customEffectAr: 'تأمين الكهرباء بحدها الأدنى مع زيادة تآكل محطات التوليد وتلويث الهواء',
         governorateEffects: [
-          { governorateId: 'homs', dailyBlackoutHours: 2, customSummaryAr: 'دخان وانبعاثات بمحيط جندر (+2 سا تقنين)' },
-          { governorateId: 'rif_dimashq', dailyBlackoutHours: 1, customSummaryAr: 'تغذية دير علي بالفيول (+1 سا تقنين)' }
+          { governorateId: 'homs', blackoutHoursDelta: 2, customSummaryAr: 'دخان وانبعاثات بمحيط جندر (+2 سا تقنين)' },
+          { governorateId: 'rif_dimashq', blackoutHoursDelta: 1, customSummaryAr: 'تغذية دير علي بالفيول (+1 سا تقنين)' }
         ]
       },
       {
@@ -166,8 +166,8 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 4,
         customEffectAr: 'صيانة آمنة للخط مع غضب واسع في العاصمة والمحافظات من انقطاع الكهرباء (+16 احتقان)',
         governorateEffects: [
-          { governorateId: 'damascus', dailyBlackoutHours: 4, prri: 12, customSummaryAr: 'ظلام حاد بالعاصمة (+4 سا تقنين، +12 احتقان)' },
-          { governorateId: 'homs', dailyBlackoutHours: 4, prri: 10, customSummaryAr: 'تقنين شديد في حمص (+4 سا تقنين)' }
+          { governorateId: 'damascus', blackoutHoursDelta: 4, prri: 12, customSummaryAr: 'ظلام حاد بالعاصمة (+4 سا تقنين، +12 احتقان)' },
+          { governorateId: 'homs', blackoutHoursDelta: 4, prri: 10, customSummaryAr: 'تقنين شديد في حمص (+4 سا تقنين)' }
         ]
       },
       {
@@ -211,8 +211,8 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'استعادة التوليد الشمسي بسرعة وحماية استثمارات الطاقة البديلة (+10 كفاءة)',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', dailyBlackoutHours: -2, reconstructionScore: 4, customSummaryAr: 'استعادة إنتاج مزارع عدرا (-2 سا تقنين)' },
-          { governorateId: 'homs', dailyBlackoutHours: -2, customSummaryAr: 'استعادة حقول حسياء الشمسية (-2 سا تقنين)' }
+          { governorateId: 'rif_dimashq', blackoutHoursDelta: -2, reconstructionPercentagePoints: 4, customSummaryAr: 'استعادة إنتاج مزارع عدرا (-2 سا تقنين)' },
+          { governorateId: 'homs', blackoutHoursDelta: -2, customSummaryAr: 'استعادة حقول حسياء الشمسية (-2 سا تقنين)' }
         ]
       },
       {
@@ -228,7 +228,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: -4,
         customEffectAr: 'توفير المال العام مع تأخر عودة الكهرباء لأسابيع وتراجع ثقة المستثمرين بالطاقة البديلة',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', dailyBlackoutHours: 2, prri: 8, customSummaryAr: 'استمرار عتمة ضواحي دمشق (+2 سا تقنين)' }
+          { governorateId: 'rif_dimashq', blackoutHoursDelta: 2, prri: 8, customSummaryAr: 'استمرار عتمة ضواحي دمشق (+2 سا تقنين)' }
         ]
       },
       {
@@ -245,7 +245,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'استقرار تردد المنظومة الوطنية وتفادي انهيار الشبكة الشامل (+8 ثقة)',
         governorateEffects: [
-          { governorateId: 'damascus', dailyBlackoutHours: -3, customSummaryAr: 'تغذية مستقرة للمنشآت الحيوية بالعاصمة' }
+          { governorateId: 'damascus', blackoutHoursDelta: -3, customSummaryAr: 'تغذية مستقرة للمنشآت الحيوية بالعاصمة' }
         ]
       }
     ]
@@ -274,7 +274,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         governorateEffects: [
           { governorateId: 'homs', prri: -18, customSummaryAr: 'تدفئة أرياف وقرى حمص الباردة (-18 احتقان)' },
           { governorateId: 'damascus', prri: -12, customSummaryAr: 'توزيع مازوت التدفئة بالأحياء الشعبية (-12 احتقان)' },
-          { governorateId: 'aleppo', prri: -12, reconstructionScore: -4, customSummaryAr: 'تدفئة أهالي حلب مع تباطؤ مؤقت بالورش' }
+          { governorateId: 'aleppo', prri: -12, reconstructionPercentagePoints: -4, customSummaryAr: 'تدفئة أهالي حلب مع تباطؤ مؤقت بالورش' }
         ]
       },
       {
@@ -336,8 +336,8 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'حماية المحطة وإعادتها للعمل بكامل كفاءتها لعقد قادم (+12 كفاءة)',
         governorateEffects: [
-          { governorateId: 'tartus', dailyBlackoutHours: -4, reconstructionScore: 8, customSummaryAr: 'صيانة كاملة لمحطة بانياس (-4 سا تقنين)' },
-          { governorateId: 'latakia', dailyBlackoutHours: -3, customSummaryAr: 'استقرار كهرباء الساحل' }
+          { governorateId: 'tartus', blackoutHoursDelta: -4, reconstructionPercentagePoints: 8, customSummaryAr: 'صيانة كاملة لمحطة بانياس (-4 سا تقنين)' },
+          { governorateId: 'latakia', blackoutHoursDelta: -3, customSummaryAr: 'استقرار كهرباء الساحل' }
         ]
       },
       {
@@ -353,7 +353,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: -10,
         customEffectAr: 'توفير التكاليف الفورية مع تدمير 35% من كفاءة المحطة وازدياد التقنين وتلوث البحر',
         governorateEffects: [
-          { governorateId: 'tartus', dailyBlackoutHours: 4, prri: 12, customSummaryAr: 'أعطال مستمرة برصيف بانياس (+4 سا تقنين)' }
+          { governorateId: 'tartus', blackoutHoursDelta: 4, prri: 12, customSummaryAr: 'أعطال مستمرة برصيف بانياس (+4 سا تقنين)' }
         ]
       },
       {
@@ -396,7 +396,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'استئناف ضخ النفط بأمان وحماية الأراضي الزراعية والمياه من التلوث (+10 ثقة)',
         governorateEffects: [
-          { governorateId: 'deir_ez_zor', reconstructionScore: 8, prri: -12, securityEfficacy: 6, customSummaryAr: 'تطهير حقول دير الزور (-12 احتقان، +8 إعمار)' }
+          { governorateId: 'deir_ez_zor', reconstructionPercentagePoints: 8, prri: -12, securityEfficacy: 6, customSummaryAr: 'تطهير حقول دير الزور (-12 احتقان، +8 إعمار)' }
         ]
       },
       {
@@ -456,9 +456,9 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'زيادة ملموسة في ساعات الكهرباء الوطنية وإنعاش القطاعات الاقتصادية (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', dailyBlackoutHours: -4, prri: -12, customSummaryAr: 'قفزة بتغذية ريف دمشق (-4 سا تقنين)' },
-          { governorateId: 'damascus', dailyBlackoutHours: -4, prri: -12, customSummaryAr: 'إنارة العاصمة دمشق (-4 سا تقنين)' },
-          { governorateId: 'daraa', dailyBlackoutHours: -3, prri: -8, customSummaryAr: 'تحسن كهرباء حوران (-3 سا تقنين)' }
+          { governorateId: 'rif_dimashq', blackoutHoursDelta: -4, prri: -12, customSummaryAr: 'قفزة بتغذية ريف دمشق (-4 سا تقنين)' },
+          { governorateId: 'damascus', blackoutHoursDelta: -4, prri: -12, customSummaryAr: 'إنارة العاصمة دمشق (-4 سا تقنين)' },
+          { governorateId: 'daraa', blackoutHoursDelta: -3, prri: -8, customSummaryAr: 'تحسن كهرباء حوران (-3 سا تقنين)' }
         ]
       },
       {
@@ -474,7 +474,7 @@ export const ENERGY_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'حماية العملة الصعبة ومفاوضات إقليمية شاقة تستغرق وقتاً أطول قبل بدء التدفق',
         governorateEffects: [
-          { governorateId: 'homs', reconstructionScore: 6, customSummaryAr: 'تشغيل مناجم الفوسفات للمقايضة (+6 إعمار)' }
+          { governorateId: 'homs', reconstructionPercentagePoints: 6, customSummaryAr: 'تشغيل مناجم الفوسفات للمقايضة (+6 إعمار)' }
         ]
       },
       {

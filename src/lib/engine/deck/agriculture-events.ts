@@ -24,7 +24,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'إنقاذ 90% من محصول القمح وحماية الأمن الغذائي الوطني من شبح المجاعة (+12 ثقة)',
         governorateEffects: [
-          { governorateId: 'hasakeh', prri: -15, reconstructionScore: 8, customSummaryAr: 'إنقاذ مزارع قمح الحسكة (-15 احتقان، +8 إنتاج)' },
+          { governorateId: 'hasakeh', prri: -15, reconstructionPercentagePoints: 8, customSummaryAr: 'إنقاذ مزارع قمح الحسكة (-15 احتقان، +8 إنتاج)' },
           { governorateId: 'raqqa', prri: -10, customSummaryAr: 'حماية حقول ريف الرقة (-10 احتقان)' }
         ]
       },
@@ -104,8 +104,8 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'حل جذري دائم لمعضلة الحمضيات وخلق مئات فرص العمل الصناعية بالساحل (+16 كفاءة)',
         governorateEffects: [
-          { governorateId: 'latakia', reconstructionScore: 10, prri: -16, customSummaryAr: 'بناء معمل العصائر باللاذقية (+10 إعمار، -16 احتقان)' },
-          { governorateId: 'tartus', reconstructionScore: 6, prri: -10, customSummaryAr: 'ربط مزارع طرطوس بالمعمل الصناعي' }
+          { governorateId: 'latakia', reconstructionPercentagePoints: 10, prri: -16, customSummaryAr: 'بناء معمل العصائر باللاذقية (+10 إعمار، -16 احتقان)' },
+          { governorateId: 'tartus', reconstructionPercentagePoints: 6, prri: -10, customSummaryAr: 'ربط مزارع طرطوس بالمعمل الصناعي' }
         ]
       },
       {
@@ -245,7 +245,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'بناء شراكة اقتصادية مستدامة مع فلاحي درعا وكسب ولائهم للإنتاج الوطني',
         governorateEffects: [
-          { governorateId: 'daraa', prri: -12, daraaDefianceIndex: -12, reconstructionScore: 6, customSummaryAr: 'تأمين بذار وسماد لمزارع درعا (-12 تمرد)' }
+          { governorateId: 'daraa', prri: -12, daraaDefianceIndex: -12, reconstructionPercentagePoints: 6, customSummaryAr: 'تأمين بذار وسماد لمزارع درعا (-12 تمرد)' }
         ]
       }
     ]
@@ -273,7 +273,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'إنقاذ قطعان البادية واستقرار أسعار اللحوم والألبان في الأسواق الوطنية (+10 ثقة)',
         governorateEffects: [
-          { governorateId: 'homs', prri: -12, reconstructionScore: 6, customSummaryAr: 'تحصين قطعان بادية حمص (-12 احتقان)' },
+          { governorateId: 'homs', prri: -12, reconstructionPercentagePoints: 6, customSummaryAr: 'تحصين قطعان بادية حمص (-12 احتقان)' },
           { governorateId: 'deir_ez_zor', prri: -10, tribalRageIndex: -10, customSummaryAr: 'إنقاذ ماشية عشائر الفرات (-10 غضب عشائري)' }
         ]
       },
@@ -336,8 +336,8 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'إنقاذ بيئة سهل الغاب وحماية محاصيل الخضار والقمح مع غضب أصحاب المصانع (+12 ثقة)',
         governorateEffects: [
-          { governorateId: 'hama', prri: -16, reconstructionScore: 6, customSummaryAr: 'إنقاذ مزارع سهل الغاب بحماة (-16 احتقان)' },
-          { governorateId: 'homs', reconstructionScore: -4, customSummaryAr: 'توقف مؤقت للمصانع المخالفة بحمص' }
+          { governorateId: 'hama', prri: -16, reconstructionPercentagePoints: 6, customSummaryAr: 'إنقاذ مزارع سهل الغاب بحماة (-16 احتقان)' },
+          { governorateId: 'homs', reconstructionPercentagePoints: -4, customSummaryAr: 'توقف مؤقت للمصانع المخالفة بحمص' }
         ]
       },
       {
@@ -354,8 +354,8 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'تحديث البنية البيئية والصناعية لحوض العاصي وفق أعلى المعايير الدولية (+16 كفاءة)',
         governorateEffects: [
-          { governorateId: 'hama', reconstructionScore: 10, prri: -12, customSummaryAr: 'محطة معالجة كبرى على العاصي (+10 إعمار)' },
-          { governorateId: 'homs', reconstructionScore: 8, customSummaryAr: 'حماية وتطوير منشآت حمص الصناعية' }
+          { governorateId: 'hama', reconstructionPercentagePoints: 10, prri: -12, customSummaryAr: 'محطة معالجة كبرى على العاصي (+10 إعمار)' },
+          { governorateId: 'homs', reconstructionPercentagePoints: 8, customSummaryAr: 'حماية وتطوير منشآت حمص الصناعية' }
         ]
       },
       {
@@ -398,7 +398,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'دخول $30M صافية لاحتياطي الدولة مع تنظيم تجارة الفستق الحلبي التصديرية',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 6, prri: -6, customSummaryAr: 'انتعاش أسواق الفستق الرسمية بحلب (+6 إعمار)' },
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 6, prri: -6, customSummaryAr: 'انتعاش أسواق الفستق الرسمية بحلب (+6 إعمار)' },
           { governorateId: 'hama', prri: -6, customSummaryAr: 'دعم مزارعي الفستق في ريف حماة الشمالي' }
         ]
       },
@@ -415,7 +415,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'استقطاب تجار المنطقة وكسر شبكات التهريب بالحوافز الاقتصادية الذكية (+10 ثقة)',
         governorateEffects: [
-          { governorateId: 'hama', reconstructionScore: 8, prri: -8, customSummaryAr: 'تنشيط سوق مورك الزراعي بحماة (-8 احتقان)' }
+          { governorateId: 'hama', reconstructionPercentagePoints: 8, prri: -8, customSummaryAr: 'تنشيط سوق مورك الزراعي بحماة (-8 احتقان)' }
         ]
       },
       {
@@ -458,7 +458,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'إنقاذ مزارعي طرطوس واستقرار أسعار الخضار بالمدن وتخفيف الاحتقان (-14 احتقان)',
         governorateEffects: [
-          { governorateId: 'tartus', prri: -18, reconstructionScore: 6, customSummaryAr: 'تعافي بيوت سهل عكار البلاستيكية (-18 احتقان)' },
+          { governorateId: 'tartus', prri: -18, reconstructionPercentagePoints: 6, customSummaryAr: 'تعافي بيوت سهل عكار البلاستيكية (-18 احتقان)' },
           { governorateId: 'latakia', prri: -8, customSummaryAr: 'دعم مزارع الساحل المتضررة' }
         ]
       },
@@ -491,7 +491,7 @@ export const AGRICULTURE_EVENTS: EventCard[] = [
         effectCompetence: -8,
         customEffectAr: 'إفلاس مئات الأسر الزراعية وهجرة شباب الساحل إلى المدن والمهجر (+16 احتقان)',
         governorateEffects: [
-          { governorateId: 'tartus', prri: 20, reconstructionScore: -6, customSummaryAr: 'خراب البيوت المحمية بطرطوس (+20 احتقان)' }
+          { governorateId: 'tartus', prri: 20, reconstructionPercentagePoints: -6, customSummaryAr: 'خراب البيوت المحمية بطرطوس (+20 احتقان)' }
         ]
       }
     ]
