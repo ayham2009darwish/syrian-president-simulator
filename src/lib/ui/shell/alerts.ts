@@ -46,7 +46,7 @@ export function buildShellAlerts(
       severity: gov.tier === 'REVOLT' ? 'high' : 'warn',
       icon: gov.tier === 'REVOLT' ? 'siren' : 'flame',
       title: `${TIER_AR[gov.tier] ?? 'اضطرابات'} في ${gov.nameAr}`,
-      detail: `مؤشر الاحتقان ${Math.round(gov.prri)}/100 · ${Math.round(gov.dailyBlackoutHours)} ساعة كهرباء`,
+      detail: `مؤشر الاحتقان ${Math.round(gov.prri)}/100 · ${Number((24 - gov.dailyBlackoutHours).toFixed(1))} ساعة كهرباء`,
       run: () => selectGov(gov.id),
     });
   }

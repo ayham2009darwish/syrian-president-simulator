@@ -1,3 +1,4 @@
+import { syncNationalPower } from '../engine/energy';
 import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
 import { MAX_TURNS } from '../engine/constants';
@@ -71,8 +72,19 @@ export function readGame(input: unknown, legacy = false): GameState {
   for (const [id, gov] of Object.entries(state.governorates)) {
     requireSave(Object.hasOwn(baseline.governorates, id) && gov.id === id);
     requireSave(gov.population >= 0 && gov.mineSaturationPct >= 0 && gov.mineSaturationPct <= 100);
+    requireSave(gov.dailyBlackoutHours >= 0 && gov.dailyBlackoutHours <= 24);
+    requireSave(gov.powerShockHours === undefined ||
+      (Number.isFinite(gov.powerShockHours) && Math.abs(gov.powerShockHours) <= 24));
     requireSave(gov.reconstructionScore >= 0 && gov.reconstructionScore <= 1);
   }
+  requireSave(state.macro.gridCapacityMW >= 0 && state.macro.gridCapacityMW <= 6000);
+  const energy = state.macro.energy;
+  if (energy !== undefined) {
+    requireSave(record(energy) && Object.values(energy).every(Number.isFinite));
+    requireSave(energy.renewableMW >= 0 && energy.renewableMW <= 40_000 &&
+      energy.conventionalMW === state.macro.gridCapacityMW);
+  }
+  syncNationalPower(state);
   requireSave(state.enactedDecrees?.every(id => typeof id === 'string'));
   requireSave(state.facilities.every(record));
   if (state.runMeta) requireSave(record(state.runMeta));

@@ -42,7 +42,7 @@
     { label: 'سلة الغذاء الشهرية', value: formatNumber(macro.monthlyFoodBasketSYP), suffix: 'SP' },
     { label: 'الراتب الاسمي للموظف', value: formatNumber(macro.civilServiceWageSYP), suffix: 'SP' },
     { label: 'التضخم السنوي', value: `${macro.annualInflationPct}%` },
-    { label: 'قدرة التوليد المتاحة', value: formatNumber(macro.gridCapacityMW), suffix: 'م.و' },
+    { label: 'قدرة المحطات التقليدية العاملة', value: formatNumber(macro.gridCapacityMW), suffix: 'م.و' },
   ]);
 
   let rangeRows = $derived([

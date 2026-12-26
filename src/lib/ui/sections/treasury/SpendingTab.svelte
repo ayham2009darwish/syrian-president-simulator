@@ -22,7 +22,6 @@
   } from '../../kit/reorder';
   import {
     formatBillion,
-    previewGridCapExGain,
     previewWageUnrestRelief,
   } from '../../panels/shared';
   import { isSectionOptionRelated } from '../../shell/section-nav';
@@ -103,25 +102,8 @@
 
   // ── Grid CapEx calculations ───────────────────────────────────────────────
   let gridCapExM = $derived($draftStore.gridCapExUSD / 1_000_000);
-  let gridGain = $derived(
-    previewGridCapExGain(
-      $draftStore.gridCapExUSD,
-      $gameStore.ministries['energy']?.competence ?? 45,
-      $gameStore.macro.systemicCorruption ?? 58
-    )
-  );
-  let effectiveGridMW = $derived(gridGain.mw);
-  let effectivePowerHoursDelta = $derived(gridGain.hours);
-  let capacityGain = $derived(
-    gridCapExM * 1_000_000 >= 35_000_000
-      ? 1.0
-      : gridCapExM * 1_000_000 >= 20_000_000
-        ? 0.5
-        : gridCapExM === 0
-          ? -1.0
-          : 0
-  );
-  let capacityRevenueB = $derived((capacityGain * 0.35).toFixed(2));
+  let energy = $derived($projectedTurnStore.energy);
+  let hours = $derived($projectedTurnStore.dailyPowerHours);
 
   // ── Programs & Grants ("برامج ومنح") ────────────────────────────────────
   let brainGainOn = $derived($draftStore.expatriateBrainGainIncentive);
@@ -266,7 +248,7 @@
           : 'دفعة استيراد إغاثية طارئة (غذاء ووقود)',
       chips: [
         { text: '+6 رصيد سياسي', tone: 'good' },
-        { text: '−1 سا تقنين / −2 احتقان', tone: 'good' },
+        { text: 'حتى ساعة تغذية عند العجز · −2 احتقان', tone: 'good' },
         { text: 'لمرة واحدة هذا الدور', tone: 'neutral' },
       ],
       activate: () => {
@@ -492,26 +474,28 @@
                 tone={gridCapExM === 0 ? 'neutral' : 'bad'}
               />
               <FxChip
-                text={effectiveGridMW > 0 ? `+${effectiveGridMW} ميغاواط` : `${effectiveGridMW} ميغاواط`}
-                tone={gridCapExM === 0 ? 'bad' : 'good'}
+                text={`المتاح ${Math.round(energy.availableMW)} من طلب ${energy.demandMW} م.و`}
+                tone={energy.availableMW >= energy.demandMW ? 'good' : 'neutral'}
               />
               <FxChip
-                text={effectivePowerHoursDelta > 0
-                  ? `+${effectivePowerHoursDelta} س/يوم`
-                  : `${effectivePowerHoursDelta} س/يوم`}
-                tone={gridCapExM === 0 ? 'bad' : 'good'}
-              />
-              <FxChip
-                text={capacityGain <= 0 ? 'تآكل القدرة الإنتاجية' : `+${capacityRevenueB}B إيراد تدريجي/دور`}
-                tone={capacityGain <= 0 ? 'bad' : 'good'}
+                text={`التغذية من ${hours.current} إلى ${hours.projected} س/يوم`}
+                tone={hours.delta === 0 ? 'neutral' : hours.delta > 0 ? 'good' : 'bad'}
               />
             {/snippet}
             {#snippet explainer()}
-              {gridCapExM === 0
-                ? 'تجميد الاستثمار الرأسمالي يوفر السيولة الدولارية ($0M كاش)، لكنه يسبب تراجع قدرة الشبكة بنحو 120 ميغاواط وتمديد ساعات التقنين في المحافظات (-0.5 سا/يوم) وزيادة الاحتقان.'
-                : gridCapExM === 35
-                  ? `الحالة المحايدة ($35M): صيانة دورية تؤمن +${effectiveGridMW} ميغاواط وتزيد التغذية بنحو +${effectivePowerHoursDelta} ساعة/يوم في كافة المحافظات، مما يدعم النشاط الاقتصادي واستقرار الشبكة.`
-                  : `استثمار $${gridCapExM}M يضيف نحو ${effectiveGridMW} ميغاواط للشبكة القومية (${effectivePowerHoursDelta > 0 ? '+' : ''}${effectivePowerHoursDelta} سا/يوم)، مما يخفض ساعات التقنين بالمحافظات ويدعم النشاط الصناعي والامتثال الضريبي، ويراكم القدرة الإنتاجية (+${capacityRevenueB}B إيراد تدريجي/دور).`}
+              <p>تشمل التقديرات كل قرارات الدور. يزيد الشتاء الطلب، وقد تنخفض التغذية رغم الاستثمار.
+                تُؤهّل المحطات التقليدية حتى ٦٠٠٠ ميغاواط، ثم يتوسّع التوليد الشمسي والريحي والتخزين.
+                عند وقف الصيانة تفقد المحطات حتى ١٢٠ ميغاواط في الدور.</p>
+              <p>القدرة المركّبة {energy.installedMW} ميغاواط، منها {energy.conventionalMW} تقليدية عاملة
+                و{energy.renewableMW} شمس ورياح. توافر الوقود {Math.round(energy.fuel * 100)}٪.</p>
+              <p>متوسط القدرة بالميغاواط قبل الفاقد · غاز {Math.round(energy.gasMW)}،
+                فيول {Math.round(energy.oilMW)}، مياه {Math.round(energy.hydroMW)}،
+                شمس {Math.round(energy.solarMW)}، رياح {Math.round(energy.windMW)}،
+                بطاريات {Math.round(energy.batteryMW)}، استيراد {Math.round(energy.importsMW)}.</p>
+              <p>سعة النقل {Math.round(energy.transmissionMW)} والتوزيع {Math.round(energy.distributionMW)} ميغاواط.
+                الفاقد الفني {(100 * energy.technicalLoss).toFixed(1)}٪ من الطاقة،
+                والتجاري {(100 * energy.commercialLoss).toFixed(1)}٪ من التحصيل.
+                تُضاف التغذية المحلية والإغاثة بعد حساب عجز الشبكة.</p>
             {/snippet}
           </Lever>
         {:else if entry.kind === 'program'}

@@ -117,7 +117,9 @@ export interface MacroeconomicState {
    * Voided permanently by the REPUDIATE_IRAN_FORMAL decree.
    */
   iranOilDebtUSD: number;
+  /** Restored conventional plant, before fuel and technical losses. */
   gridCapacityMW: number;
+  energy?: import('./energy').EnergyBalance;
   dailyPowerHours: number;
   // Dynamic Tax Compliance Index (0 - 100%)
   taxCompliancePct?: number;
@@ -185,6 +187,8 @@ export interface GovernorateNode extends ProvincialCapital {
   /** Functional recovery fraction, separate from physical capital. */
   reconstructionScore: number;
   dailyBlackoutHours: number;
+  /** A crisis can change local service immediately and for the upcoming dispatch. */
+  powerShockHours?: number;
   prri: number;
   tier: UnrestTier;
   sectarianAnxiety: number;
@@ -467,6 +471,8 @@ export interface ProjectedTurnSummary {
   politicalCapital: ProjectedStat;
   nationalRRI: ProjectedStat;
   dailyPowerHours: ProjectedStat;
+  energy: import('./energy').EnergyBalance;
+  provincialPowerHours: Record<string, number>;
   civicTrust: ProjectedStat;
   sovereignDebtUSD: ProjectedStat;
   m2MoneySupplySYP: ProjectedStat;

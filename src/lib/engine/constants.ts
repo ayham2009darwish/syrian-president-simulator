@@ -30,8 +30,8 @@ export const BASELINE_MACRO = {
   civicTrust: 42,                       // 0 - 100 (Public confidence)
   systemicCorruption: 58,               // 0 - 100 (Institutional leakage drag)
   nationalRRI: 45,                      // 0 - 100 (National Riot Risk Index)
-  gridCapacityMW: 2_250,                // Operational power (demand: 8,500 MW)
-  dailyPowerHours: 3.5,                 // Average daily electricity
+  gridCapacityMW: 2_250,                // Operational conventional plant
+  dailyPowerHours: 6.4,                 // Recalculated from the opening map
   taxCompliancePct: 35,                 // 0 - 100 (Dynamic fiscal compliance)
   civilServiceHeadcount: 1_400_000,     // Total active public & security personnel
   productiveCapacityPct: 20,            // Growth valve: revenue-base index (multiplier is zero at 20)

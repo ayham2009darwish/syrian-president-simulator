@@ -132,3 +132,68 @@ if (runState.centuryEnding) {
 }
 
 console.log('\nALL VERIFICATION TESTS PASSED!');
+
+// A developed grid must never disqualify an otherwise legal service order.
+{
+  const { powerDemandMW, syncNationalPower } = await import('../src/lib/engine/energy');
+  const { previewTurn } = await import('../src/lib/engine/turn-manager');
+  const { readGame } = await import('../src/lib/stores/save-migration');
+  const initial = createInitialGameState(11);
+  assert.equal(initial.macro.dailyPowerHours, 6.4);
+  const openingDemand = powerDemandMW(initial);
+  for (const change of [
+    (s: typeof initial) => { s.season = 'H2_WINTER'; },
+    (s: typeof initial) => { s.governorates.aleppo.population += 100_000; },
+    (s: typeof initial) => { s.governorates.aleppo.returneePopulation = 1_000_000; },
+    (s: typeof initial) => { s.governorates.aleppo.newCapitalUSD = 1e9; },
+    (s: typeof initial) => { s.governorates.latakia.strategicProject.isExecuted = true; },
+    (s: typeof initial) => { s.macro.productiveCapacityPct = 80; },
+    (s: typeof initial) => { s.macro.civilServiceWageSYP *= 2; },
+  ]) {
+    const changed = structuredClone(initial);
+    change(changed);
+    assert.ok(powerDemandMW(changed) > openingDemand);
+  }
+  const invest = { ...baseDir, gridCapExUSD: 80_000_000 };
+  let developed = structuredClone(initial);
+  developed.macro.reservesUSD = 5e9;
+  for (let i = 0; i < 15; i++) {
+    const forecast = previewTurn(developed, invest).summary;
+    developed = executeTurnLifecycle(developed, invest);
+    assert.deepEqual(developed.macro.energy, forecast.energy);
+    assert.equal(developed.macro.dailyPowerHours, forecast.dailyPowerHours.projected);
+    const govs = Object.values(developed.governorates);
+    const people = govs.reduce((sum, g) => sum + g.population, 0);
+    const delivered = govs.reduce((sum, g) => sum + g.population * (24 - g.dailyBlackoutHours), 0);
+    assert.ok(Math.abs(delivered / people - developed.macro.dailyPowerHours) < 0.1);
+    const b = forecast.energy;
+    assert.ok(b.availableMW <= Math.min(b.distributionMW, b.transmissionMW));
+    assert.ok(b.batteryMW <= (b.solarMW + b.windMW) / 0.8 * 0.2 * 0.85 + 1e-8);
+    assert.ok(govs.every(g => g.dailyBlackoutHours >= 0 && g.dailyBlackoutHours <= 24));
+  }
+  assert.equal(developed.macro.dailyPowerHours, 24);
+  assert.ok(Object.values(developed.governorates).every(g => g.dailyBlackoutHours === 0));
+  const resumed = readGame(JSON.parse(JSON.stringify(developed)));
+  assert.deepEqual(resumed.macro.energy, developed.macro.energy);
+  validatePlayerLegalDirectives(resumed, boostDir);
+  const funded = executeTurnLifecycle(resumed, boostDir);
+  const ordinary = executeTurnLifecycle(resumed, baseDir);
+  const result = funded.governorates.damascus;
+  assert.equal(funded.macro.energy!.reliefHours, 0);
+  assert.equal(funded.macro.dailyPowerHours, 24);
+  assert.equal(result.newCapitalUSD, 10_000_000);
+  assert.equal(result.unrepairedDamageUSD, ordinary.governorates.damascus.unrepairedDamageUSD);
+  assert.equal(result.reconstructionScore, ordinary.governorates.damascus.reconstructionScore + 0.03);
+  assert.equal(result.reconstructionScore, govWith.reconstructionScore);
+  const charges = funded.transactions!.filter(t => t.category === 'power');
+  assert.deepEqual(charges.map(t => [t.currency, t.amount]), [['USD', 10_000_000], ['SYP', 3_000_000_000]]);
+  const rejected = executeTurnLifecycle(resumed, { ...boostDir, powerBoostGovId: 'constructor' });
+  assert.equal(rejected.transactions!.filter(t => t.category === 'power').length, 0);
+  const temporary = executeTurnLifecycle(stateWithBoost, baseDir);
+  assert.equal(temporary.macro.energy!.reliefHours, 0);
+  assert.equal(temporary.governorates.damascus.reconstructionScore, govWith.reconstructionScore);
+  resumed.governorates.quneitra.dailyBlackoutHours = 0.1;
+  syncNationalPower(resumed);
+  assert.ok(resumed.macro.dailyPowerHours < 24);
+  console.log('PASS: seasonal dispatch, constraints, full service, persistent investment and journal.');
+}

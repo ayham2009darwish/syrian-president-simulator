@@ -1,5 +1,6 @@
 import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
+import { LOCAL_GRID } from './energy';
 import { staffingQuote } from './workforce';
 import { payroll } from './payroll';
 import { quoteDemining } from './spatial';
@@ -179,17 +180,14 @@ export function resolveProvincialExecution(
     }
   }
 
-  const boostGov = directives.powerBoostGovId
-    ? state.governorates[directives.powerBoostGovId]
-    : undefined;
   plan.powerBoost = Boolean(
-    boostGov &&
-      boostGov.dailyBlackoutHours > 2 &&
+    directives.powerBoostGovId &&
+      Object.hasOwn(state.governorates, directives.powerBoostGovId) &&
       canAffordDirectiveCost(
         state.macro.reservesUSD,
         state.macro.treasurySYP,
-        10_000_000,
-        3_000_000_000,
+        LOCAL_GRID.costUSD,
+        LOCAL_GRID.costSYP,
         state.macro.parallelRateSYP
       )
   );
@@ -549,8 +547,8 @@ export function auditSemiannualBudget(
   const deminingSYP = execution.provincial.demining?.costSYP ?? 0;
 
   // Power supply boost expenditure: same rule, one targeted governorate.
-  const powerBoostUSD = execution.provincial.powerBoost ? 10_000_000 : 0;
-  const powerBoostSYP = execution.provincial.powerBoost ? 3_000_000_000 : 0;
+  const powerBoostUSD = execution.provincial.powerBoost ? LOCAL_GRID.costUSD : 0;
+  const powerBoostSYP = execution.provincial.powerBoost ? LOCAL_GRID.costSYP : 0;
 
   // Provincial Strategic Projects: billed from what Phase 4 executed. A project
   // rejected for lack of political capital or funding is neither applied nor
@@ -601,7 +599,7 @@ export function auditSemiannualBudget(
   const fuelSurchargeSYP = 10_500_000_000;
 
   // Utility Bills
-  const utilityBillsSYP = Math.round(11_000_000_000 * (macro.dailyPowerHours / 12) * complianceRate);
+  const utilityBillsSYP = Math.round(11_000_000_000 * (macro.dailyPowerHours / 12) * complianceRate * (1 - (macro.energy?.commercialLoss ?? 0)));
 
   // Central Bank Dollar Auction. The SYP collected at the auction never reaches
   // the treasury — it is withdrawn from the money supply (see

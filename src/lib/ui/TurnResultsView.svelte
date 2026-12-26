@@ -689,7 +689,7 @@
                       </tr>
                       <tr>
                         <td class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-[var(--c-muted)]">
-                          التوليد الكهربائي
+                          قدرة المحطات التقليدية ومتوسط التغذية
                         </td>
                         <td dir="ltr" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold text-[var(--c-text)]">
                           {$gameStore.macro.gridCapacityMW} MW ({$gameStore.macro.dailyPowerHours}<bdi dir="rtl"> س</bdi>)
