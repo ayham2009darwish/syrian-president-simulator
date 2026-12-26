@@ -279,7 +279,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectRRI: -10,
         effectCorruption: -2,
         effectCompetence: 14,
-        customEffectAr: 'إعادة الخدمة التشخيصية المجانية لـ 200 ألف مريض فقير سنوياً (+14 ثقة)',
+        customEffectAr: 'استئناف الخدمة التشخيصية المجانية في المشافي المتضررة (+14 ثقة)',
         governorateEffects: [
           { governorateId: 'latakia', activeHospitalsPct: 15, prri: -12, customSummaryAr: 'تشغيل مرنان مشفى تشرين باللاذقية (+15 صحة)' },
           { governorateId: 'damascus', activeHospitalsPct: 12, prri: -8, customSummaryAr: 'صيانة طبقي مشفى المجتهد بدمشق' },
@@ -297,7 +297,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectRRI: -4,
         effectCorruption: 4,
         effectCompetence: 6,
-        customEffectAr: 'تأمين التصوير لحالات الطوارئ مع استنزاف مالي مستمر وتذمر الفقراء من التكاليف المتبقية',
+        customEffectAr: 'تأمين التصوير لحالات الطوارئ مع تكلفة إضافية على الخزينة وتذمر الفقراء من التكاليف المتبقية',
         governorateEffects: [
           { governorateId: 'damascus', activeHospitalsPct: 6, prri: -4, customSummaryAr: 'تغطية جزئية لمرضى العاصمة' }
         ]

@@ -67,7 +67,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
       {
         id: 'opt_frozen_defense',
         labelAr: 'تثبيت خط دفاعي مجمد ونشر حرس الحدود (تكلفة استنزاف دفاعية)',
-        descriptionAr: 'نشر وحدات مدربة لمنع أي تقدم إضافي وتجنب التصعيد الشامل، مع تخصيص موازنة دفاعية سنوية مستمرة.',
+        descriptionAr: 'نشر وحدات مدربة لمنع أي تقدم إضافي وتجنب التصعيد الشامل، مع تخصيص مخصص دفاعي لهذه الفترة.',
         requirementsDescriptionAr: 'الخزينة العامة >= 16B SP',
         canChoose: true,
         costUSD: 0,

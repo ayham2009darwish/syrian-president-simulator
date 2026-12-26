@@ -362,7 +362,7 @@ export const MASTER_EVENTS: EventCard[] = [
         effectRRI: 10,
         effectCorruption: 4,
         effectCompetence: -6,
-        customEffectAr: 'تشغيل جزئي بكفاءة 45% فقط مع خطر دائم لتعطل المحطة مجدداً',
+        customEffectAr: 'تشغيل جزئي بكفاءة 45% فقط مع بقاء مخاوف من تكرر العطل',
       },
     ],
   },
