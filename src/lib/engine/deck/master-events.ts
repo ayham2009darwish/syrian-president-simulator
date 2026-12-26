@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const MASTER_EVENTS: EventCard[] = [
   {
     id: 'event_01_grain_corridor',
+    competenceMinistryId: 'economy',
     titleAr: 'انهيار ممر الحبوب في البحر الأسود',
     category: 'EXOGENOUS',
     sourceAr: 'منظمة الأغذية والزراعة (فاو) / وزارة الاقتصاد',
@@ -57,6 +58,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_02_tanker_interdiction',
+    competenceMinistryId: 'energy',
     titleAr: 'اعتراض ناقلة النفط في البحر الأبيض المتوسط',
     category: 'EXOGENOUS',
     sourceAr: 'مكتب المخابرات البحرية / مصفاة بانياس',
@@ -111,6 +113,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_03_beirut_banking',
+    competenceMinistryId: 'finance',
     titleAr: 'تجميد الودائع المصرفية في بيروت',
     category: 'ENDOGENOUS',
     sourceAr: 'المصرف المركزي / غرفة تجارة دمشق وحلب',
@@ -150,6 +153,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_04_latakia_standoff',
+    competenceMinistryId: 'finance',
     titleAr: 'تمرد إدارة محطة الحاويات بمرفأ اللاذقية',
     category: 'ENDOGENOUS',
     sourceAr: 'هيئة الجمارك العامة / أمن الموانئ',
@@ -189,6 +193,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_05_bab_el_mandeb',
+    competenceMinistryId: 'economy',
     titleAr: 'أزمة الملاحة البحرية في باب المندب',
     category: 'EXOGENOUS',
     sourceAr: 'غرفة الملاحة البحرية ووزارة الاقتصاد',
@@ -243,6 +248,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_06_hormuz_interdiction',
+    competenceMinistryId: 'energy',
     titleAr: 'اعتراض إمدادات الطاقة في مضيق هرمز',
     category: 'EXOGENOUS',
     sourceAr: 'وزارة الطاقة / شركة محروقات',
@@ -282,6 +288,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_07_euphrates_flow',
+    competenceMinistryId: 'energy',
     titleAr: 'انحسار تدفق مياه نهر الفرات',
     category: 'EXOGENOUS',
     sourceAr: 'إدارة سد الطبقة / وزارة الموارد المائية',
@@ -321,6 +328,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_08_aleppo_turbine',
+    competenceMinistryId: 'energy',
     titleAr: 'انفجار العنفة البخارية في محطة حلب الحرارية',
     category: 'ENDOGENOUS',
     sourceAr: 'الشركة العامة للكهرباء بحلب / وزارة الطاقة',
@@ -360,6 +368,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_09_gas_severance',
+    competenceMinistryId: 'energy',
     titleAr: 'انقطاع إمدادات الغاز الطبيعي لمحطات التوليد',
     category: 'ENDOGENOUS',
     sourceAr: 'الشركة السورية للغاز / محطة دير علي',
@@ -399,6 +408,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_10_medical_resignation',
+    competenceMinistryId: 'local_admin',
     titleAr: 'موجة استقالات أطباء المشافي الحكومية',
     category: 'ENDOGENOUS',
     sourceAr: 'نقابة الأطباء / مشفى المواساة الجامعي',
@@ -438,6 +448,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_11_poultry_feed_shock',
+    competenceMinistryId: 'agriculture',
     titleAr: 'أزمة أعلاف الدواجن وذبح الدجاج البياض',
     category: 'ENDOGENOUS',
     sourceAr: 'اتحاد غرف الزراعة / مربو الدواجن في حماة وحمص',
@@ -477,6 +488,7 @@ export const MASTER_EVENTS: EventCard[] = [
   },
   {
     id: 'event_12_awassi_export',
+    competenceMinistryId: 'agriculture',
     titleAr: 'جدل تصدير خراف العواس السورية وتهريبها',
     category: 'ENDOGENOUS',
     sourceAr: 'وزارة الزراعة / مربو الماشية في البادية',

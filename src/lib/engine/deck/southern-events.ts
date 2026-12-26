@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const SOUTHERN_EVENTS: EventCard[] = [
   {
     id: 'event_s01_lajat_siege',
+    competenceMinistryId: 'local_admin',
     titleAr: 'حصار منطقة اللجاة وقطع أوتوستراد دمشق - السويداء',
     category: 'SOUTHERN',
     sourceAr: 'قيادة شرطة درعا / وجهاء قبائل البادية',
@@ -57,6 +58,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
   },
   {
     id: 'event_d02_golan_incursion',
+    competenceMinistryId: 'local_admin',
     titleAr: 'توغل عسكري في المنطقة العازلة بهضبة الجولان',
     category: 'SOUTHERN',
     sourceAr: 'شعبة الاستخبارات العسكرية / قيادة المنطقة الجنوبية',

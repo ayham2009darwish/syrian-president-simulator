@@ -509,7 +509,14 @@ export interface EventOption {
   governorateEffects?: EventGovernorateDelta[];
 }
 
+/** The eight portfolios simulated by the cabinet. */
+export type EventMinistryId =
+  | 'energy' | 'economy' | 'disaster' | 'local_admin'
+  | 'housing' | 'finance' | 'agriculture' | 'media';
+
 export interface EventCard {
+  /** Portfolio responsible for implementing this card's decisions. */
+  competenceMinistryId: EventMinistryId;
   id: string;
   titleAr: string;
   sourceAr: string;

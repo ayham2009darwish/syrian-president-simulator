@@ -15,7 +15,7 @@
  * expected clamped result.
  */
 import { ALL_EVENTS } from '../src/lib/engine/deck';
-import { resolveEventOption } from '../src/lib/engine/events';
+import { resolveEventOption, eventCompetenceDelta } from '../src/lib/engine/events';
 import { createInitialGameState } from '../src/lib/engine/baseline';
 import type { GameState, GovernorateNode } from '../src/lib/engine/types';
 
@@ -138,25 +138,28 @@ console.log('\n=== TEST 2: every effectCompetence is applied exactly once ===');
       if (!option.effectCompetence) continue;
       const state = freshRichState();
       const ministries = Object.values(state.ministries);
-      const before = ministries.reduce((a, m) => a + m.competence, 0) / ministries.length;
+      const before = ministries.map(m => m.competence);
+      check(`${card.id} targets a cabinet portfolio`, !!state.ministries[card.competenceMinistryId]);
       resolveEventOption(state, card.id, option.id);
-      const after = ministries.reduce((a, m) => a + m.competence, 0) / ministries.length;
-      // Compare per-ministry: the delta is spread evenly, and any clamping at
-      // an individual ministry would show up as a different average.
-      const expectedAvg = Math.max(
-        0,
-        Math.min(100, before + option.effectCompetence)
-      );
-      check(
-        `${card.id}/${option.id} competence`,
-        Math.abs(after - expectedAvg) < 1e-9,
-        `expected ${expectedAvg}, got ${after}`
-      );
+      // All baseline competences are below the taper. Verify each portfolio
+      // separately so an unintentional national bonus cannot pass.
+      ministries.forEach((m, i) => {
+        const points = m.id === card.competenceMinistryId ? option.effectCompetence : 0;
+        const expected = Math.max(0, Math.min(100, before[i] + points));
+        check(`${card.id}/${option.id} -> ${m.id}`, m.competence === expected,
+          `expected ${expected}, got ${m.competence}`);
+      });
       competenceChecked++;
     }
   }
   console.log(`  ${competenceChecked} competence effects checked`);
 }
+
+check('positive gain at 70', eventCompetenceDelta(70, 10) === 10);
+check('positive gain at 85 halves', eventCompetenceDelta(85, 10) === 5);
+check('positive gain at ceiling', eventCompetenceDelta(100, 10) === 0);
+check('loss at ceiling remains intact', eventCompetenceDelta(100, -10) === -10);
+check('loss at floor clamps', eventCompetenceDelta(3, -10) === -3);
 
 console.log(failures === 0 ? '\nALL EVENT-EFFECT TESTS PASSED!' : `\n${failures} FAILURES of ${assertions}`);
 process.exit(failures === 0 ? 0 : 1);

@@ -4,6 +4,7 @@ import { calculateRealWageUSD } from '../currency';
 export const SERVICES_EVENTS: EventCard[] = [
   {
     id: 'event_40_medical_staff_brain_drain',
+    competenceMinistryId: 'local_admin',
     titleAr: 'موجة استقالات وهجرة الكوادر الطبية والتمريضية إلى الخليج',
     category: 'HEALTH',
     sourceAr: 'نقابة أطباء سورية / مشفى المواساة الجامعي',
@@ -69,6 +70,7 @@ export const SERVICES_EVENTS: EventCard[] = [
   },
   {
     id: 'event_41_aleppo_teachers_walkout',
+    competenceMinistryId: 'local_admin',
     titleAr: 'إضراب معلمي ريف حلب عن التدريس بسبب تآكل الرواتب',
     category: 'EDUCATION',
     sourceAr: 'مديرية تربية حلب / نقابة المعلمين',
@@ -130,6 +132,7 @@ export const SERVICES_EVENTS: EventCard[] = [
   },
   {
     id: 'event_42_cholera_outbreak',
+    competenceMinistryId: 'disaster',
     titleAr: 'تفشي وباء الكوليرا في حوض الفرات وتلوث مياه الشرب',
     category: 'HEALTH',
     sourceAr: 'منظمة الصحة العالمية (WHO) / مديرية صحة دير الزور',
@@ -193,6 +196,7 @@ export const SERVICES_EVENTS: EventCard[] = [
   },
   {
     id: 'event_43_exam_paper_leak',
+    competenceMinistryId: 'local_admin',
     titleAr: 'فضيحة تسريب أسئلة الشهادة الثانوية العامة (البكالوريا)',
     category: 'EDUCATION',
     sourceAr: 'وزارة التربية / فرع الأمن الجنائي بدمشق',
@@ -255,6 +259,7 @@ export const SERVICES_EVENTS: EventCard[] = [
   },
   {
     id: 'event_44_hospital_scanners_breakdown',
+    competenceMinistryId: 'local_admin',
     titleAr: 'تعطل أجهزة الرنين المغناطيسي والطبقي المحوري بالمشافي العامة',
     category: 'HEALTH',
     sourceAr: 'الهيئة العامة لمشفى تشرين الجامعي / وزارة الصحة',
@@ -318,6 +323,7 @@ export const SERVICES_EVENTS: EventCard[] = [
   },
   {
     id: 'event_45_historic_school_collapse',
+    competenceMinistryId: 'housing',
     titleAr: 'انهيار سقف مدرسة أثرية في حلب القديمة وسقوط ضحايا من التلاميذ',
     category: 'INFRASTRUCTURE',
     sourceAr: 'مديرية الدفاع المدني بحلب / مديرية الآثار والمتاحف',

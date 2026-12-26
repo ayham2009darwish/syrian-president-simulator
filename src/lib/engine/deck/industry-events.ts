@@ -3,6 +3,7 @@ import type { EventCard } from '../types';
 export const INDUSTRY_EVENTS: EventCard[] = [
   {
     id: 'event_25_cement_cartel',
+    competenceMinistryId: 'economy',
     titleAr: 'احتكار كارتيل مصانع الإسمنت وتعطيل مشاريع إعادة الإعمار',
     category: 'INDUSTRY',
     sourceAr: 'نقابة مقاولي الإنشاءات / وزارة الصناعة',
@@ -57,7 +58,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -6,
         effectCompetence: 16,
-        customEffectAr: 'تحقيق السيادة الصناعية في مواد البناء وتوفير آلاف فرص العمل للشباب (+16 كفاءة)',
+        customEffectAr: 'تحقيق السيادة الصناعية في مواد البناء وتوفير آلاف فرص العمل للشباب',
         governorateEffects: [
           { governorateId: 'aleppo', reconstructionPercentagePoints: 12, prri: -12, customSummaryAr: 'تشغيل مجمع إسمنت المسلمية بحلب (+12 إعمار)' }
         ]
@@ -66,6 +67,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_26_m5_haulers_strike',
+    competenceMinistryId: 'economy',
     titleAr: 'إضراب أصحاب شاحنات الترانزيت على الطريق الدولي M5',
     category: 'INFRASTRUCTURE',
     sourceAr: 'اتحاد شركات شحن البضائع / وزارة النقل',
@@ -128,6 +130,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_27_rebar_scrap_smuggling',
+    competenceMinistryId: 'economy',
     titleAr: 'أزمة صهر حديد التسليح وتهريب الخردة المعدنية للحدود',
     category: 'INDUSTRY',
     sourceAr: 'غرفة صناعة حمص / الشركة العامة للحديد والصلب (حديد حماة)',
@@ -190,6 +193,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_28_counterfeit_pharma',
+    competenceMinistryId: 'economy',
     titleAr: 'فضيحة الغش الدوائي والمضادات الحيوية المغشوشة بريف دمشق',
     category: 'HEALTH',
     sourceAr: 'وزارة الصحة / نقابة صيادلة سورية',
@@ -254,6 +258,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_29_dumped_textiles_aleppo',
+    competenceMinistryId: 'economy',
     titleAr: 'إغراق الأقمشة التركية المهربة وإغلاق ورشات نسيج حلب',
     category: 'INDUSTRY',
     sourceAr: 'غرفة صناعة حلب / اتحاد نقابات العمال',
@@ -314,6 +319,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_30_tourist_bakery_flour',
+    competenceMinistryId: 'economy',
     titleAr: 'تمرد أصحاب الأفران السياحية والتلاعب بمخصصات الدقيق المدعوم',
     category: 'FOOD',
     sourceAr: 'المؤسسة السورية للمخابز / مديرية حماية المستهلك',
@@ -349,7 +355,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -8,
         effectCorruption: -14,
         effectCompetence: 16,
-        customEffectAr: 'وقف تسريب 85% من الطحين تقنياً واستقرار توزيع المخصصات بعدالة (+16 كفاءة)',
+        customEffectAr: 'وقف تسريب 85% من الطحين تقنياً واستقرار توزيع المخصصات بعدالة',
         governorateEffects: [
           { governorateId: 'damascus', prri: -10, customSummaryAr: 'رقمنة مطاحن دمشق وريفها' },
           { governorateId: 'homs', prri: -6, customSummaryAr: 'انضباط مطاحن حمص وحماة' }
@@ -375,6 +381,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
   },
   {
     id: 'event_31_tartus_port_logjam',
+    competenceMinistryId: 'economy',
     titleAr: 'اختناق حركة الملاحة وتكدس البواخر في محطة حاويات مرفأ طرطوس',
     category: 'LOGISTICS',
     sourceAr: 'الشركة العامة لمرفأ طرطوس / غرفة الملاحة البحرية',
@@ -394,7 +401,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -6,
         effectCorruption: -4,
         effectCompetence: 16,
-        customEffectAr: 'تحديث أرصفة المرفأ بالكامل ورفع إيرادات رسوم الترانزيت بنسبة 35% (+16 كفاءة)',
+        customEffectAr: 'تحديث أرصفة المرفأ بالكامل ورفع إيرادات رسوم الترانزيت بنسبة 35%',
         governorateEffects: [
           { governorateId: 'tartus', reconstructionPercentagePoints: 12, prri: -10, customSummaryAr: 'تحديث رافعات مرفأ طرطوس (+12 إعمار)' },
           { governorateId: 'latakia', reconstructionPercentagePoints: 6, customSummaryAr: 'تخفيف الضغط اللوجستي عن موانئ الساحل' }

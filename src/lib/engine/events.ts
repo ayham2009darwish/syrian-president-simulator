@@ -203,6 +203,13 @@ export function drawEventsForTurn(state: GameState, prng: PRNG): EventCard[] {
   });
 }
 
+/** Competence points. Positive gains taper above 70. Penalties keep their
+ * published size until the floor. Round gains once to tenths for the UI. */
+export function eventCompetenceDelta(current: number, points: number): number {
+  const scale = points > 0 ? Math.min(1, (100 - current) / 30) : 1;
+  return Math.max(-current, Math.min(100 - current, Math.round(points * scale * 10) / 10));
+}
+
 /**
  * Resolves an event option, applying economic, political, and provincial impacts.
  */
@@ -271,17 +278,9 @@ export function resolveEventOption(
   state.macro.nationalRRI = Math.max(0, Math.min(100, state.macro.nationalRRI + option.effectRRI));
   state.macro.systemicCorruption = Math.max(0, Math.min(100, state.macro.systemicCorruption + option.effectCorruption));
 
-  // Apply administrative-capacity delta. effectCompetence is authored on every
-  // option but was never read, so all 194 of those effects were inert. It is
-  // unscoped (no ministry is named), so it is defined against the national
-  // average — the figure the fiscal engine reads for tax compliance. Each
-  // ministry therefore takes the FULL delta, which moves the average by exactly
-  // `effectCompetence`; dividing it by the ministry count would move the average
-  // by delta/N instead. Clamped per ministry.
-  if (option.effectCompetence !== 0) {
-    for (const ministry of Object.values(state.ministries)) {
-      ministry.competence = Math.max(0, Math.min(100, ministry.competence + option.effectCompetence));
-    }
+  const ministry = state.ministries[card.competenceMinistryId];
+  if (ministry && option.effectCompetence !== 0) {
+    ministry.competence += eventCompetenceDelta(ministry.competence, option.effectCompetence);
   }
 
   // Apply governorate-specific stat effects
