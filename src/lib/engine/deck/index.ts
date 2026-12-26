@@ -9,11 +9,12 @@ import { SOVEREIGNTY_EVENTS } from './sovereignty-events';
 import { SERVICES_EVENTS } from './services-events';
 import { DISASTER_EVENTS } from './disaster-events';
 import { DEBT_EVENTS } from './debt-events';
-
+import { DEVELOPMENT_EVENTS } from './development-events';
 import { REGIONAL_CHAINS } from './regional-chains';
 
 export {
   REGIONAL_CHAINS,
+  DEVELOPMENT_EVENTS,
   MASTER_EVENTS,
   SOUTHERN_EVENTS,
   MONETARY_EVENTS,
@@ -39,4 +40,5 @@ export const ALL_EVENTS: EventCard[] = [
   ...DISASTER_EVENTS,
   ...DEBT_EVENTS,
   ...REGIONAL_CHAINS,
+  ...DEVELOPMENT_EVENTS,
 ];
