@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CampaignArchive from './CampaignArchive.svelte';
+  import { saveWarning } from '../stores/campaign';
   import { cubicInOut } from 'svelte/easing';
   import { onMount } from 'svelte';
   import { gameStore } from '../stores/game-store';
@@ -46,6 +48,7 @@
   );
   const totalAchievementsCount = MAIN_ACHIEVEMENTS.length;
 
+  let archiveOpen = $state(false);
   let menuView = $state<'main' | 'settings' | 'themes' | 'restart'>('main');
   let iosInstallHintOpen = $state(false);
   let canInstallApp = $derived(!$pwaStore.isInstalled && ($pwaStore.canInstall || $pwaStore.isIos));
@@ -83,6 +86,7 @@
   let wasSettingsOpen = false;
   $effect(() => {
     if ($uiStore.isSettingsOpen && !wasSettingsOpen) {
+      archiveOpen = false;
       menuView = 'main';
       iosInstallHintOpen = false;
       uiStore.setRestartModal(false);
@@ -123,7 +127,9 @@
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if ((menuView === 'settings' || menuView === 'themes') && openedFromGear) {
+      if (archiveOpen) {
+        archiveOpen = false;
+      } else if ((menuView === 'settings' || menuView === 'themes') && openedFromGear) {
         closeSettings(true);
       } else if (menuView !== 'main') {
         fx('cancel');
@@ -262,7 +268,9 @@
       : 'flex-col'}"
     style="visibility: visible;"
   >
-    {#if isDesktop}
+    {#if archiveOpen}
+      <CampaignArchive back={() => archiveOpen = false} resume={() => closeSettings(false)} />
+    {:else if isDesktop}
       <!-- Desktop Start-side composed column (clamp(380px, 26vw, 520px)) -->
       <div
         class="relative z-10 flex h-full w-[var(--flow-title-col-w)] shrink-0 flex-col justify-between overflow-hidden border-e border-[var(--c-line-strong)] border-t-2 {menuView === 'restart'
@@ -385,6 +393,7 @@
                 </span>
               </button>
 
+              <div class="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onclick={() => {
@@ -396,6 +405,11 @@
               >
                 الإعدادات
               </button>
+                <button type="button" onclick={() => archiveOpen = true}
+                  class="kit-btn sec min-h-11 bg-[var(--c-panel)] px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]">
+                  الحفظ والإعادة
+                </button>
+              </div>
 
               <!-- Standalone demos live as static pages under public/extras/. -->
               <a
@@ -863,6 +877,7 @@
               </span>
             </button>
 
+            <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
               onclick={() => {
@@ -873,6 +888,11 @@
             >
               الإعدادات
             </button>
+              <button type="button" onclick={() => archiveOpen = true}
+                  class="kit-btn sec min-h-11 bg-[var(--c-panel)] px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]">
+                  الحفظ والإعادة
+                </button>
+              </div>
 
             <!-- Standalone demos live as static pages under public/extras/. -->
             <a
@@ -1179,4 +1199,13 @@
       {/if}
     {/if}
   </div>
+{/if}
+
+{#if $saveWarning && !archiveOpen}
+  <button type="button" role="alert" class="pointer-events-auto fixed inset-x-4 bottom-4 z-[170] mx-auto min-h-11 max-w-lg border border-[var(--c-neg)] bg-[var(--c-bg)] p-3 text-sm text-[var(--c-text)]" onclick={() => {
+    uiStore.setSettingsOpen(true);
+    queueMicrotask(() => archiveOpen = true);
+  }}>
+    {$saveWarning} · فتح الأرشيف
+  </button>
 {/if}

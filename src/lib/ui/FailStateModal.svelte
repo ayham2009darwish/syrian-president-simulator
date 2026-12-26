@@ -95,7 +95,7 @@
       : 'items-stretch justify-stretch bg-[var(--c-bg)] p-0'}"
   >
     <div
-      use:focusTrap
+      use:focusTrap={{ enabled: !$uiStore.isSettingsOpen && !$uiStore.isRecordsOpen }}
       role="dialog"
       tabindex="-1"
       aria-modal="true"
@@ -167,6 +167,10 @@
             </p>
           </div>
         {/if}
+        <button type="button" onclick={() => uiStore.setSettingsOpen(true)}
+          class="kit-btn sec mt-3 min-h-11 w-full bg-[var(--c-panel)] px-4 text-sm">
+          القائمة والحملات المحفوظة
+        </button>
       </div>
 
       <!-- Pinned bottom actions -->

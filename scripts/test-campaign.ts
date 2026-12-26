@@ -58,3 +58,41 @@ console.log('Campaign migration, pending order, malformed inputs and idempotence
   assert.equal(readGame(migrated).governorates.aleppo.reconstructionScore, 0.6);
   assert.equal(migrated.governorates.aleppo.unrepairedDamageUSD, 30_060_000_000);
 }
+// Simulate a reload while the second event is pending. Replaying a prefix
+// must re-create exactly that pending card without granting any achievements.
+import { startCampaign, activateCampaign } from '../src/lib/stores/campaign';
+import { gameStore } from '../src/lib/stores/game-store';
+import { mainRecords } from '../src/lib/stores/main-records';
+import { branchCampaign, replayCampaign } from '../src/lib/stores/replay';
+import { canAffordEventOption } from '../src/lib/engine/events';
+Object.assign(upgraded.game.macro, { civicTrust: 90, politicalCapital: 120, nationalRRI: 10, reservesUSD: 5e9 });
+const run = startCampaign(structuredClone(upgraded.game));
+gameStore.restore(run);
+const card = run.game.activeEvents[0];
+const option = card.options.find(o => canAffordEventOption(run.game, o).ok)!;
+assert.ok(option);
+gameStore.chooseEventOption(card.id, option.id);
+assert.equal(run.game.activeEvents.length, 1);
+const saved = decodeCampaign(JSON.stringify(run));
+gameStore.restore(saved);
+gameStore.triggerUnresolvedCrisisPenalty(saved.game.activeEvents[0].id);
+assert.equal(saved.game.activeEvents.length, 0);
+gameStore.commitTurn(getDefaultTurnDirectives());
+const lifetime = mainRecords.getCounter('lifetimeTurns');
+const again = decodeCampaign(JSON.stringify(saved));
+assert.deepEqual(replayCampaign(again).macro, again.game.macro);
+assert.equal(mainRecords.getCounter('lifetimeTurns'), lifetime);
+const branch = branchCampaign(again, 1);
+assert.deepEqual(branch.game.activeEvents.map(e => e.id), run.game.activeEvents.map(e => e.id));
+assert.notEqual(branch.game.runMeta?.runId, again.game.runMeta?.runId);
+assert.equal(again.decisions.length, 3);
+again.ironman = true;
+assert.throws(() => branchCampaign(again, 1));
+again.decisions[0].power++;
+assert.throws(() => replayCampaign(again), /الكهرباء/);
+const generated = startCampaign(createInitialGameState(9431));
+gameStore.restore(generated);
+gameStore.commitTurn(getDefaultTurnDirectives());
+assert.deepEqual(replayCampaign(generated).activeEvents, generated.game.activeEvents);
+activateCampaign(saved);
+console.log('Seeded draw, ordered replay, divergent checkpoints, branches and Ironman passed.');
