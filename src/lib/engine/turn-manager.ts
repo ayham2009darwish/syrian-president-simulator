@@ -35,6 +35,7 @@ import {
 import { drawEventsForTurn } from './events';
 import { checkFailStates } from './fail-states';
 import { closeSouthernPeriod, SOUTHERN_TERMS } from './southern-accord';
+import { recordNationalScore } from './national-score';
 import { projectCenturyOutcome } from './century-engine';
 import {
   updateSouthernFront,
@@ -1155,6 +1156,7 @@ export function executeTurnLifecycle(
   // =========================================================================
   // PHASE 7: ADVANCE CALENDAR & GENERATE EVENTS
   // =========================================================================
+  recordNationalScore(next);
   next.turnNumber += 1;
   if (next.season === 'H1_HARVEST') {
     next.season = 'H2_WINTER';

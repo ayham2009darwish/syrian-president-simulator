@@ -561,6 +561,7 @@ export interface FailStateResult {
 }
 
 export interface CenturyEnding {
+  scoreVersion?: number;
   id: string;
   titleAr: string;
   subtitleAr: string;
@@ -611,6 +612,7 @@ export interface GameState {
   relations?: ExternalRelations;
   industry?: import('./development').Industry;
   difficulty?: Difficulty;
+  scoreHistory?: import('./national-score').ScoreHistory;
   workforce?: import('./workforce').Workforce;
   southernProgress?: SouthernProgress;
   turnNumber: number;

@@ -1,14 +1,14 @@
 import { hasSouthernReconciliation } from './southern-accord';
 import type { GameState, CenturyEnding } from './types';
-import { calculateRealWageUSD } from './currency';
+import { nationalScore } from './national-score';
 
 /**
- * Executes the 100-Year Generational Projection Engine (Years 21 to 100).
+ * Preserve the campaign achievement IDs at handover. The subsequent 80 years
+ * are simulated independently by the projection worker.
  * Runs upon successful survival of all 40 turns.
  */
 export function projectCenturyOutcome(state: GameState): CenturyEnding {
   const { macro, governorates } = state;
-  const realWage = calculateRealWageUSD(macro.civilServiceWageSYP, macro.parallelRateSYP);
   const governorateList = Object.values(governorates);
   // Guarded: an empty governorate map produced NaN here, and because every
   // ending branch compares finalScore, a NaN made all of them false — silently
@@ -22,19 +22,13 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
   const hasHistoricAccord = hasSouthernReconciliation(state);
   const hasHighSecession = (suwayda?.suwaydaSecessionProb ?? 0) >= 60;
 
-  // Composite national score (0 - 100)
-  const economicPillar = Math.min(30, (macro.reservesUSD / 10_000_000) * 1.5);
-  const socialPillar = Math.min(25, (macro.civicTrust * 0.25));
-  const infrastructurePillar = Math.min(25, avgReconstruction * 25);
-  const integrityPillar = Math.max(0, 20 - (macro.systemicCorruption * 0.20));
-  const finalScore = Math.round(economicPillar + socialPillar + infrastructurePillar + integrityPillar);
+  const { finalScore, version: scoreVersion } = nationalScore(state);
 
   // Determine National Generational Ending
   let id = 'hollowed_republic';
   let titleAr = 'الجمهورية المفرغة من كفاءاتها';
   let subtitleAr = 'دولة الحد الأدنى والعيش على تحويلات المغتربين';
-  let reportAr =
-    'نجحت الدولة في تفادي الانهيار العسكري الشامل، لكنها بقيت عالقة في مستنقع الاقتصاد الريعي الهش. هاجر معظم الأطباء والمهندسين وأصحاب الحرف، وتحولت الجمهورية إلى مجتمع استهلاكي يعيش على حوالات أبنائه في الخارج دون قاعدة إنتاجية صلبة.';
+  let reportAr = 'انتهى العهد دون انهيار، لكن التحدي أمام الحكومة التالية هو توسيع فرص العمل والإنتاج المحلي.';
 
   if (
     finalScore >= 80 &&
@@ -47,26 +41,22 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
     id = 'sovereign_phoenix';
     titleAr = 'العنقاء السيادية: النهضة السورية الكبرى';
     subtitleAr = 'استعادة الإنتاج الصناعي، السيادة النقدية، وبناء دولة المؤسسات';
-    reportAr =
-      'على مدار قرن كامل من إعادة الإعمار الشفاف، تحولت سوريا إلى مركز صناعي وتجاري رائد في شرق المتوسط. تمت استعادة السيادة على الموانئ والموارد، وعادت الكفاءات المهجرة من الشتات لتؤسس نهضة تكنولوجية وزراعية غير مسبوقة.';
+    reportAr = 'بلغ التقييم الوطني ٨٠ نقطة على الأقل، مع تعافي المحافظات وانحسار الفساد وتوافر الكهرباء نصف اليوم على الأقل. تمنح هذه الظروف الجيل التالي قاعدة للاستثمار.';
   } else if (macro.sovereignDebtUSD > 12_000_000_000 || macro.sovereignLeverage < 35) {
     id = 'mortgaged_enclave';
     titleAr = 'الإمارة المرهونة للشركات الأجنبية';
     subtitleAr = 'اقتصاد امتيازات محتكر وعجز سيادي طويل الأمد';
-    reportAr =
-      'تمكنت الدولة من تمويل الإعمار عبر قروض باهظة ورهن المرافق السيادية. تحولت موانئ الساحل ومناجم الفوسفات وأبراج الاتصالات إلى ملكيات حصرية لشركات متعددة الجنسيات، وجردت الدولة من استقلال قرارها الاقتصادي لقرن قادم.';
+    reportAr = 'انتهى العهد بدين سيادي يتجاوز ١٢ مليار دولار أو برافعة سيادية دون ٣٥٪. تضيق بذلك مساحة تمويل المشاريع المقبلة.';
   } else if (macro.dailyPowerHours < 8 || avgReconstruction < 0.55) {
     id = 'ecological_dust_bowl';
     titleAr = 'صحراء العطش والتصحر المناخي';
     subtitleAr = 'جفاف أحواض الأنهار ونزوح الريف نحو أطراف المدن';
-    reportAr =
-      'أدى العجز عن تأهيل مشاريع الري وسدود الفرات وتطهير الأراضي الزراعية من الألغام إلى تصحر واسع في أرياف الجزيرة والوسط، ما خلق حزام بؤس عشوائي يحيط بالمدن الكبرى ويهدد استقرار الأجيال القادمة.';
+    reportAr = 'بقيت التغذية دون ثماني ساعات يومياً أو بقي تعافي المحافظات دون ٥٥٪. يرفع ذلك مخاطر تعطل الري والمرافق مع موجات الجفاف.';
   } else if (macro.nationalRRI > 65 || macro.systemicCorruption > 70) {
     id = 'garrison_bastion';
     titleAr = 'حصن الحامية العسكرية الدائمة';
     subtitleAr = 'أولوية الأمن العسكري واستنزاف الموارد في الترسانة';
-    reportAr =
-      'استمرت الدولة في إنفاق النسبة الأكبر من الناتج القومي على المؤسسة العسكرية والحواجز الأمنية لردع الاضطرابات، ما كبل نمو القطاع الخاص وأبقى الحريات الاقتصادية والسياسية في حالة طوارئ مستدامة.';
+    reportAr = 'أنهى البلد العهد بمخاطر اضطراب تتجاوز ٦٥٪ أو بفساد يفوق ٧٠٪. وقد يعطّل ذلك الاستثمار وصيانة المرافق.';
   }
 
   // Determine Southern Frontier Trajectory
@@ -92,5 +82,6 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
     southernTitleAr,
     southernReportAr,
     finalScore,
+    scoreVersion,
   };
 }

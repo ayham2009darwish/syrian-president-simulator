@@ -12,7 +12,7 @@
   import { hasModifierKey, isTypingTarget } from './flow/kbd';
   import './flow/flow-desktop.css';
   import GameIcon from './GameIcon.svelte';
-  import { sortTopRuns } from '../records';
+  import { scoreVersion, sortTopRuns } from '../records/store';
   import { mainRecords } from '../stores/main-records';
 
   let layout = $derived($shellLayout);
@@ -25,7 +25,9 @@
   let currentRunRank = $derived.by(() => {
     const runId = $gameStore.runMeta?.runId;
     if (!runId) return null;
-    const idx = sortTopRuns($runsListStore, 10).findIndex((r) => r.id === runId);
+    const run = $runsListStore.find(r => r.id === runId);
+    if (!run) return null;
+    const idx = sortTopRuns($runsListStore, 10, scoreVersion(run)).findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   });
 

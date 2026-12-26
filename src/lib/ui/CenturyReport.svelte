@@ -4,6 +4,8 @@
   import { uiStore } from '../stores/ui-store';
   import { startNewGame } from '../stores/new-game';
   import { focusTrap } from './actions/focus-trap';
+  import CenturyProjection from './CenturyProjection.svelte';
+  import NationalScore from './stats/NationalScore.svelte';
   import StatTile from './kit/StatTile.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
   import { shellLayout } from './shell/viewport';
@@ -12,7 +14,7 @@
   import { hasModifierKey, isTypingTarget } from './flow/kbd';
   import './flow/flow-desktop.css';
   import GameIcon from './GameIcon.svelte';
-  import { sortTopRuns } from '../records';
+  import { scoreVersion, sortTopRuns } from '../records/store';
   import { mainRecords } from '../stores/main-records';
 
   let layout = $derived($shellLayout);
@@ -25,7 +27,9 @@
   let currentRunRank = $derived.by(() => {
     const runId = $gameStore.runMeta?.runId;
     if (!runId) return null;
-    const idx = sortTopRuns($runsListStore, 10).findIndex((r) => r.id === runId);
+    const run = $runsListStore.find(r => r.id === runId);
+    if (!run) return null;
+    const idx = sortTopRuns($runsListStore, 10, scoreVersion(run)).findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   });
 
@@ -70,7 +74,7 @@
 
     if (e.key === 'Enter') {
       const targetEl = e.target as HTMLElement | null;
-      const onOtherAction = targetEl?.closest('button:not([data-century-restart]), a');
+      const onOtherAction = targetEl?.closest('button:not([data-century-restart]), a, summary, select');
       if (!onOtherAction) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -104,7 +108,7 @@
       <!-- Top kicker strip -->
       <header class="shrink-0 border-b border-[var(--c-line)] bg-[var(--c-panel)] {isDesktop ? 'px-[var(--flow-pad-x)] py-3' : 'px-5 py-2.5 sm:px-7 phone-l:py-2'}">
         <div class="flex flex-wrap items-center justify-between gap-2 {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
-          <span class="font-bold text-[var(--c-accent)]">تقرير المئوية · مصير الجمهورية بعد مئة عام</span>
+          <span class="font-bold text-[var(--c-accent)]">تقرير المئوية · محاكاة خيالية</span>
           <span class="border border-[var(--c-accent)] bg-[var(--c-bg)] px-2.5 py-0.5 font-bold text-[var(--c-text)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11.5px]'}">
             الدرجة السيادية: <span class="num text-[var(--c-accent)]" dir="ltr">{ending.finalScore} / 100</span>
           </span>
@@ -155,8 +159,14 @@
 
         <!-- Ruled historical retrospective narrative -->
         <div class="mt-5 space-y-5 text-start text-[var(--c-text)] phone-l:mt-3.5 phone-l:space-y-3.5">
+          {#if ending.scoreVersion === 2}
+            <NationalScore />
+            <CenturyProjection />
+          {:else}
+            <p>تقرير خيالي محفوظ وفق إصدار التقييم الأول.</p>
+          {/if}
           <section class="space-y-2">
-            <GroupDivider label="المسار التنموي والمؤسسي العام" />
+            <GroupDivider label="حصيلة العهد عند انتقال السلطة" />
             <p class="reading-text max-w-[65ch] text-[var(--c-text-2)] {isDesktop ? 'text-[var(--flow-fs-base)] leading-[1.78]' : 'text-[13.5px] leading-[1.75]'}">
               {ending.reportAr}
             </p>

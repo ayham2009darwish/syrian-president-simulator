@@ -1,3 +1,4 @@
+import { SCORE_VERSION } from '../engine/national-score';
 import { hasSouthernReconciliation } from '../engine/southern-accord';
 import { MAX_TURNS } from '../engine/constants';
 import { calculateRealWageUSD } from '../engine/currency';
@@ -234,6 +235,7 @@ export function buildMainRunRecord(state: GameState, endedAt = Date.now()): RunR
       outcome: 'complete',
       score: computeMainRunScore(state),
       details: {
+        scoreVersion: state.centuryEnding.scoreVersion ?? 1,
         finalScore: state.centuryEnding.finalScore,
         civicTrust: Math.round(state.macro.civicTrust),
         reservesUSD: Math.round(state.macro.reservesUSD),
@@ -255,6 +257,7 @@ export function buildMainRunRecord(state: GameState, endedAt = Date.now()): RunR
       outcome: 'collapse',
       score: computeMainRunScore(state),
       details: {
+        scoreVersion: state.scoreHistory?.version ?? SCORE_VERSION,
         civicTrust: Math.round(state.macro.civicTrust),
         reservesUSD: Math.round(state.macro.reservesUSD),
         avgRealWageUSD: Math.round(stats.avgRealWageUSD),
