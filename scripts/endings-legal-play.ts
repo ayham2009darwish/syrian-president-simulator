@@ -198,7 +198,7 @@ export const UI_LIMITS_TABLE = {
       deminingPriorityId:
         'quote.clearedPercent > 0 && budgetWithout.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)',
       powerBoostGovId:
-        'gov.dailyBlackoutHours > 2 && budgetWithout.canAffordWithFxCoverage(10_000_000, 3_000_000_000)',
+        'budgetWithout.canAffordWithFxCoverage(10_000_000, 3_000_000_000)',
       provincialProjects:
         '!proj.isExecuted && proj.costPoliticalCapital <= budgetWithout.remainingPC && netUSD <= budgetWithout.remainingUSD && budgetWithout.canAffordWithFxCoverage(netUSD, proj.costSYP)',
       source: 'src/lib/ui/panels/ProvincialPanel.svelte:42-44,193-208,236-270',
@@ -429,12 +429,9 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
 
   if (d.powerBoostGovId) {
     const gov = state.governorates[d.powerBoostGovId];
-    if (!gov) {
+    if (!gov || !Object.hasOwn(state.governorates, d.powerBoostGovId)) {
       errors.push(`powerBoostGovId=${d.powerBoostGovId} unknown governorate`);
     } else {
-      if (gov.dailyBlackoutHours <= 2) {
-        errors.push(`powerBoostGovId=${d.powerBoostGovId} ineligible (blackout=${gov.dailyBlackoutHours} <= 2)`);
-      }
       const bWithout = calculateTurnBudget(state, { ...d, powerBoostGovId: null });
       if (!bWithout.canAffordWithFxCoverage(10_000_000, 3_000_000_000)) {
         errors.push(`powerBoostGovId=${d.powerBoostGovId} fails FX coverage ($10M, 3B SYP)`);
@@ -775,13 +772,13 @@ export function phoenixPolicy(state: GameState): TurnDirectives {
 
   fitGridCapEx(state, d, state.macro.dailyPowerHours < 16 ? 35 : 25, 50_000_000);
 
-  const lowestBlackout = Object.values(state.governorates)
-    .filter((g) => g.dailyBlackoutHours > 2)
+  const leastRecovered = Object.values(state.governorates)
+    .filter((g) => g.reconstructionScore < 1)
     .sort((a, b) => a.reconstructionScore - b.reconstructionScore)[0];
-  if (lowestBlackout) {
+  if (leastRecovered) {
     const b = calculateTurnBudget(state, d);
     if (b.canAffordWithFxCoverage(10_000_000, 3_000_000_000) && b.remainingUSD > 50_000_000) {
-      d.powerBoostGovId = lowestBlackout.id;
+      d.powerBoostGovId = leastRecovered.id;
     }
   }
 

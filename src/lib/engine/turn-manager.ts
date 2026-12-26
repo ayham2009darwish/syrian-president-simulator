@@ -1,3 +1,4 @@
+import { supplyElectricity, syncNationalPower } from './energy';
 import { applyRepair } from './provincial-capital';
 import { payroll } from './payroll';
 import { Journal } from './ledger';
@@ -398,9 +399,6 @@ export function simulateTurnTransitions(
       surgeApplied = true;
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 6);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
-      for (const gov of Object.values(next.governorates)) {
-        gov.dailyBlackoutHours = Math.max(1, Number((gov.dailyBlackoutHours - 1).toFixed(1)));
-      }
     }
   }
 
@@ -568,7 +566,6 @@ export function simulateTurnTransitions(
 
         applyRepair(gov, gov.strategicProject.damageRepairedUSD);
         gov.prri = Math.max(0, gov.prri + gov.strategicProject.prriDelta);
-        gov.dailyBlackoutHours = Math.max(2, gov.dailyBlackoutHours + gov.strategicProject.blackoutHoursDelta);
 
         // Authored side-effects that used to be declared but never applied.
         if (gov.strategicProject.skilledLaborBonus) {
@@ -636,45 +633,7 @@ export function simulateTurnTransitions(
   updateClearanceProgress(next, clearedPoints);
   closeSouthernPeriod(next, directives.southernPolicy, southPolicy);
 
-  // Power supply boost for a single governorate: only if blackout > 2 h
-  // (checked before the action) and affordable.
-  if (provincialPlan.powerBoost && directives.powerBoostGovId) {
-    const pGov = next.governorates[directives.powerBoostGovId];
-    if (pGov) {
-      pGov.dailyBlackoutHours = Math.max(2, pGov.dailyBlackoutHours - 4);
-      pGov.prri = Math.max(0, pGov.prri - 6);
-      pGov.reconstructionScore = Math.min(1.0, Number((pGov.reconstructionScore + 0.03).toFixed(2)));
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 1);
-    }
-  }
-
-  // Electrical Grid CapEx investment & power hours dynamic conversion
-  // Plan section 3.3 formula: Effective CapEx = Allocated CapEx * (Competence / 100) * (1 - Corruption / 100)
-  const energyMin = next.ministries['energy'];
-  const compFactor = (energyMin?.competence ?? 45) / 100;
-  const corrupFactor = 1 - ((next.macro.systemicCorruption ?? 58) / 100) * 0.40;
-
-  if (directives.gridCapExUSD > 0) {
-    const effectiveCapExUSD = directives.gridCapExUSD * Math.max(0.6, compFactor * 1.5) * corrupFactor;
-    const mwGained = Math.round((effectiveCapExUSD / 1_000_000) * 15);
-    next.macro.gridCapacityMW = Math.min(6000, next.macro.gridCapacityMW + mwGained);
-    const hoursGained = Number((mwGained / 250).toFixed(1));
-    next.macro.dailyPowerHours = Math.min(24, Number((next.macro.dailyPowerHours + hoursGained).toFixed(1)));
-    if (hoursGained > 0) {
-      for (const gov of Object.values(next.governorates)) {
-        gov.dailyBlackoutHours = Math.max(1, Number((gov.dailyBlackoutHours - hoursGained).toFixed(1)));
-      }
-    }
-  } else {
-    // Zero CapEx: Grid degradation due to lack of maintenance and wear & tear
-    next.macro.gridCapacityMW = Math.max(1000, next.macro.gridCapacityMW - 120);
-    const hoursLost = 0.5;
-    next.macro.dailyPowerHours = Math.max(1, Number((next.macro.dailyPowerHours - hoursLost).toFixed(1)));
-    for (const gov of Object.values(next.governorates)) {
-      gov.dailyBlackoutHours = Math.min(23, Number((gov.dailyBlackoutHours + hoursLost).toFixed(1)));
-      gov.prri = Math.min(100, gov.prri + 2);
-    }
-  }
+  supplyElectricity(next, directives, provincialPlan.powerBoost ? directives.powerBoostGovId : null, surgeApplied);
 
   // =========================================================================
   // PHASE 5: FINANCIAL AUDIT & COMMODITY FLOWS
@@ -966,6 +925,7 @@ export function simulateTurnTransitions(
   applyForcedTiers();
 
   next.lastMigrationReport = processInterProvincialMigration(next.governorates);
+  syncNationalPower(next);
   // Accumulate gov-to-gov legs into the persistent ledger (runs on a discarded
   // clone during previews, so only committed turns persist history).
   {
@@ -1113,6 +1073,9 @@ function summarizeProjection(
       false,
       0.5
     ), // Lower RRI (unrest) is beneficial
+    energy: projected.macro.energy!,
+    provincialPowerHours: Object.fromEntries(Object.values(projected.governorates)
+      .map(g => [g.id, Number((24 - g.dailyBlackoutHours).toFixed(1))])),
     dailyPowerHours: makeStat(
       currentState.macro.dailyPowerHours,
       projected.macro.dailyPowerHours,

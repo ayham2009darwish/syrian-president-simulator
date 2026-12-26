@@ -228,7 +228,7 @@ function buildReformBase(state: GameState, baseDraft: TurnDirectives, capex = 50
 
   // Pick a province needing power boost or demining if affordable
   const boostCand = Object.values(state.governorates)
-    .filter((g) => g.dailyBlackoutHours > 2)
+    .filter((g) => g.reconstructionScore < 1)
     .sort((a, b) => a.reconstructionScore - b.reconstructionScore)[0];
   if (boostCand && state.macro.reservesUSD > 260_000_000) {
     const cand = { ...d, powerBoostGovId: boostCand.id };

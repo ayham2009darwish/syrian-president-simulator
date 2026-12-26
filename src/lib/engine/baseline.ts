@@ -1,3 +1,4 @@
+import { syncNationalPower } from './energy';
 import { migrateProvincialCapital } from './provincial-capital';
 import type { GameState } from './types';
 import {
@@ -47,5 +48,6 @@ export function createInitialGameState(seed: number = 20241208): GameState {
     },
   };
   migrateProvincialCapital(state);
+  syncNationalPower(state);
   return state;
 }

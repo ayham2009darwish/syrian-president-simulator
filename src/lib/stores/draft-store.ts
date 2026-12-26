@@ -1,3 +1,4 @@
+import { LOCAL_GRID } from '../engine/energy';
 import { currentCampaign, saveDraft } from './campaign';
 import { SOUTHERN_TERMS } from '../engine/southern-accord';
 import { quoteDemining } from '../engine/spatial';
@@ -129,9 +130,9 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   // 3. Power Supply Boost
   if (draft.powerBoostGovId) {
     const gov = gameState.governorates[draft.powerBoostGovId];
-    if (gov && gov.dailyBlackoutHours > 2) {
-      committedUSD += 10_000_000;
-      committedSYP += 3_000_000_000;
+    if (gov && Object.hasOwn(gameState.governorates, draft.powerBoostGovId)) {
+      committedUSD += LOCAL_GRID.costUSD;
+      committedSYP += LOCAL_GRID.costSYP;
     }
   }
 

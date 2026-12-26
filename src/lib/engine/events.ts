@@ -1,3 +1,4 @@
+import { syncNationalPower } from './energy';
 import { Journal } from './ledger';
 import type { GameState, EventCard, EventOption } from './types';
 import { ALL_EVENTS, MASTER_EVENTS, SOUTHERN_EVENTS } from './deck';
@@ -298,7 +299,10 @@ export function resolveEventOption(
         gov.tier = getUnrestTier(gov.prri);
       }
       if (eff.blackoutHoursDelta !== undefined) {
-        gov.dailyBlackoutHours = Math.max(0, Math.min(24, gov.dailyBlackoutHours + eff.blackoutHoursDelta));
+        const old = gov.dailyBlackoutHours;
+        gov.dailyBlackoutHours = Math.max(0, Math.min(24, old + eff.blackoutHoursDelta));
+        gov.powerShockHours = (gov.powerShockHours ?? 0) + gov.dailyBlackoutHours - old;
+        syncNationalPower(state);
       }
       if (eff.sectarianAnxiety !== undefined) {
         gov.sectarianAnxiety = Math.max(0, Math.min(100, gov.sectarianAnxiety + eff.sectarianAnxiety));
