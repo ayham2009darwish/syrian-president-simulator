@@ -1,4 +1,5 @@
 import { applyRepair } from './provincial-capital';
+import { payroll } from './payroll';
 import type {
   GameState,
   TurnDirectives,
@@ -49,6 +50,7 @@ import { applyFacilityTurn } from './facilities';
 export function getDefaultTurnDirectives(): TurnDirectives {
   return {
     wageBumpPercent: 0,
+    wageRecurring: false,
     foodSubsidyLevel: 'STANDARD',
     officialRateAdjustment: 0,
     dollarAuctionUSD: 0,
@@ -236,7 +238,7 @@ export function evaluateRehearsalDirectives(
   const fxRateMax = Math.round(estParallelRate * 1.04);
 
   const projectedCivilWageSYP =
-    state.macro.civilServiceWageSYP * (1 + directives.wageBumpPercent / 100);
+    payroll(state.macro.civilServiceWageSYP, directives.wageBumpPercent, 1).monthlySYP;
   const realWageMin = Math.round(
     calculateRealWageUSD(projectedCivilWageSYP, fxRateMax)
   );
@@ -904,9 +906,9 @@ export function simulateTurnTransitions(
   next.macro.m2MoneySupplySYP += audit.seignioragePrintedSYP;
 
   // Update civil service wage
-  next.macro.civilServiceWageSYP = Math.round(
-    next.macro.civilServiceWageSYP * (1 + directives.wageBumpPercent / 100)
-  );
+  next.macro.civilServiceWageSYP = payroll(
+    next.macro.civilServiceWageSYP, directives.wageBumpPercent, 1
+  ).monthlySYP;
 
   // Update parallel exchange rate
   const fxDrainUSD = Math.max(0, -audit.netUSDDelta);

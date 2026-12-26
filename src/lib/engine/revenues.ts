@@ -1,3 +1,4 @@
+import { payroll } from './payroll';
 import type {
   GameState,
   TurnDirectives,
@@ -678,8 +679,7 @@ export function auditSemiannualBudget(
   }
   macro.civilServiceHeadcount = activeHeadcount;
 
-  const baseWage = macro.civilServiceWageSYP * (1 + directives.wageBumpPercent / 100);
-  const civilPayrollSYP = Math.round(activeHeadcount * baseWage * 6); // 6-month cycle
+  const civilPayrollSYP = payroll(macro.civilServiceWageSYP, directives.wageBumpPercent, activeHeadcount).costSYP;
 
   const militaryPayrollSYP = 28_000_000_000;
 
