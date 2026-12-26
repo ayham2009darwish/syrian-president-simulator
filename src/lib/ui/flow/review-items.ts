@@ -1,3 +1,4 @@
+import { quoteDemining } from '../../engine/spatial';
 import { derived } from 'svelte/store';
 import { CONCESSIONAL_FACILITIES } from '../../engine/constants';
 import {
@@ -513,13 +514,14 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     const deminingGov = game.governorates[draft.deminingPriorityId];
     if (deminingGov) {
       const govId = deminingGov.id;
+      const quote = quoteDemining(deminingGov, draft.provincialProjects);
       mapItems.push({
         id: `demining_${govId}`,
         section: 'provincial',
-        title: `${deminingGov.nameAr} · أولوية نزع الألغام الهندسية`,
-        costText: '-$20.0M',
+        title: `${deminingGov.nameAr} · أولوية إزالة الألغام`,
+        costText: `-$${quote.costUSD / 1e6}M`,
         costTone: 'neg',
-        note: '-8.00B SP · خفض الألغام 8%',
+        note: `-${quote.costSYP / 1e9}B SP · خفض التلوث ${quote.clearedPercent} نقطة · +${(quote.recoveryGain * 100).toFixed(1)} تعافٍ`,
         onJump: () => jumpToProvince(govId),
         onCancel: () => draftStore.setField('deminingPriorityId', null),
       });

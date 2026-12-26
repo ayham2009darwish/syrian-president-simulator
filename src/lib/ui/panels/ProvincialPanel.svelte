@@ -2,9 +2,9 @@
   import { quoteRepair } from '../../engine/provincial-capital';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
-  import { draftStore, budgetStore } from '../../stores/draft-store';
+  import { draftStore, budgetStore, calculateTurnBudget } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
-  import { BASELINE_GOVERNORATES } from '../../engine/constants';
+  import { quoteDemining } from '../../engine/spatial';
   import type { TurnDirectives } from '../../engine/types';
   import { SYRIA_2D_GOVERNORATES } from '../../spatial3d/syria-2d-paths';
   import { isProvincialActionRelated as isProvincialActionRelatedShared } from './shared';
@@ -38,12 +38,6 @@
   // shows a governorate dossier instead of an empty placeholder.
   let selectedId = $derived($uiStore.selectedGovernorateId ?? 'damascus');
   let node = $derived(selectedId ? $gameStore.governorates[selectedId] : null);
-  // Governorates that never needed demining (baseline contamination at or
-  // below the deployable threshold) get no demining action at all.
-  let neededDeminingFromStart = $derived(
-    Number((selectedId && BASELINE_GOVERNORATES[selectedId]?.mineSaturationPct) ?? 0) > 8
-  );
-
   let projectDetailsOpen = $state(false);
   let detailsOpen = $state(false);
 
@@ -199,12 +193,18 @@
 
   // ── Action states, affordability & locks (identical to original logic) ─────
   let isSelectedForDemining = $derived($draftStore.deminingPriorityId === selectedId);
-  let canDeployDemining = $derived(node ? node.mineSaturationPct > 8 : false);
+  let clearance = $derived(node ? quoteDemining(node, $draftStore.provincialProjects) : null);
+  let canDeployDemining = $derived(Boolean(clearance?.clearedPercent));
+  let priority = $derived($gameStore.governorates[$draftStore.deminingPriorityId ?? '']);
+  // A replacement releases the previous commitment before checking affordability.
+  let clearanceBudget = $derived(priority
+    ? calculateTurnBudget($gameStore, { ...$draftStore, deminingPriorityId: null })
+    : $budgetStore);
   let canAffordDemining = $derived(
-    $budgetStore.canAffordWithFxCoverage(20_000_000, 8_000_000_000)
+    clearance && clearanceBudget.canAffordWithFxCoverage(clearance.costUSD, clearance.costSYP)
   );
   let isDeminingCoveredByFX = $derived(
-    $budgetStore.isCoveredByFX(20_000_000, 8_000_000_000)
+    clearance && clearanceBudget.isCoveredByFX(clearance.costUSD, clearance.costSYP)
   );
 
   let isSelectedForPowerBoost = $derived($draftStore.powerBoostGovId === selectedId);
@@ -220,7 +220,7 @@
   let powerBlocked = $derived(canDeployPowerBoost && !isSelectedForPowerBoost && !canAffordPowerBoost);
 
   let projMine = $derived(
-    node ? (isSelectedForDemining ? Math.max(0, node.mineSaturationPct - 8) : node.mineSaturationPct) : 0
+    clearance ? (isSelectedForDemining ? clearance.remainingPct : clearance.openingPct) : 0
   );
   let projBlackout = $derived(
     node ? (isSelectedForPowerBoost ? Math.max(2, node.dailyBlackoutHours - 4) : node.dailyBlackoutHours) : 0
@@ -371,7 +371,7 @@
     if (node && !node.strategicProject.isExecuted && !isProjectCommitted) {
       items.push({ key: 'project', tier: projBlocked ? 1 : 0 });
     }
-    if (neededDeminingFromStart && canDeployDemining && !isSelectedForDemining) {
+    if (canDeployDemining && !isSelectedForDemining) {
       items.push({ key: 'demining', tier: demBlocked ? 1 : 0 });
     }
     if (canDeployPowerBoost && !isSelectedForPowerBoost) {
@@ -396,7 +396,7 @@
   // Count of actions activated THIS turn (removable under "مفعّل هذا الدور · N").
   let doneThisTurnCount = $derived(
     (isProjectCommitted ? 1 : 0) +
-      (neededDeminingFromStart && canDeployDemining && isSelectedForDemining ? 1 : 0) +
+      (isSelectedForDemining ? 1 : 0) +
       (canDeployPowerBoost && isSelectedForPowerBoost ? 1 : 0)
   );
 
@@ -405,7 +405,7 @@
     Boolean(
       node &&
         (node.strategicProject.isExecuted ||
-          (neededDeminingFromStart && !canDeployDemining) ||
+          (node.mineSaturationPct === 0) ||
           !canDeployPowerBoost)
     )
   );
@@ -616,15 +616,17 @@
                 </div>
               {/if}
             </div>
-          {:else if row.item.key === 'demining'}
+          {:else if row.item.key === 'demining' && clearance}
             <ActionRow
               title="أولوية إزالة الألغام"
-              description="تطهير الحقول الزراعية ومحاور الطرق من المخلفات المتفجرة"
-              cost="-$20M"
+              description={priority
+                ? `سيُنقل مخصّص هذا الدور من ${priority.nameAr} إلى ${node.nameAr}`
+                : 'محافظة واحدة في الدور · الكلفة بحسب التلوث المتبقي بعد المشروع'}
+              cost={`-$${clearance.costUSD / 1e6}M`}
               costTone="neg"
-              buttonLabel="تفعيل"
+              buttonLabel={priority ? 'استبدال' : 'تفعيل'}
               locked={demBlocked}
-              lockReason="ميزانية غير كافية ($20M / 8.0B SP)"
+              lockReason="المخصّصات المتبقية غير كافية"
               dimmed={!row.related}
               onclick={() => {
                 if (selectedId && canAffordDemining) {
@@ -636,8 +638,10 @@
               }}
             >
               {#snippet chips()}
-                <FxChip text="-8.0B ل.س" tone="bad" />
-                <FxChip text="-8% تلوث" tone="good" />
+                <FxChip text={`-${clearance.costSYP / 1e9}B ل.س`} tone="bad" />
+                <FxChip text={`تلوث من ${clearance.openingPct}% إلى ${clearance.remainingPct}%`} tone="good" />
+                <FxChip text={`+${(clearance.recoveryGain * 100).toFixed(1)} نقطة تعافٍ`} tone="good" />
+                <FxChip text={`−${clearance.unrestRelief} احتقان`} tone="good" />
                 {#if isDeminingCoveredByFX}
                   <FxChip text="مغطى بالنقد الأجنبي" tone="good" />
                 {/if}
@@ -747,10 +751,10 @@
           />
         {/if}
 
-        {#if neededDeminingFromStart && canDeployDemining && isSelectedForDemining}
+        {#if isSelectedForDemining && clearance}
           <DoneRow
-            title="أولوية إزالة الألغام"
-            cost="-$20M · -8.0B"
+            title={clearance.clearedPercent ? `أولوية إزالة الألغام · ${node.nameAr}` : 'يغطي المشروع كامل التلوث · لا كلفة إضافية'}
+            cost={`-$${clearance.costUSD / 1e6}M · -${clearance.costSYP / 1e9}B`}
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('demining'))}
             onremove={() => draftStore.setField('deminingPriorityId', null)}
           />
@@ -780,9 +784,9 @@
           />
         {/if}
 
-        {#if neededDeminingFromStart && !canDeployDemining}
+        {#if node.mineSaturationPct === 0}
           <DoneRow
-            title="تم نزع النسبة الأكبر من الألغام واعتبار المشكلة محلولة"
+            title="بلغ مؤشر التلوث بالألغام صفراً"
             statusLabel="محلولة"
             removable={false}
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('demining'))}
