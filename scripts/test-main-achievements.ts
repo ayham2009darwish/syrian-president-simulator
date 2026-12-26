@@ -449,7 +449,7 @@ function allProjectsPolicy(state: GameState, baseDraft: TurnDirectives): TurnDir
   return d;
 }
 
-// Bot E: Ghost State (Headcount <= 25,000) + Zero Debt + Quad Repudiation Blitz on Turn 1
+// Bot E: Audited payroll (no remaining duplicates) + Zero Debt + Quad Repudiation Blitz on Turn 1
 function ghostAndQuadRepudiationPolicy(state: GameState, baseDraft: TurnDirectives): TurnDirectives {
   const d: TurnDirectives = {
     ...baseDraft,
@@ -460,7 +460,7 @@ function ghostAndQuadRepudiationPolicy(state: GameState, baseDraft: TurnDirectiv
     foodSubsidyLevel: 'STANDARD',
     wheatProcurement: 'PREMIUM_INCENTIVE',
     workforceStrategy:
-      (state.macro.civilServiceHeadcount ?? 1_400_000) > 15_000 ? 'PRUNE_CIVIL_SERVICE' : 'MAINTAIN',
+      (state.workforce?.uncheckedDuplicates ?? 1) > 0 ? 'PRUNE_CIVIL_SERVICE' : 'MAINTAIN',
     dieselSmuggling: 'CRACKDOWN',
     golanBorderStance: 'UN_LIAISON',
     southernPolicy: 'HISTORIC_ACCORD',

@@ -1,3 +1,4 @@
+import { staffingQuote } from './workforce';
 import { payroll } from './payroll';
 import { quoteDemining } from './spatial';
 import type {
@@ -10,7 +11,7 @@ import type {
   PatronageExecution,
 } from './types';
 import { acceptedLoans, legacyDebtCouponUSD } from './financing';
-import { IRAN_OIL_COUPON_USD, GROWTH_TUNING, BASELINE_CIVIL_SERVICE_HEADCOUNT } from './constants';
+import { IRAN_OIL_COUPON_USD, GROWTH_TUNING } from './constants';
 import { computeFacilityTurn, getFacilityDef } from './facilities';
 import { computeAuctionAbsorbedSYP, canAffordDirectiveCost } from './currency';
 import {
@@ -638,20 +639,12 @@ export function auditSemiannualBudget(
   // ---------------------------------------------------------
   // 5. DOMESTIC CURRENCY EXPENDITURES (SYP)
   // ---------------------------------------------------------
-  // Public Workforce Headcount & Payroll Strategy.
-  // The multiplier applies to the CURRENT headcount, not to a hard-coded 1.4M
-  // baseline: nationalisation bonuses (+8 000) and previous ABSORB/PRUNE turns
-  // used to be wiped the moment either strategy was re-selected, making PRUNE
-  // non-cumulative (always 1.05M).
-  let activeHeadcount = macro.civilServiceHeadcount ?? BASELINE_CIVIL_SERVICE_HEADCOUNT;
-  if (directives.workforceStrategy === 'ABSORB_MILITIAS') {
-    activeHeadcount = Math.round(activeHeadcount * 1.20); // Absorbed into state payroll
-  } else if (directives.workforceStrategy === 'PRUNE_CIVIL_SERVICE') {
-    activeHeadcount = Math.round(activeHeadcount * 0.75); // 25% ghost workers pruned
-  }
-  macro.civilServiceHeadcount = activeHeadcount;
-
-  const civilPayrollSYP = payroll(macro.civilServiceWageSYP, directives.wageBumpPercent, activeHeadcount).costSYP;
+  // The headcount here already includes any nationalisations.
+  const wage = payroll(macro.civilServiceWageSYP, directives.wageBumpPercent, 1).monthlySYP;
+  const staffing = staffingQuote(state, directives.workforceStrategy, wage);
+  state.workforce = staffing.workforce;
+  macro.civilServiceHeadcount = staffing.paid;
+  const civilPayrollSYP = payroll(wage, 0, staffing.paid).costSYP;
 
   const militaryPayrollSYP = 28_000_000_000;
 
@@ -682,7 +675,7 @@ export function auditSemiannualBudget(
   const overdraftInterestSYP = Math.round(Math.max(0, -macro.treasurySYP) * 0.05);
 
   const expendedSYP =
-    civilPayrollSYP +
+    civilPayrollSYP + staffing.workforce.programSYP +
     militaryPayrollSYP +
     subsidyCostSYP +
     totalMinistryOpExSYP +

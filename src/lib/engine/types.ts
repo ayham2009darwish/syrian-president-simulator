@@ -25,7 +25,8 @@ export type GolanBorderStance =
 export type WorkforceStrategy =
   | 'MAINTAIN'
   | 'ABSORB_MILITIAS'
-  | 'PRUNE_CIVIL_SERVICE';
+  | 'PRUNE_CIVIL_SERVICE'
+  | 'RETIRE' | 'RETRAIN' | 'RECRUIT';
 
 export type WheatProcurementStrategy =
   | 'SUBSIDIZED_LOW'
@@ -579,6 +580,7 @@ export interface MainRunMeta {
 }
 
 export interface GameState {
+  workforce?: import('./workforce').Workforce;
   turnNumber: number;
   calendarYear: number;
   season: Season;

@@ -206,7 +206,7 @@ try {
         d.corporateTaxRate = 35;
         d.remittanceCaptureSpread = 25;
         d.gridCapExUSD = 0;
-        d.workforceStrategy = 'PRUNE_CIVIL_SERVICE';
+        d.workforceStrategy = 'RETIRE'; // genuine staffing reductions drive unrest
         d.dieselSmuggling = 'CRACKDOWN';
         const proj = calculateProjectedTurnSummary(state, d);
         d.moneyPrintingSYP = Math.max(

@@ -331,6 +331,7 @@ export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirec
   );
   normalized.wageRecurring = parsed.wageRecurring === true;
   if (!normalized.wageRecurring) normalized.wageBumpPercent = 0;
+  normalized.workforceStrategy = 'MAINTAIN';
   normalized.populistGrant = false;
   normalized.importSurge = false;
   normalized.terminatedLoanIds = [];
@@ -385,6 +386,7 @@ function createDraftStore() {
     advanceToNextTurn: () => {
       update((d) => ({
         ...d,
+        workforceStrategy: 'MAINTAIN',
         wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
         // Reset one-time executed financial asset transactions that already modified GameState:
         signedLoanIds: [],

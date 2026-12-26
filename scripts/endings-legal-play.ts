@@ -149,7 +149,7 @@ export const UI_LIMITS_TABLE = {
       source: 'src/lib/ui/sections/treasury/SpendingTab.svelte:73-101',
     },
     workforceStrategy: {
-      allowed: ['MAINTAIN', 'PRUNE_CIVIL_SERVICE', 'ABSORB_MILITIAS'] as const,
+      allowed: ['MAINTAIN', 'PRUNE_CIVIL_SERVICE', 'ABSORB_MILITIAS', 'RETIRE', 'RETRAIN', 'RECRUIT'] as const,
       source: 'src/lib/ui/sections/governance/StancesTab.svelte:46-76',
     },
     dieselSmuggling: {
@@ -246,6 +246,7 @@ function isStepAligned(value: number, min: number, max: number, step: number): b
 export function advanceDraftLikeStore(d: TurnDirectives): TurnDirectives {
   return {
     ...d,
+    workforceStrategy: 'MAINTAIN',
     wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
     signedLoanIds: [],
     executedMortgageIds: [],

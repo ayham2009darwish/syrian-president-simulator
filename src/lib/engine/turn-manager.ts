@@ -858,7 +858,15 @@ export function simulateTurnTransitions(
   // 3. Public employment restructuring & militia integration
   let workforceDelta = 0;
   if (directives.workforceStrategy === 'ABSORB_MILITIAS') workforceDelta = -4;
-  else if (directives.workforceStrategy === 'PRUNE_CIVIL_SERVICE') workforceDelta = +7;
+  else if (directives.workforceStrategy === 'RETIRE') workforceDelta = 7;
+  const staffingGap = Math.max(0, 1 - (next.workforce?.capacity ?? 1));
+  if (staffingGap > 0) {
+    workforceDelta += Math.ceil(8 * staffingGap);
+    next.macro.taxCompliancePct = Math.max(0, (next.macro.taxCompliancePct ?? 35) - 2 * staffingGap);
+    for (const gov of Object.values(next.governorates)) {
+      gov.activeHospitalsPct = Math.max(0, gov.activeHospitalsPct - 2 * staffingGap);
+    }
+  }
 
   // 4. Wheat procurement price for farmers in breadbasket provinces
   const breadbasketGovs = ['hasakeh', 'raqqa', 'deir_ez_zor', 'hama', 'aleppo', 'daraa'];

@@ -194,7 +194,9 @@ export function evaluateMainAchievements(
   ) {
     out.push('spec_perfect_phoenix');
   }
-  if (isComplete && (macro.civilServiceHeadcount ?? 1_400_000) <= 25_000) {
+  if (isComplete && (nextState.workforce
+    ? nextState.workforce.removed > 0 && nextState.workforce.uncheckedDuplicates === 0 && nextState.workforce.capacity >= 0.99
+    : (macro.civilServiceHeadcount ?? 1_400_000) <= 25_000)) {
     out.push('spec_ghost_state');
   }
   if (isComplete && runStats.totalPrintedSYP >= 1_000_000_000_000) {

@@ -423,8 +423,8 @@ console.log('=== ENGINE#22: ABSORB / PRUNE act on the current headcount ===');
   const s = base(16);
   const one = executeTurnLifecycle(s, { ...getDefaultTurnDirectives(), workforceStrategy: 'PRUNE_CIVIL_SERVICE' });
   const two = executeTurnLifecycle(one, { ...getDefaultTurnDirectives(), workforceStrategy: 'PRUNE_CIVIL_SERVICE' });
-  check('first prune 1.4M -> 1.05M', one.macro.civilServiceHeadcount === 1_050_000, `${one.macro.civilServiceHeadcount}`);
-  check('second prune is cumulative', two.macro.civilServiceHeadcount === 787_500, `${two.macro.civilServiceHeadcount}`);
+  check('first audit clears 7000 verified duplicates', one.macro.civilServiceHeadcount === 1_393_000, `${one.macro.civilServiceHeadcount}`);
+  check('second audit is cumulative', two.macro.civilServiceHeadcount === 1_386_000, `${two.macro.civilServiceHeadcount}`);
 
   const nation = executeTurnLifecycle(base(16), {
     ...getDefaultTurnDirectives(),

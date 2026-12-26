@@ -233,8 +233,8 @@ export const MAIN_ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'spec_ghost_state',
     group: 'special',
-    title: 'حكومة في حافلة صغيرة',
-    description: 'أكمل 40 دورًا بعد تقليص الجهاز الإداري من 1.4 مليون إلى 25,000 موظف أو أقل',
+    title: 'سجل وظيفي مدقّق',
+    description: 'أكمل الولاية بعد شطب كل الرواتب الوهمية والحفاظ على 99% من القدرة الخدمية',
     glyph: 'meeple-group',
     hidden: true,
     difficulty: 3,

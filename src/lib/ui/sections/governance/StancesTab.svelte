@@ -41,46 +41,17 @@
     openExplainers = { ...openExplainers, [key]: !openExplainers[key] };
   }
 
-  // ── 1. Workforce strategy (PRESERVES exact calculation & texts) ───────────
-  let absorbHeadcount = $derived(
-    Math.round(1_400_000 * 1.2) - ($gameStore.macro.civilServiceHeadcount ?? 1_400_000)
-  );
-  let absorbPayrollB = $derived(
-    ((absorbHeadcount * ($gameStore.macro.civilServiceWageSYP ?? 4_050) * 6) / 1_000_000_000).toFixed(2)
-  );
-
-  let workforceOptions = $derived.by((): StanceOption[] => [
-    {
-      value: 'MAINTAIN',
-      label: 'تثبيت الملاك',
-      title: 'استقرار · اعتيادي',
-      chips: [
-        { text: 'استقرار', tone: 'neutral' },
-        { text: 'اعتيادي', tone: 'neutral' },
-      ],
-    },
-    {
-      value: 'PRUNE_CIVIL_SERVICE',
-      label: 'شطب الوهمي',
-      title: '+8.50B توفير · +7 احتقان',
-      chips: [
-        { text: '+8.50B توفير', tone: 'good' },
-        { text: '+7 احتقان', tone: 'bad' },
-      ],
-    },
-    {
-      value: 'ABSORB_MILITIAS',
-      label: 'استيعاب المسلحين',
-      title: `+${absorbHeadcount.toLocaleString('en-US')} وظيفة · -4 توتر · -${absorbPayrollB}B كلفة`,
-      chips: [
-        { text: `+${absorbHeadcount.toLocaleString('en-US')} وظيفة`, tone: 'good' },
-        { text: '-4 توتر', tone: 'good' },
-        { text: '+امتثال تدريجي', tone: 'good' },
-        { text: `-${absorbPayrollB}B كلفة`, tone: 'bad' },
-      ],
-    },
-  ]);
-
+  import { reforms, staffingQuote } from '../../../engine/workforce';
+  import { payroll } from '../../../engine/payroll';
+  import type { WorkforceStrategy } from '../../../engine/types';
+  let wage = $derived(payroll($gameStore.macro.civilServiceWageSYP, $draftStore.wageBumpPercent, 1).monthlySYP);
+  let preview = $derived(staffingQuote($gameStore, $draftStore.workforceStrategy, wage));
+  const options = Object.keys(reforms) as WorkforceStrategy[];
+  const descriptions = [
+    'الحفاظ على الملاك الحالي', 'تدقيق دفعة واحدة، لا يُفصل موظف حقيقي',
+    'توسيع الملاك بنسبة 20% لتخفيف التوتر', 'خروج 5% من العاملين مع تعويض ثلاثة أشهر وتأثر الخدمات',
+    'رفع الإنتاجية وتدريب الباحثين عن عمل', 'تعيين ما يصل إلى 35 ألف شخص لسد الشواغر',
+  ];
   // ── 1b. Property restitution policy (revenues.ts:373-376, turn-manager.ts:535-543) ──
   const restitutionOptions: StanceOption[] = [
     {
@@ -254,30 +225,24 @@
       {#if row.kind === 'divider'}
         <GroupDivider label="غير مرتبط بهذا المؤشر" count={row.count} />
       {:else if row.item === 'workforceStrategy'}
-        <!-- 1. Workforce strategy -->
-        <Stance
-          title="إدارة الوظائف الحكومية والبطالة المقنعة"
-          value={$draftStore.workforceStrategy}
-          options={workforceOptions}
-          explainerOpen={openExplainers.workforce ?? false}
-          onToggleExplainer={() => toggleExplainer('workforce')}
-          dimmed={Boolean(selectedStat) && !row.related}
-          onchange={(value) =>
-            draftStore.setField(
-              'workforceStrategy',
-              value as 'MAINTAIN' | 'PRUNE_CIVIL_SERVICE' | 'ABSORB_MILITIAS'
-            )}
-        >
-          {#snippet explainer()}
-            {#if $draftStore.workforceStrategy === 'PRUNE_CIVIL_SERVICE'}
-              <span class="font-bold text-[var(--c-accent)]">الأثر:</span> شطب البطالة المقنعة والرواتب الوهمية يوفر سيولة الخزينة ويرفع كفاءة الوزارات، مع احتقان وظيفي مؤقت.
-            {:else if $draftStore.workforceStrategy === 'ABSORB_MILITIAS'}
-              <span class="font-bold text-[var(--c-accent)]">الأثر:</span> استيعاب المقاتلين لتهدئة الجبهات واستقرار الأمن (-4 احتقان)، مقابل تضخم كتلة الرواتب الحكومية (+{absorbHeadcount.toLocaleString('en-US')} وظيفة) — مع اتساع القاعدة الضريبية تدريجياً (+1 امتثال/دور حتى +4).
-            {:else}
-              <span class="font-bold text-[var(--c-text-2)]">الأثر:</span> الحفاظ على قوام الموظفين ورواتب الملاك الحكومي الراهن دون تعديل.
-            {/if}
-          {/snippet}
-        </Stance>
+        <section class="rounded-lg border border-[var(--c-line)] p-3 text-sm leading-6" data-stance-id="workforceStrategy">
+          <h3 class="font-bold">إدارة الوظائف الحكومية · مرة واحدة</h3>
+          <div class="my-2 grid grid-cols-2 gap-1">
+            {#each options as option}
+              <button type="button" class="min-h-11 rounded-lg border border-[var(--c-line)] p-1 aria-pressed:bg-[var(--c-accent)] aria-pressed:text-white"
+                aria-pressed={$draftStore.workforceStrategy === option}
+                onclick={() => draftStore.setField('workforceStrategy', option)}>{reforms[option]}</button>
+            {/each}
+          </div>
+          <p>{descriptions[options.indexOf($draftStore.workforceStrategy ?? 'MAINTAIN')]}</p>
+          <p>الوظائف المدفوعة قبل ضمّ الأصول <bdi>{preview.paid.toLocaleString('en-US')}</bdi> · قدرة الخدمات {Math.round(preview.workforce.capacity * 100)}%</p>
+          <p>تكلفة البرنامج <bdi>{preview.workforce.programSYP.toLocaleString('en-US')}</bdi> ل.س · بانتظار إعادة التوظيف {preview.workforce.displaced.toLocaleString('en-US')}</p>
+          <details><summary class="cursor-pointer py-2">الملاك الفعلي / المطلوب · تقديرات المحاكاة</summary>
+            {#each preview.workforce.units as unit}
+              <div class="flex justify-between"><span>{unit.role}</span><bdi dir="ltr">{unit.actualEmployees.toLocaleString('en-US')} / {unit.requiredEmployees.toLocaleString('en-US')}</bdi></div>
+            {/each}
+          </details>
+        </section>
       {:else if row.item === 'propertyRestitution'}
         <!-- 1b. Property restitution policy -->
         <div data-stance-id="propertyRestitution">

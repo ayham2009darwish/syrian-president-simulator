@@ -1,3 +1,4 @@
+import { reforms } from '../../engine/workforce';
 import { quoteDemining } from '../../engine/spatial';
 import { derived } from 'svelte/store';
 import { CONCESSIONAL_FACILITIES } from '../../engine/constants';
@@ -413,16 +414,13 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   }
 
   if (draft.workforceStrategy !== 'MAINTAIN') {
-    const label =
-      draft.workforceStrategy === 'ABSORB_MILITIAS'
-        ? 'استيعاب الفصائل في الجهاز المدني'
-        : 'شطب التوظيف الوهمي وترشيد الملاك';
+    const label = reforms[draft.workforceStrategy ?? 'MAINTAIN'];
     governanceItems.push({
       id: 'workforceStrategy',
       section: 'decrees',
       title: `هيكلة الوظيفة العامة: ${label}`,
-      costText: draft.workforceStrategy === 'ABSORB_MILITIAS' ? 'استيعاب' : '-25% رواتب',
-      costTone: draft.workforceStrategy === 'ABSORB_MILITIAS' ? 'neg' : 'pos',
+      costText: 'مرة واحدة',
+      costTone: 'muted',
       onJump: () => jumpToOption('workforceStrategy', 'decrees'),
       onCancel: () => draftStore.setField('workforceStrategy', 'MAINTAIN'),
     });
