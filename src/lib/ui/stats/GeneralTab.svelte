@@ -61,7 +61,7 @@
       emphasize: true,
     },
     {
-      label: 'النطاق المرجح للصرف',
+      label: 'حساسية سعر الصرف (±٤٪)',
       value: `${formatNumber(ranges.fxRateMin)} - ${formatNumber(ranges.fxRateMax)}`,
     },
     {
@@ -69,11 +69,11 @@
       value: `$${Math.round(ranges.realWageMin)} - $${Math.round(ranges.realWageMax)}`,
     },
     {
-      label: 'نطاق تغير الاحتقان',
-      value: `${signed(ranges.rriChangeMin)} .. ${signed(ranges.rriChangeMax)}`,
+      label: 'تغيّر الاحتقان المتوقع',
+      value: signed(ranges.rriChangeMin),
     },
     {
-      label: 'الطباعة النقدية المطلوبة',
+      label: 'الطباعة النقدية المختارة',
       value: `${formatBillion(ranges.requiresPrintingSYP)}B`,
       numericValue: ranges.requiresPrintingSYP,
       formatNum: (n: number) => `${formatBillion(n)}B`,

@@ -65,14 +65,11 @@ console.log('=== TEST 3: preview == commit on split fields ===');
   const pre = evaluateRehearsalDirectives(structuredClone(s), structuredClone(d));
   const n = simulateTurnTransitions(s, structuredClone(d));
   const a = n.lastTurnAudit!;
-  const commitOpDeficit = Math.max(0, a.expendedSYP - a.grossCapturedSYP);
+  const commitOpDeficit = Math.max(0, a.operatingExpendedSYP - a.grossCapturedSYP);
   // Exact on every line this project owns (split, investment, project costs).
   check('investment preview==commit', pre.investmentSYP === a.investmentExpendedSYP);
-  // Total deficit has a pre-existing revenue drift (grid-CapEx power hours
-  // and southern-front nassib apply before the commit audit but not the
-  // rehearsal preview), so assert a bound rather than equality here.
-  const drift = Math.abs(pre.operatingDeficitSYP - commitOpDeficit) / Math.max(1, commitOpDeficit);
-  check('operating deficit preview≈commit (<10% pre-existing drift)', drift < 0.1, `${(drift * 100).toFixed(1)}%`);
+  check('operating deficit preview==commit', pre.operatingDeficitSYP === commitOpDeficit);
+  check('total deficit preview==commit', pre.deficitSYP === Math.max(0, a.expendedSYP - a.grossCapturedSYP));
 }
 
 console.log(failures === 0 ? 'ALL AUDIT-SPLIT TESTS PASSED!' : `${failures} FAILURES`);

@@ -7,6 +7,7 @@ import type {
   ProjectedStat,
   ProjectedTurnSummary,
 } from './types';
+import { acceptedLoans } from './financing';
 import { auditSemiannualBudget } from './revenues';
 import {
   allocateLoanTermination,
@@ -19,7 +20,6 @@ import {
   resolveProvincialExecution,
   resolveEffectiveAuctionUSD,
   restateAuditReservesDelta,
-  resolvePatronageExecution,
 } from './revenues';
 import {
   calculateParallelRate,
@@ -131,149 +131,36 @@ export function hasDraftSelections(directives: TurnDirectives): boolean {
   );
 }
 
-/**
- * The reserve balance the audit will see on the committed turn: opening
- * reserves plus the Phase 1-2 cash the turn manager credits before Phase 5
- * (oligarch settlements/fire-sales, signed loans, mortgage injections).
- *
- * Needed so the rehearsal preview clamps the dollar auction against the same
- * base as the commit. Phase 0 decree PC movements are not modelled; they only
- * change the outcome when an oversized auction is paired with decree spending,
- * and the preview resolves its execution plan from the same opening PC anyway.
- *
- * Oligarch cash is deliberately NOT added: Phase 1 no longer credits it, so on
- * the committed turn it reaches reserves through the audit (i.e. after the
- * auction is priced), exactly like the preview.
- */
-function projectedPreAuditReservesUSD(state: GameState, directives: TurnDirectives): number {
-  let reserves = state.macro.reservesUSD;
-  let pc = state.macro.politicalCapital;
-
-  for (const entry of resolveOligarchExecution(state, directives)) {
-    pc = Math.min(200, Math.max(0, pc - entry.costPC + entry.earnedPC));
-  }
-
-  for (const loanId of directives.signedLoanIds ?? []) {
-    const loan = state.foreignLoans?.find((l) => l.id === loanId);
-    if (!loan || loan.isSigned) continue;
-    if (
-      state.flags?.Debt_Repudiated_Paris === 1 &&
-      (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')
-    ) {
-      continue;
-    }
-    if (pc < loan.politicalCapitalCost) continue;
-    pc -= loan.politicalCapitalCost;
-    reserves += loan.disbursementUSD;
-  }
-
-  for (const mortgageId of directives.executedMortgageIds ?? []) {
-    const mort = state.sovereignMortgages?.find((m) => m.id === mortgageId);
-    if (mort && !mort.isMortgaged) reserves += mort.immediateCashUSD;
-  }
-
-  return reserves;
-}
-
+/** Always derive guarantees from the same cloned transition used by commit. */
 export function evaluateRehearsalDirectives(
   state: GameState,
   directives: TurnDirectives
 ): PredictivePreviewRanges {
-  // Clamp the auction once, against the same reserve base the commit will see,
-  // and use the clamped directives everywhere below. Previously the FX formula
-  // clamped while the audit did not, so the preview's deficit/netUSDDelta/runway
-  // subtracted an auction larger than the state's reserves.
-  const affordableAuctionUSD = resolveEffectiveAuctionUSD(
-    directives,
-    projectedPreAuditReservesUSD(state, directives)
-  );
-  const effectiveDirectives =
-    affordableAuctionUSD === Math.max(0, directives.dollarAuctionUSD || 0)
-      ? directives
-      : { ...directives, dollarAuctionUSD: affordableAuctionUSD };
+  return rehearsalRanges(state, simulateTurnTransitions(state, directives));
+}
 
-  // The audit is a *reporting* pass that also settles a few derived macro
-  // values (tax compliance, grid capacity, civil-service headcount) onto the
-  // state it is handed. The rehearsal feeds it a throwaway clone so that merely
-  // rendering a preview can never move the live, persisted game state — the
-  // draft-rehearsal contract in plan/11 §3 ("sliders mutate an isolated draft
-  // buffer"). The commit path is unaffected: it audits the post-Phase-0..4
-  // clone inside simulateTurnTransitions.
-  //
-  // The plan is resolved from the same (un-mutated) clone with the same shared
-  // resolvers the commit uses, so an unaffordable project, demining run or
-  // oligarch settlement is not billed in the preview either.
-  const plan = {
-    oligarch: resolveOligarchExecution(state, effectiveDirectives),
-    provincial: resolveProvincialExecution(state, effectiveDirectives),
-    patronage: resolvePatronageExecution(state, effectiveDirectives),
-  };
-  const audit = auditSemiannualBudget(cloneGameState(state), effectiveDirectives, plan);
-
-  const deficitSYP = Math.max(0, audit.expendedSYP - audit.grossCapturedSYP);
-  const netUSDDelta = audit.netUSDDelta;
-  const fxDrainUSD = Math.max(0, -netUSDDelta);
-
-  // Mirror the commit path exactly: turn-manager.ts passes
-  // audit.seignioragePrintedSYP (which is directives.moneyPrintingSYP) and the
-  // post-audit reserve balance. Deriving a synthetic seigniorage figure here
-  // instead made the band diverge from the committed rate by ~2x at high prints.
-  const seigniorageNeeded = audit.seignioragePrintedSYP;
-
-  const estParallelRate = calculateParallelRate(
-    state.macro.parallelRateSYP,
-    // The commit path folds the print into M2 *before* pricing the rate, so the
-    // m2Delta/m2Current term divides by the post-print supply. Mirror that
-    // denominator here or the band drifts low at large prints.
-    state.macro.m2MoneySupplySYP + seigniorageNeeded,
-    seigniorageNeeded,
-    fxDrainUSD,
-    Math.max(0, state.macro.reservesUSD + netUSDDelta),
-    2.5,
-    // Same clamped auction the audit above was given.
-    affordableAuctionUSD
-  );
-
-  const fxRateMin = Math.round(estParallelRate * 0.96);
-  const fxRateMax = Math.round(estParallelRate * 1.04);
-
-  const projectedCivilWageSYP =
-    payroll(state.macro.civilServiceWageSYP, directives.wageBumpPercent, 1).monthlySYP;
-  const realWageMin = Math.round(
-    calculateRealWageUSD(projectedCivilWageSYP, fxRateMax)
-  );
-  const realWageMax = Math.round(
-    calculateRealWageUSD(projectedCivilWageSYP, fxRateMin)
-  );
-
-  // Accurate Fiscal Runway:
-  // When netUSDDelta >= 0, foreign reserves are not running out (reserves are growing or stable) -> 99 months
-  // When netUSDDelta < 0, drain per turn depletes estReserves -> (estReserves / drainPerTurn) * 6 months
-  let runwayMonthsEstimated = 99;
-  if (netUSDDelta < 0) {
-    const drainPerTurn = Math.abs(netUSDDelta);
-    const estReserves = Math.max(0, state.macro.reservesUSD + netUSDDelta);
-    if (drainPerTurn > 0) {
-      const turnsRemaining = estReserves / drainPerTurn;
-      runwayMonthsEstimated = Math.max(0.1, Math.min(99, Number((turnsRemaining * 6).toFixed(1))));
-    }
-  }
-
+function rehearsalRanges(state: GameState, projected: GameState): PredictivePreviewRanges {
+  const audit = projected.lastTurnAudit!;
+  // Exchange-rate and wage bands describe a ±4% sensitivity scenario only.
+  const fxRateMin = Math.max(1, Math.round(projected.macro.parallelRateSYP * 0.96));
+  const fxRateMax = Math.max(1, Math.round(projected.macro.parallelRateSYP * 1.04));
+  const wage = projected.macro.civilServiceWageSYP;
+  const rriDelta = projected.macro.nationalRRI - state.macro.nationalRRI;
   return {
-    deficitSYP,
-    runwayMonthsEstimated,
+    deficitSYP: Math.max(0, audit.expendedSYP - audit.grossCapturedSYP),
+    runwayMonthsEstimated: audit.runwayMonths,
     fxRateMin,
     fxRateMax,
-    realWageMin,
-    realWageMax,
-    rriChangeMin: -5,
-    rriChangeMax: +8,
-    requiresPrintingSYP: seigniorageNeeded,
+    realWageMin: Math.round(calculateRealWageUSD(wage, fxRateMax)),
+    realWageMax: Math.round(calculateRealWageUSD(wage, fxRateMin)),
+    rriChangeMin: rriDelta,
+    rriChangeMax: rriDelta,
+    requiresPrintingSYP: audit.seignioragePrintedSYP,
     debtServiceUSD: audit.debtServiceUSD,
     iranOilCouponUSD: audit.iranOilCouponUSD,
     facilityInflowUSD: audit.facilityInflowUSD,
     facilityStatusAr: audit.facilityLinesAr,
-    operatingDeficitSYP: Math.max(0, audit.expendedSYP - audit.grossCapturedSYP),
+    operatingDeficitSYP: Math.max(0, audit.operatingExpendedSYP - audit.grossCapturedSYP),
     investmentSYP: audit.investmentExpendedSYP,
   };
 }
@@ -548,28 +435,15 @@ export function simulateTurnTransitions(
   // =========================================================================
   // PHASE 2: FOREIGN DEBT, SOVEREIGN LOANS & EMERGENCY MORTGAGES
   // =========================================================================
-  if (directives.signedLoanIds && directives.signedLoanIds.length > 0) {
-    for (const loanId of directives.signedLoanIds) {
-      const loan = next.foreignLoans.find((l) => l.id === loanId);
-      if (loan && !loan.isSigned) {
-        // Paris repudiation shuts Western/Gulf windows: their world IS the Paris Club.
-        if (
-          next.flags?.Debt_Repudiated_Paris === 1 &&
-          (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')
-        ) {
-          continue;
-        }
-        if (next.macro.politicalCapital >= loan.politicalCapitalCost) {
-          loan.isSigned = true;
-          loan.signedTurn = next.turnNumber;
-          loan.remainingPrincipalUSD = loan.disbursementUSD;
-          next.macro.reservesUSD += loan.disbursementUSD;
-          next.macro.sovereignDebtUSD = (next.macro.sovereignDebtUSD ?? 6_100_000_000) + loan.disbursementUSD;
-          next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
-          next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - loan.politicalCapitalCost);
-        }
-      }
-    }
+  // The only disbursement path. Phase 5 must not credit rejected requests.
+  for (const loan of acceptedLoans(next, directives)) {
+    loan.isSigned = true;
+    loan.signedTurn = next.turnNumber;
+    loan.remainingPrincipalUSD = loan.disbursementUSD;
+    next.macro.reservesUSD += loan.disbursementUSD;
+    next.macro.sovereignDebtUSD = (next.macro.sovereignDebtUSD ?? 6_100_000_000) + loan.disbursementUSD;
+    next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
+    next.macro.politicalCapital -= loan.politicalCapitalCost;
   }
 
   if (directives.executedMortgageIds && directives.executedMortgageIds.length > 0) {
@@ -1120,7 +994,24 @@ export function calculateProjectedTurnSummary(
   currentState: GameState,
   directives: TurnDirectives
 ): ProjectedTurnSummary {
-  const projected = simulateTurnTransitions(currentState, directives);
+  return summarizeProjection(currentState, directives, simulateTurnTransitions(currentState, directives));
+}
+
+/** The two UI stores share one transition, even on continuous slider updates. */
+export function previewTurn(state: GameState, directives: TurnDirectives) {
+  const projected = simulateTurnTransitions(state, directives);
+  return {
+    ranges: rehearsalRanges(state, projected),
+    summary: summarizeProjection(state, directives, projected),
+    audit: projected.lastTurnAudit!,
+  };
+}
+
+function summarizeProjection(
+  currentState: GameState,
+  directives: TurnDirectives,
+  projected: GameState
+): ProjectedTurnSummary {
 
   function makeStat(
     current: number,
