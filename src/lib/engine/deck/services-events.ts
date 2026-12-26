@@ -90,7 +90,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'عودة 60 ألف طالب لمقاعد الدراسة وانتظام التعليم بريف حلب (-10 احتقان)',
         governorateEffects: [
-          { governorateId: 'aleppo', prri: -16, reconstructionScore: 6, customSummaryAr: 'فتح مدارس ريف حلب وعودة المعلمين (-16 احتقان)' },
+          { governorateId: 'aleppo', prri: -16, reconstructionPercentagePoints: 6, customSummaryAr: 'فتح مدارس ريف حلب وعودة المعلمين (-16 احتقان)' },
           { governorateId: 'idlib', prri: -6, customSummaryAr: 'تأمين نقل معلمي ريف إدلب المحرر' }
         ]
       },
@@ -168,7 +168,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'وقف تفشي العدوى إلى دمشق وحلب مع تذمر مزارعي الخضار بالمنطقة الشرقية',
         governorateEffects: [
-          { governorateId: 'deir_ez_zor', prri: -6, reconstructionScore: -4, customSummaryAr: 'إتلاف المحاصيل الملوثة وتعويض الفلاحين' },
+          { governorateId: 'deir_ez_zor', prri: -6, reconstructionPercentagePoints: -4, customSummaryAr: 'إتلاف المحاصيل الملوثة وتعويض الفلاحين' },
           { governorateId: 'damascus', prri: -6, activeHospitalsPct: 4, customSummaryAr: 'حماية أسواق العاصمة من الخضار الملوثة' }
         ]
       },
@@ -247,8 +247,8 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'رقمنة المنظومة الامتحانية وتأمين أسئلة الشهادات بتقنيات التشفير الحديثة',
         governorateEffects: [
-          { governorateId: 'damascus', reconstructionScore: 6, customSummaryAr: 'أتمتة دائرة الامتحانات بدمشق' },
-          { governorateId: 'homs', reconstructionScore: 4, customSummaryAr: 'تأمين الاتصال الفضائي لمراكز حمص' }
+          { governorateId: 'damascus', reconstructionPercentagePoints: 6, customSummaryAr: 'أتمتة دائرة الامتحانات بدمشق' },
+          { governorateId: 'homs', reconstructionPercentagePoints: 4, customSummaryAr: 'تأمين الاتصال الفضائي لمراكز حمص' }
         ]
       }
     ]
@@ -338,7 +338,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'حماية أرواح آلاف الأطفال وتشغيل شركات المقاولات والترميم المحلية (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 10, prri: -16, customSummaryAr: 'تدعيم وترميم مدارس حلب القديمة (+10 إعمار، -16 احتقان)' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 10, prri: -16, customSummaryAr: 'تدعيم وترميم مدارس حلب القديمة (+10 إعمار، -16 احتقان)' }
         ]
       },
       {
@@ -355,7 +355,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: 10,
         customEffectAr: 'حماية أرواح الطلاب بسرعة وحل مشكلة الإيواء التعليمي المؤقت',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 6, prri: -8, customSummaryAr: 'نصب كرفانات مدرسية حديثة بحلب' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 6, prri: -8, customSummaryAr: 'نصب كرفانات مدرسية حديثة بحلب' }
         ]
       },
       {
@@ -371,7 +371,7 @@ export const SERVICES_EVENTS: EventCard[] = [
         effectCompetence: -8,
         customEffectAr: 'تهدئة شكلية قصيرة مع بقاء عشرات المدارس آيلة للسقوط وخطر انهيارات جديدة (+14 احتقان)',
         governorateEffects: [
-          { governorateId: 'aleppo', prri: 14, reconstructionScore: -4, customSummaryAr: 'خوف أولياء الأمور واستمرار خطر المدارس المتصدعة' }
+          { governorateId: 'aleppo', prri: 14, reconstructionPercentagePoints: -4, customSummaryAr: 'خوف أولياء الأمور واستمرار خطر المدارس المتصدعة' }
         ]
       }
     ]

@@ -209,7 +209,7 @@ export const MONETARY_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'حماية الموانئ والناقل الوطني من الحجز مع ضغط شديد على الاحتياطي (-$90M)',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 4, customSummaryAr: 'حماية عقود مرفأ طرطوس (+4 إعمار)' },
+          { governorateId: 'tartus', reconstructionPercentagePoints: 4, customSummaryAr: 'حماية عقود مرفأ طرطوس (+4 إعمار)' },
           { governorateId: 'latakia', securityEfficacy: 4, customSummaryAr: 'استقرار الملاحة باللاذقية (+4 أمن)' }
         ]
       },
@@ -457,7 +457,7 @@ export const MONETARY_EVENTS: EventCard[] = [
         customEffectAr: 'قفزة تضخمية مؤقتة مع انتعاش الصادرات وجذب $40M للمصارف الرسمية وتجفيف السوق السوداء',
         governorateEffects: [
           { governorateId: 'damascus', prri: 8, customSummaryAr: 'تعديل أسعار السلع بالعاصمة (+8 احتقان)' },
-          { governorateId: 'aleppo', reconstructionScore: 8, customSummaryAr: 'انتعاش صادرات مصانع حلب (+8 إعمار)' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 8, customSummaryAr: 'انتعاش صادرات مصانع حلب (+8 إعمار)' }
         ]
       },
       {

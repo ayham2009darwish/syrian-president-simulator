@@ -68,8 +68,8 @@ export const DEBT_EVENTS: EventCard[] = [
         effectCompetence: 0,
         customEffectAr: 'تفاقم الغضب الساحلي: +10 احتقان و+2 ساعات تقنين',
         governorateEffects: [
-          { governorateId: 'latakia', prri: 10, dailyBlackoutHours: 2, customSummaryAr: 'انقطاعات ممتدة (+10 احتقان)' },
-          { governorateId: 'tartus', prri: 10, dailyBlackoutHours: 2, customSummaryAr: 'شلل جزئي بالمرفأ (+10 احتقان)' },
+          { governorateId: 'latakia', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'انقطاعات ممتدة (+10 احتقان)' },
+          { governorateId: 'tartus', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'شلل جزئي بالمرفأ (+10 احتقان)' },
         ],
       },
     ],
@@ -203,8 +203,8 @@ export const DEBT_EVENTS: EventCard[] = [
         effectCompetence: 0,
         customEffectAr: 'أزمة إمداد: +10 احتقان و+2 تقنين',
         governorateEffects: [
-          { governorateId: 'hasakeh', prri: 10, dailyBlackoutHours: 2, customSummaryAr: 'شح الوقود والقمح معاً' },
-          { governorateId: 'deir_ez_zor', prri: 10, dailyBlackoutHours: 2, customSummaryAr: 'توقف ضخ النفط للغرب' },
+          { governorateId: 'hasakeh', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'شح الوقود والقمح معاً' },
+          { governorateId: 'deir_ez_zor', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'توقف ضخ النفط للغرب' },
         ],
       },
     ],

@@ -292,8 +292,8 @@ export function resolveEventOption(
         // the fail check disagree with the PRRI the engine just wrote.
         gov.tier = getUnrestTier(gov.prri);
       }
-      if (eff.dailyBlackoutHours !== undefined) {
-        gov.dailyBlackoutHours = Math.max(0, Math.min(24, gov.dailyBlackoutHours + eff.dailyBlackoutHours));
+      if (eff.blackoutHoursDelta !== undefined) {
+        gov.dailyBlackoutHours = Math.max(0, Math.min(24, gov.dailyBlackoutHours + eff.blackoutHoursDelta));
       }
       if (eff.sectarianAnxiety !== undefined) {
         gov.sectarianAnxiety = Math.max(0, Math.min(100, gov.sectarianAnxiety + eff.sectarianAnxiety));
@@ -304,8 +304,8 @@ export function resolveEventOption(
       if (eff.activeHospitalsPct !== undefined) {
         gov.activeHospitalsPct = Math.max(0, Math.min(100, gov.activeHospitalsPct + eff.activeHospitalsPct));
       }
-      if (eff.reconstructionScore !== undefined) {
-        const delta = Math.abs(eff.reconstructionScore) > 1 ? eff.reconstructionScore / 100 : eff.reconstructionScore;
+      if (eff.reconstructionPercentagePoints !== undefined) {
+        const delta = eff.reconstructionPercentagePoints / 100;
         gov.reconstructionScore = Math.max(0, Math.min(1.0, gov.reconstructionScore + delta));
       }
       if (eff.suwaydaIntegrationIndex !== undefined) {

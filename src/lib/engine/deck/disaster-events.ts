@@ -24,7 +24,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'إخماد الحرائق خلال 48 ساعة وإنقاذ القرى السياحية وحماية الغابات المعمرة (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'latakia', prri: -16, reconstructionScore: 8, customSummaryAr: 'إنقاذ غابات ومصايف صلنفة وكسب (-16 احتقان)' },
+          { governorateId: 'latakia', prri: -16, reconstructionPercentagePoints: 8, customSummaryAr: 'إنقاذ غابات ومصايف صلنفة وكسب (-16 احتقان)' },
           { governorateId: 'tartus', prri: -12, customSummaryAr: 'إخماد نيران مشتى الحلو والدريكيش' }
         ]
       },
@@ -41,7 +41,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 4,
         customEffectAr: 'جهود بطولية للمتطوعين مع احتراق آلاف الدونمات وخسارة مواسم الزيتون للمزارعين',
         governorateEffects: [
-          { governorateId: 'latakia', prri: 12, reconstructionScore: -6, customSummaryAr: 'خسارة مساحات واسعة من أحراج الساحل (+12 احتقان)' },
+          { governorateId: 'latakia', prri: 12, reconstructionPercentagePoints: -6, customSummaryAr: 'خسارة مساحات واسعة من أحراج الساحل (+12 احتقان)' },
           { governorateId: 'tartus', prri: 8, customSummaryAr: 'تضرر بساتين زيتون طرطوس' }
         ]
       },
@@ -87,8 +87,8 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'مشروع إسكاني تاريخي ينقذ الأرواح ويعيد تنظيم النسيج العمراني لمدينة حلب (+18 ثقة)',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 16, prri: -20, customSummaryAr: 'إنقاذ وإيواء عائلات عشوائيات حلب (+16 إعمار، -20 احتقان)' },
-          { governorateId: 'hama', reconstructionScore: 6, customSummaryAr: 'تدعيم أبنية حماة المتصدعة' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 16, prri: -20, customSummaryAr: 'إنقاذ وإيواء عائلات عشوائيات حلب (+16 إعمار، -20 احتقان)' },
+          { governorateId: 'hama', reconstructionPercentagePoints: 6, customSummaryAr: 'تدعيم أبنية حماة المتصدعة' }
         ]
       },
       {
@@ -104,7 +104,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 8,
         customEffectAr: 'تأمين المباني مرحلياً وتفادي التشرد مع استمرار حاجة المنطقة لمعالجة جذرية',
         governorateEffects: [
-          { governorateId: 'aleppo', reconstructionScore: 8, prri: -8, customSummaryAr: 'تدعيم أعمدة أحياء حلب الشرقية (+8 إعمار)' }
+          { governorateId: 'aleppo', reconstructionPercentagePoints: 8, prri: -8, customSummaryAr: 'تدعيم أعمدة أحياء حلب الشرقية (+8 إعمار)' }
         ]
       },
       {
@@ -147,7 +147,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'تعافي المناطق الحرفية وإنقاذ مدخرات الحرفيين وأصحاب الورش المتضررة (-10 احتقان)',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', prri: -14, reconstructionScore: 8, customSummaryAr: 'تعافي ورشات سبينة والقابون (-14 احتقان)' },
+          { governorateId: 'rif_dimashq', prri: -14, reconstructionPercentagePoints: 8, customSummaryAr: 'تعافي ورشات سبينة والقابون (-14 احتقان)' },
           { governorateId: 'damascus', prri: -8, customSummaryAr: 'تنظيف مجرى بردى بالعاصمة' }
         ]
       },
@@ -181,8 +181,8 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'تحصين عاصمة البلاد وقرى وادي بردى هندسياً ضد الكوارث المائية الطبيعية (+16 كفاءة)',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', reconstructionScore: 10, prri: -10, customSummaryAr: 'جدران استنادية وسدود مائية بالقلمون (+10 إعمار)' },
-          { governorateId: 'damascus', reconstructionScore: 8, customSummaryAr: 'حماية دائمة لحوض دمشق من السيول' }
+          { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 10, prri: -10, customSummaryAr: 'جدران استنادية وسدود مائية بالقلمون (+10 إعمار)' },
+          { governorateId: 'damascus', reconstructionPercentagePoints: 8, customSummaryAr: 'حماية دائمة لحوض دمشق من السيول' }
         ]
       }
     ]
@@ -272,7 +272,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         effectCompetence: 18,
         customEffectAr: 'إنهاء سحابة التلوث نهائياً وتوليد طاقة كهربائية مستدامة لضواحي العاصمة (+18 كفاءة)',
         governorateEffects: [
-          { governorateId: 'rif_dimashq', reconstructionScore: 12, prri: -15, dailyBlackoutHours: -2, customSummaryAr: 'معمل تدوير حديث وتوليد كهرباء بالغوطة (+12 إعمار)' },
+          { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 12, prri: -15, blackoutHoursDelta: -2, customSummaryAr: 'معمل تدوير حديث وتوليد كهرباء بالغوطة (+12 إعمار)' },
           { governorateId: 'damascus', activeHospitalsPct: 8, prri: -10, customSummaryAr: 'هواء نقي وإنهاء حالات الاختناق بالعاصمة' }
         ]
       },
@@ -307,7 +307,7 @@ export const DISASTER_EVENTS: EventCard[] = [
         customEffectAr: 'جباية 1.20B SP سنوياً لتمويل النظافة العامة مع تذمر أصحاب المطاعم والورش',
         governorateEffects: [
           { governorateId: 'damascus', prri: 4, customSummaryAr: 'احتجاج تجاري على رسم النظافة الجديد' },
-          { governorateId: 'rif_dimashq', reconstructionScore: 4, customSummaryAr: 'تحديث آليات النظافة بالريف' }
+          { governorateId: 'rif_dimashq', reconstructionPercentagePoints: 4, customSummaryAr: 'تحديث آليات النظافة بالريف' }
         ]
       }
     ]

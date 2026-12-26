@@ -58,7 +58,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'تأمين بديل تصديري سيادي دائم لا يخضع للابتزاز السياسي على الحدود البرية',
         governorateEffects: [
-          { governorateId: 'tartus', reconstructionScore: 8, prri: -6, customSummaryAr: 'تنشيط رصيف الرورو بمرفأ طرطوس (+8 إعمار)' },
+          { governorateId: 'tartus', reconstructionPercentagePoints: 8, prri: -6, customSummaryAr: 'تنشيط رصيف الرورو بمرفأ طرطوس (+8 إعمار)' },
           { governorateId: 'daraa', prri: -4, customSummaryAr: 'تفريغ فائض برادات حوران' }
         ]
       }
@@ -147,7 +147,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'تهدئة الشارع الجنوبي ووأد مشروع الانفصال في مهده وإعادة فتح كافة الدوائر الرسمية',
         governorateEffects: [
-          { governorateId: 'as_suwayda', prri: -24, suwaydaSecessionProb: -25, suwaydaIntegrationIndex: 20, dailyBlackoutHours: -4, customSummaryAr: 'إنهاء العصيان بالسويداء (-24 احتقان، -25% انفصال، +20 اندماج)' }
+          { governorateId: 'as_suwayda', prri: -24, suwaydaSecessionProb: -25, suwaydaIntegrationIndex: 20, blackoutHoursDelta: -4, customSummaryAr: 'إنهاء العصيان بالسويداء (-24 احتقان، -25% انفصال، +20 اندماج)' }
         ]
       },
       {
@@ -207,7 +207,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'استعادة السيطرة الكاملة على محصول قمح الجزيرة وتأمين رغيف الخبز الوطني لعامين (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'hasakeh', prri: -18, reconstructionScore: 10, customSummaryAr: 'توريد كامل قمح الحسكة للدولة (-18 احتقان)' },
+          { governorateId: 'hasakeh', prri: -18, reconstructionPercentagePoints: 10, customSummaryAr: 'توريد كامل قمح الحسكة للدولة (-18 احتقان)' },
           { governorateId: 'raqqa', prri: -12, customSummaryAr: 'توريد مزارع الرقة للمراكز الرسمية' }
         ]
       },
@@ -224,7 +224,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'استقطاب 45% من المحصول وتثبيت ولاء الفلاحين الصغار للمؤسسات الرسمية',
         governorateEffects: [
-          { governorateId: 'hasakeh', prri: -10, reconstructionScore: 6, customSummaryAr: 'دعم مدخلات فلاحي الجزيرة (-10 احتقان)' }
+          { governorateId: 'hasakeh', prri: -10, reconstructionPercentagePoints: 6, customSummaryAr: 'دعم مدخلات فلاحي الجزيرة (-10 احتقان)' }
         ]
       },
       {
@@ -240,7 +240,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: -10,
         customEffectAr: 'حرمان صوامع الدولة من قمح الداخل وتكريس الأمر الواقع وفقدان نفوذ الدولة بالجزيرة (+14 احتقان)',
         governorateEffects: [
-          { governorateId: 'hasakeh', prri: 16, reconstructionScore: -6, customSummaryAr: 'تراجع النفوذ السيادي بالحسكة (+16 احتقان)' }
+          { governorateId: 'hasakeh', prri: 16, reconstructionPercentagePoints: -6, customSummaryAr: 'تراجع النفوذ السيادي بالحسكة (+16 احتقان)' }
         ]
       }
     ]
@@ -267,8 +267,8 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'طفرة في عوائد موانئ الساحل بـ 4B SP وتعميق الاندماج الاقتصادي مع بغداد',
         governorateEffects: [
-          { governorateId: 'deir_ez_zor', reconstructionScore: 8, prri: -8, securityEfficacy: 6, customSummaryAr: 'انتعاش الحركة التجارية بالبوكمال (+8 إعمار)' },
-          { governorateId: 'tartus', reconstructionScore: 8, customSummaryAr: 'ازدهار شحن البضائع الترانزيت للعراق' }
+          { governorateId: 'deir_ez_zor', reconstructionPercentagePoints: 8, prri: -8, securityEfficacy: 6, customSummaryAr: 'انتعاش الحركة التجارية بالبوكمال (+8 إعمار)' },
+          { governorateId: 'tartus', reconstructionPercentagePoints: 8, customSummaryAr: 'ازدهار شحن البضائع الترانزيت للعراق' }
         ]
       },
       {
@@ -301,7 +301,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 16,
         customEffectAr: 'تثبيت مسار الترانزيت العراقي عبر الأراضي السورية لعقود وجني عوائد عملة صعبة دائمة',
         governorateEffects: [
-          { governorateId: 'deir_ez_zor', reconstructionScore: 10, securityEfficacy: 8, prri: -10, customSummaryAr: 'تأسيس مقر النقل المشترك بدير الزور (+10 إعمار)' }
+          { governorateId: 'deir_ez_zor', reconstructionPercentagePoints: 10, securityEfficacy: 8, prri: -10, customSummaryAr: 'تأسيس مقر النقل المشترك بدير الزور (+10 إعمار)' }
         ]
       }
     ]
@@ -388,7 +388,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 12,
         customEffectAr: 'استيعاب كريم للاجئين العائدين وتثبيت استقرارهم الأسري والمدني (+14 ثقة)',
         governorateEffects: [
-          { governorateId: 'homs', prri: -12, reconstructionScore: 6, customSummaryAr: 'إيواء العائلات العائدة في حمص والقصير (-12 احتقان)' },
+          { governorateId: 'homs', prri: -12, reconstructionPercentagePoints: 6, customSummaryAr: 'إيواء العائلات العائدة في حمص والقصير (-12 احتقان)' },
           { governorateId: 'rif_dimashq', prri: -6, customSummaryAr: 'استيعاب دفعات العائدين بالريف' }
         ]
       },
@@ -422,7 +422,7 @@ export const SOVEREIGNTY_EVENTS: EventCard[] = [
         effectCompetence: 14,
         customEffectAr: 'إعادة إعمار القرى الزراعية الحدودية وتأمين يد عاملة للإنتاج الزراعي والصناعي',
         governorateEffects: [
-          { governorateId: 'homs', reconstructionScore: 10, prri: -14, customSummaryAr: 'إحياء قرى ريف حمص الغربي (+10 إعمار)' }
+          { governorateId: 'homs', reconstructionPercentagePoints: 10, prri: -14, customSummaryAr: 'إحياء قرى ريف حمص الغربي (+10 إعمار)' }
         ]
       }
     ]
