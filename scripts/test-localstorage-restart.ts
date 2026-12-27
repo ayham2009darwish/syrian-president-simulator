@@ -179,27 +179,27 @@ async function runTest() {
     await evalCode(`document.querySelector('[data-tour="settings-gear"]')?.click()`);
     await sleep(400);
     await evalCode(
-      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="الإعدادات"] button')).find(b => b.textContent?.includes('لعبة جديدة'))?.click()`
+      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="القائمة الرئيسية"] button')).find(b => b.textContent?.includes('لعبة جديدة'))?.click()`
     );
     await sleep(400);
 
     await takeScreenshot(`${OUT_DIR}/restart_confirmation_modal.png`);
 
-    const modalOpen = await evalCode(`document.body.innerText.includes('تأكيد إعادة التشغيل')`);
+    const modalOpen = await evalCode(`Boolean(document.querySelector('[role="dialog"][aria-label="تأكيد إعادة التشغيل"] select')) && document.body.innerText.includes('تأكيد إعادة التشغيل')`);
     console.log('5. Restart confirmation view is visible:', modalOpen);
     assert(modalOpen, 'Restart confirmation view did not open');
 
     // 6. Test Cancel button ("متابعة اللعبة")
     console.log('Testing Cancel button...');
     await evalCode(
-      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="الإعدادات"] button')).find(b => b.textContent?.trim() === 'متابعة اللعبة')?.click()`
+      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="تأكيد إعادة التشغيل"] button')).find(b => b.textContent?.trim() === 'متابعة اللعبة')?.click()`
     );
     await sleep(400);
 
     const stillTurn2 = await evalCode(
       `document.querySelector('header[aria-label="الشريط السيادي للمؤشرات"]')?.textContent?.includes('02/40')`
     );
-    const settingsClosed = await evalCode(`!document.querySelector('[role="dialog"][aria-label="الإعدادات"]')`);
+    const settingsClosed = await evalCode(`!document.querySelector('[role="dialog"][aria-label="القائمة الرئيسية"], [role="dialog"][aria-label="تأكيد إعادة التشغيل"], [role="dialog"][aria-label="الإعدادات"]')`);
     console.log('6. After cancel, still Turn 02 & menu closed:', stillTurn2 && settingsClosed);
     assert(stillTurn2 && settingsClosed, 'Cancel should return to Turn 02 and close settings');
 
@@ -208,11 +208,11 @@ async function runTest() {
     await evalCode(`document.querySelector('[data-tour="settings-gear"]')?.click()`);
     await sleep(400);
     await evalCode(
-      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="الإعدادات"] button')).find(b => b.textContent?.includes('لعبة جديدة'))?.click()`
+      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="القائمة الرئيسية"] button')).find(b => b.textContent?.includes('لعبة جديدة'))?.click()`
     );
     await sleep(350);
     await evalCode(
-      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="الإعدادات"] button')).find(b => b.textContent?.trim() === 'تأكيد إعادة البدء')?.click()`
+      `Array.from(document.querySelectorAll('[role="dialog"][aria-label="تأكيد إعادة التشغيل"] button')).find(b => b.textContent?.trim() === 'تأكيد إعادة البدء')?.click()`
     );
     await sleep(700);
 
