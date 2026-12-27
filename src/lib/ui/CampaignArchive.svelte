@@ -7,6 +7,7 @@
   import { listSlots, loadSlot, storeSlot, type SlotInfo } from '../stores/campaign-slots';
   import { CAMPAIGN_KEY, LEGACY_GAME, LEGACY_DRAFT } from '../stores/save-migration';
   import { branchCampaign, replayCampaign } from '../stores/replay';
+  import { difficultyNames } from '../engine/policy';
   import { ALL_EVENTS } from '../engine/deck';
 
   let { back, resume }: { back: () => void; resume: () => void } = $props();
@@ -27,10 +28,15 @@
 
   async function attempt(fn: () => Promise<void> | void) {
     if (busy) return;
-    busy = true;
     status = '';
     try {
-      await fn();
+      // Synchronous name changes fire on blur, before a pending save click.
+      // Disabling the fieldset here would cancel the next keyboard or pointer action.
+      const pending = fn();
+      if (pending) {
+        busy = true;
+        await pending;
+      }
     } catch (error) {
       status = error instanceof Error && /[ء-ي]/.test(error.message)
         ? error.message : 'تعذّر إتمام العملية. تأكّد من مساحة التخزين وصحّة الملف.';
@@ -109,27 +115,27 @@
     <h1 class="font-display text-2xl font-bold">أرشيف الحملات</h1>
     <button bind:this={header} onclick={back}>عودة</button>
   </header>
-  <div class="my-3 flex flex-wrap gap-x-5 text-sm text-[var(--c-text-2)]">
-    <span>الدور {run.game.turnNumber}</span>
-    <span>البذرة <bdi>{run.game.seed}</bdi></span>
-    <span>إصدار المحاكاة <bdi>{run.engineVersion}</bdi></span>
-  </div>
+  <dl class="my-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+    <div><dt>الدور</dt><dd><bdi dir="ltr">{run.game.turnNumber}</bdi></dd></div>
+    <div><dt>الصعوبة</dt><dd>{difficultyNames[run.game.difficulty ?? 'normal']}</dd></div>
+    <div><dt>البذرة</dt><dd><bdi dir="ltr">{run.game.seed}</bdi></dd></div>
+    <div><dt>إصدار المحاكاة</dt><dd><bdi dir="ltr">{run.engineVersion}</bdi></dd></div>
+  </dl>
   {#if $saveWarning}
     <p role="alert" class="mb-2 text-[var(--c-neg)]">{$saveWarning}</p>
     <button onclick={() => attempt(rescue)}>تنزيل بيانات الاسترداد الأصلية</button>
   {/if}
-  <p role="status" class="min-h-6 text-sm font-bold text-[var(--c-accent)]">{status}</p>
   <fieldset disabled={busy}>
     <div class="box">
       <label class="flex flex-col gap-1 font-bold" for="campaign-name">اسم الحملة</label>
-      <input id="campaign-name" maxlength="80" bind:value={name} onchange={() => attempt(() => configure({}))} />
-      <div class="flex flex-wrap gap-2">
+      <input id="campaign-name" dir="auto" maxlength="80" bind:value={name} onchange={() => attempt(() => configure({}))} />
+      <div class="actions">
         <button disabled={locked} class="primary" onclick={() => attempt(save)}>حفظ نسخة جديدة</button>
         <button disabled={locked} onclick={() => download(JSON.stringify(run), 'president-turn-' + run.game.turnNumber + '.json')}>تصدير</button>
         <input bind:this={file} type="file" accept=".json,application/json" hidden onchange={() => attempt(importFile)} />
         <button disabled={locked} onclick={() => file.click()}>استيراد ملف</button>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="actions">
         <button disabled={iron} aria-pressed={auto} onclick={() => attempt(() => configure({ autosave: !auto }))}>
           الحفظ التلقائي · {auto ? 'مفعّل' : 'متوقف'}
         </button>
@@ -143,14 +149,15 @@
       </div>
       {#if iron}<p>مسار مغلق · لا عودة إلى الأدوار السابقة.</p>{/if}
     </div>
+    <p role="status" class="mt-2 text-sm font-bold text-[var(--c-accent)]">{status}</p>
     <h2>النسخ المحفوظة على هذا الجهاز</h2>
     {#each slots as slot (slot.id)}
       <div class="flex items-center justify-between gap-2 border-b border-[var(--c-line)] py-2">
         <div class="min-w-0">
-          <p class="truncate font-bold">{slot.name}</p>
+          <p id={`slot-${slot.id}`} class="font-bold wrap-anywhere"><bdi>{slot.name}</bdi></p>
           <p class="text-sm">الدور {slot.turn} · {new Date(slot.saved).toLocaleString('ar-SY')}</p>
         </div>
-        <button disabled={locked} onclick={() => attempt(async () => restore(await loadSlot(slot.id)))}>تحميل</button>
+        <button class="shrink-0" aria-describedby={`slot-${slot.id}`} disabled={locked} onclick={() => attempt(async () => restore(await loadSlot(slot.id)))}>تحميل</button>
       </div>
     {:else}
       <p class="text-sm text-[var(--c-text-2)]">لم تُحفظ نسخ يدوية بعد.</p>
@@ -166,9 +173,9 @@
         {#if step}
           <p class="font-bold">{card?.titleAr ?? 'توقيع قرارات الدور'}</p>
           {#if step.action.kind === 'turn'}
-            <p>رفع الأجور <bdi>{step.action.directives.wageBumpPercent}%</bdi> · استثمار الكهرباء <bdi>{step.action.directives.gridCapExUSD.toLocaleString('en-US')}$</bdi> · المشاريع {step.action.directives.provincialProjects.length}</p>
+            <p>رفع الأجور <bdi dir="ltr">{step.action.directives.wageBumpPercent}%</bdi> · استثمار الكهرباء <bdi dir="ltr">${step.action.directives.gridCapExUSD.toLocaleString('en-US')}</bdi> · المشاريع {step.action.directives.provincialProjects.length}</p>
             <details>
-              <summary>جميع القرارات التقنية</summary>
+              <summary class="min-h-11 cursor-pointer py-2">جميع القرارات التقنية</summary>
               <pre dir="ltr" class="whitespace-pre-wrap break-all text-left text-xs">{JSON.stringify(step.action.directives, null, 2)}</pre>
             </details>
           {:else if step.action.kind === 'option'}
@@ -176,12 +183,12 @@
           {:else}
             <p>تعذّرت الاستجابة للأزمة</p>
           {/if}
-          <p>الخزينة <bdi>{step.treasurySYP.toLocaleString('en-US')}</bdi> ل.س · الاحتياطي <bdi>{step.reservesUSD.toLocaleString('en-US')}$</bdi></p>
-          <p>الثقة <bdi>{step.trust}%</bdi> · الكهرباء <bdi>{step.power}</bdi> ساعة يومياً</p>
+          <p>الخزينة <bdi dir="ltr">{step.treasurySYP.toLocaleString('en-US')}</bdi> ل.س · الاحتياطي <bdi dir="ltr">${step.reservesUSD.toLocaleString('en-US')}</bdi></p>
+          <p>الثقة <bdi dir="ltr">{step.trust}%</bdi> · الكهرباء <bdi dir="ltr">{step.power}</bdi> ساعة يومياً</p>
         {:else}
           <p>نقطة البداية</p>
         {/if}
-        <div class="flex flex-wrap gap-2">
+        <div class="actions">
           <button onclick={() => attempt(() => {
             const result = replayCampaign(run, position);
             status = 'تطابقت مؤشرات الإعادة حتى الدور ' + result.turnNumber;
@@ -198,11 +205,18 @@
 <style>
   .archive { line-height: 1.65; }
   fieldset { min-width: 0; }
+  dt { color: var(--c-muted); }
+  dd { font-weight: bold; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  @media (max-width: 639px) {
+    .actions button { flex: 1 1 auto; font-size: .875rem; padding-inline: .5rem; }
+    .actions .primary { flex-basis: 100%; }
+  }
   h2 { font-size: 1.15rem; font-weight: bold; margin: 1.4rem 0 .6rem; }
-  .box { display: grid; gap: .75rem; background: var(--c-panel); padding: 1rem; border: 1px solid var(--c-line); }
+  .box { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; background: var(--c-panel); padding: 1rem; border: 1px solid var(--c-line); }
   input:not([hidden]) { width: 100%; background: var(--c-bg); border: 1px solid var(--c-line-strong); min-height: 44px; padding-inline: .6rem; accent-color: var(--c-accent); }
-  button { font-weight: bold; background: var(--c-bg); border: 1px solid var(--c-line-strong); min-height: 44px; padding-inline: .9rem; }
+  button { cursor: pointer; font-weight: bold; background: var(--c-bg); border: 1px solid var(--c-line-strong); min-height: 44px; padding-inline: .9rem; }
   button:enabled:hover, button:focus-visible { border-color: var(--c-accent); }
-  button:disabled { opacity: .5; }
+  button:disabled { cursor: default; opacity: .5; }
   .primary { color: var(--c-ink); background: var(--c-text); }
 </style>

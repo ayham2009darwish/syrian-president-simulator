@@ -2,12 +2,11 @@
   import CampaignArchive from './CampaignArchive.svelte';
   import { saveWarning } from '../stores/campaign';
   import { cubicInOut } from 'svelte/easing';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
   import { analyticsStore } from '../stores/analytics-store';
   import { difficultyNames } from '../engine/policy';
-  let level = $state<keyof typeof difficultyNames>('normal');
   import { startNewGame as startNewGameSession } from '../stores/new-game';
   import { versionStore } from '../stores/version-store';
   import { theme } from '../stores/theme-store';
@@ -19,7 +18,7 @@
   import GroupDivider from './kit/GroupDivider.svelte';
   import SettingsToggle from './flow/SettingsToggle.svelte';
   import KbdHint from './flow/KbdHint.svelte';
-  import { hasModifierKey, isTypingTarget } from './flow/kbd';
+  import { hasModifierKey } from './flow/kbd';
   import './flow/flow-desktop.css';
   import { shellLayout } from './shell/viewport';
   import { PROJECT_LINKS } from '../project-links';
@@ -51,6 +50,19 @@
   const totalAchievementsCount = MAIN_ACHIEVEMENTS.length;
 
   let archiveOpen = $state(false);
+  let level = $state<keyof typeof difficultyNames>('normal');
+  let difficultySelect: HTMLSelectElement;
+  let archiveButton = $state<HTMLButtonElement>();
+  let restartButton = $state<HTMLButtonElement>();
+
+  async function returnToMenu(): Promise<void> {
+    const fromArchive = archiveOpen;
+    archiveOpen = false;
+    menuView = 'main';
+    await tick();
+    (fromArchive ? archiveButton : restartButton)?.focus();
+  }
+
   let menuView = $state<'main' | 'settings' | 'themes' | 'restart'>('main');
   let iosInstallHintOpen = $state(false);
   let canInstallApp = $derived(!$pwaStore.isInstalled && ($pwaStore.canInstall || $pwaStore.isIos));
@@ -89,6 +101,7 @@
   $effect(() => {
     if ($uiStore.isSettingsOpen && !wasSettingsOpen) {
       archiveOpen = false;
+      level = $gameStore.difficulty ?? 'normal';
       menuView = 'main';
       iosInstallHintOpen = false;
       uiStore.setRestartModal(false);
@@ -125,12 +138,13 @@
     if (e.key !== 'Tab') {
       e.stopPropagation();
     }
-    if (hasModifierKey(e) || isTypingTarget(e.target)) return;
+    if (hasModifierKey(e) || e.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (archiveOpen) {
-        archiveOpen = false;
+      if (archiveOpen || menuView === 'restart') {
+        fx('cancel');
+        void returnToMenu();
       } else if ((menuView === 'settings' || menuView === 'themes') && openedFromGear) {
         closeSettings(true);
       } else if (menuView !== 'main') {
@@ -182,7 +196,7 @@
     }
   }
 
-  function startNewGame(): void {
+  async function startNewGame(): Promise<void> {
     if (!$uiStore.hasStartedGame) {
       confirmNewGame();
       return;
@@ -190,6 +204,8 @@
     fx('tap');
     iosInstallHintOpen = false;
     menuView = 'restart';
+    await tick();
+    difficultySelect?.focus();
   }
 
   function openAbout(): void {
@@ -252,6 +268,21 @@
   }
 </script>
 
+{#snippet chooseDifficulty()}
+  <label class="flex w-full shrink-0 items-center justify-between gap-3 text-sm font-bold text-[var(--c-text-2)]">
+    صعوبة اللعبة الجديدة
+    <select
+      class="min-h-11 min-w-28 cursor-pointer border border-[var(--c-line-strong)] bg-[var(--c-panel)] px-3 text-[var(--c-text)]"
+      bind:this={difficultySelect}
+      bind:value={level}
+    >
+      {#each Object.entries(difficultyNames) as [key, name]}
+        <option value={key}>{name}</option>
+      {/each}
+    </select>
+  </label>
+{/snippet}
+
 <!-- Hidden placeholder: keeps the legacy deck CSS selectors away from the curtain. -->
 <div class="hidden" aria-hidden="true"></div>
 
@@ -262,7 +293,7 @@
     role="dialog"
     tabindex="-1"
     aria-modal="true"
-    aria-label="الإعدادات"
+    aria-label={archiveOpen ? 'أرشيف الحملات' : menuView === 'restart' ? 'تأكيد إعادة التشغيل' : menuView === 'main' ? 'القائمة الرئيسية' : 'الإعدادات'}
     dir="rtl"
     onkeydown={handleCurtainKeydown}
     class="pointer-events-auto fixed inset-0 z-[150] flex overflow-clip bg-[var(--c-bg)] text-[var(--c-text)] select-none font-arabic {isDesktop
@@ -271,16 +302,16 @@
     style="visibility: visible;"
   >
     {#if archiveOpen}
-      <CampaignArchive back={() => archiveOpen = false} resume={() => closeSettings(false)} />
+      <CampaignArchive back={returnToMenu} resume={() => closeSettings(false)} />
     {:else if isDesktop}
       <!-- Desktop Start-side composed column (clamp(380px, 26vw, 520px)) -->
       <div
-        class="relative z-10 flex h-full w-[var(--flow-title-col-w)] shrink-0 flex-col justify-between overflow-hidden border-e border-[var(--c-line-strong)] border-t-2 {menuView === 'restart'
+        class="relative z-10 flex h-full w-[var(--flow-title-col-w)] shrink-0 flex-col justify-between overflow-y-auto border-e border-[var(--c-line-strong)] border-t-2 {menuView === 'restart'
           ? 'border-t-[var(--c-neg)]'
           : 'border-t-[var(--c-accent)]'} bg-[var(--c-bg)] px-[clamp(22px,2.2vw,40px)] py-[clamp(18px,2.2vh,36px)]"
       >
         {#if menuView === 'main'}
-          <div class="my-auto flex min-h-0 flex-col justify-center py-2">
+          <div class="my-auto flex shrink-0 flex-col py-2">
             <header class="flex flex-col gap-2 text-start">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
@@ -336,14 +367,6 @@
               {/if}
             </header>
 
-            <label class="mt-4 flex w-full items-center justify-between gap-3 text-[var(--c-text-2)]">
-              صعوبة اللعبة الجديدة
-              <select class="kit-btn sec min-h-11 px-4 bg-[var(--c-panel)]" bind:value={level}>
-                {#each Object.entries(difficultyNames) as [key, name]}
-                  <option value={key}>{name}</option>
-                {/each}
-              </select>
-            </label>
             <nav class="mt-6 flex w-full flex-col gap-2.5" aria-label="القائمة الرئيسية">
               {#if hasSave}
                 <button
@@ -363,12 +386,14 @@
                 <button
                   type="button"
                   onclick={startNewGame}
+                  bind:this={restartButton}
                   style="min-height: var(--flow-btn-pri-h);"
                   class="kit-btn sec w-full bg-[var(--c-panel)] px-4 text-[var(--flow-fs-md)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                 >
                   لعبة جديدة
                 </button>
               {:else}
+                {@render chooseDifficulty()}
                 <button
                   type="button"
                   onclick={startNewGame}
@@ -415,7 +440,7 @@
               >
                 الإعدادات
               </button>
-                <button type="button" onclick={() => archiveOpen = true}
+                <button type="button" bind:this={archiveButton} onclick={() => archiveOpen = true}
                   class="kit-btn sec min-h-11 bg-[var(--c-panel)] px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]">
                   الحفظ والإعادة
                 </button>
@@ -690,12 +715,13 @@
             {/if}
           </header>
 
-          <div class="scroll-area my-auto flex min-h-0 flex-1 flex-col justify-center gap-3 overflow-y-auto py-4">
+          <div class="scroll-area my-auto flex min-h-0 flex-1 flex-col justify-center-safe gap-3 overflow-y-auto py-4">
             <div class="border border-[var(--c-line)] bg-[var(--c-panel)] p-5 text-start">
               <p class="text-[var(--flow-fs-md)] font-bold leading-[1.65] text-[var(--c-text)]">
-                ستفقد كلّ التقدم الذي أجريته في اللعبة، وستعود الدولة إلى الدور الأول.
+                ستحلّ اللعبة الجديدة محلّ الحملة الحالية وتبدأ من الدور الأول. ستبقى النسخ اليدوية في الأرشيف.
               </p>
             </div>
+            {@render chooseDifficulty()}
           </div>
 
           <footer class="shrink-0 flex flex-col gap-2.5 border-t border-[var(--c-line)] pt-3">
@@ -714,7 +740,7 @@
                 data-autofocus
                 onclick={() => {
                   fx('tap');
-                  menuView = 'main';
+                  void returnToMenu();
                 }}
                 style="min-height: var(--flow-btn-h);"
                 class="kit-btn sec flex w-full items-center justify-center gap-2 bg-[var(--c-panel)] px-3 text-[var(--flow-fs-sm)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
@@ -757,12 +783,12 @@
         </svg>
       </div>
     {:else}
-      <!-- Phone Portrait & Landscape (approved layouts — untouched) -->
+      <!-- Phone portrait and landscape -->
       <div
         class="pointer-events-none fixed inset-x-2 flex items-center justify-center phone-l:inset-4 {menuView === 'main'
           ? hasSave
-            ? 'top-[176px] bottom-[292px] phone-l:top-3 phone-l:bottom-12'
-            : 'top-[140px] bottom-[240px] phone-l:top-3 phone-l:bottom-12'
+            ? 'top-[176px] bottom-[388px] phone-l:top-3 phone-l:bottom-12'
+            : 'top-[140px] bottom-[388px] phone-l:top-3 phone-l:bottom-12'
           : 'inset-y-12 opacity-35'}"
         aria-hidden="true"
       >
@@ -783,7 +809,7 @@
       </div>
 
       {#if menuView === 'main'}
-        <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] phone-l:mx-auto phone-l:w-full phone-l:max-w-[780px] phone-l:grid phone-l:grid-cols-[minmax(0,1fr)_320px] phone-l:grid-rows-[1fr_auto] phone-l:items-center phone-l:gap-x-8 phone-l:gap-y-2 phone-l:px-6 phone-l:py-3">
+        <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] phone-l:mx-auto phone-l:w-full phone-l:max-w-[780px] phone-l:grid phone-l:grid-cols-[minmax(0,1fr)_320px] phone-l:grid-rows-[1fr_auto] phone-l:items-center phone-l:gap-x-8 phone-l:gap-y-2 phone-l:px-6 phone-l:py-3">
           <header class="shrink-0 flex flex-col gap-1.5 pt-1 text-start phone-l:col-start-1 phone-l:row-start-1 phone-l:pt-0">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
@@ -852,11 +878,13 @@
               <button
                 type="button"
                 onclick={startNewGame}
+                bind:this={restartButton}
                 class="kit-btn sec min-h-[46px] w-full bg-[var(--c-bg)] px-4 text-[14px] phone-l:min-h-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
               >
                 لعبة جديدة
               </button>
             {:else}
+              {@render chooseDifficulty()}
               <button
                 type="button"
                 onclick={startNewGame}
@@ -898,7 +926,7 @@
             >
               الإعدادات
             </button>
-              <button type="button" onclick={() => archiveOpen = true}
+              <button type="button" bind:this={archiveButton} onclick={() => archiveOpen = true}
                   class="kit-btn sec min-h-11 bg-[var(--c-panel)] px-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]">
                   الحفظ والإعادة
                 </button>
@@ -1167,12 +1195,13 @@
               {/if}
             </header>
 
-            <div class="scroll-area min-h-0 flex-1 overflow-y-auto flex flex-col justify-center gap-2.5 py-4">
+            <div class="scroll-area min-h-0 flex-1 overflow-y-auto flex flex-col justify-center-safe gap-2.5 py-4">
               <div class="border border-[var(--c-line)] bg-[var(--c-panel)] p-4 text-start">
                 <p class="text-[13.5px] font-bold leading-[1.6] text-[var(--c-text)]">
-                  ستفقد كلّ التقدم الذي أجريته في اللعبة، وستعود الدولة إلى الدور الأول.
+                  ستحلّ اللعبة الجديدة محلّ الحملة الحالية وتبدأ من الدور الأول. ستبقى النسخ اليدوية في الأرشيف.
                 </p>
               </div>
+              {@render chooseDifficulty()}
             </div>
 
             <footer class="shrink-0 flex flex-col gap-2 border-t border-[var(--c-line)] pt-2.5">
@@ -1189,7 +1218,7 @@
                   type="button"
                   onclick={() => {
                     fx('tap');
-                    menuView = 'main';
+                    void returnToMenu();
                   }}
                   class="kit-btn sec min-h-11 w-full bg-[var(--c-panel)] px-3 text-[13px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                 >
@@ -1219,3 +1248,16 @@
     <span role="alert">{$saveWarning}</span> · فتح الأرشيف
   </button>
 {/if}
+
+<style>
+  /* The chamfer clips external outlines. Keep the keyboard ring inside it. */
+  .btn-primary-chamfer:focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: -5px;
+  }
+
+  .btn-primary-chamfer,
+  .btn-primary-chamfer span {
+    color: var(--c-ink);
+  }
+</style>
