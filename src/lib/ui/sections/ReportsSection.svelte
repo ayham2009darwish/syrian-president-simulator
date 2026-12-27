@@ -7,6 +7,7 @@
 
   const tabs: SubTabItem[] = [
     { id: 'general', label: 'المؤشرات' },
+    { id: 'dashboard', label: 'التحليل' },
     { id: 'ministries', label: 'الحقائب' },
     { id: 'commissions', label: 'اللجان' },
     { id: 'governorates', label: 'المحافظات' },

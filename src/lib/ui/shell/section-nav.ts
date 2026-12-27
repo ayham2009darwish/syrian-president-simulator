@@ -21,7 +21,7 @@ const developmentPages: Record<string, DevelopmentPage> = {
   terminateDeal: 'trade',
 };
 export type GovernanceTab = 'decrees' | 'stances' | 'assets';
-export type ReportsTab = 'general' | 'ministries' | 'commissions' | 'governorates';
+export type ReportsTab = 'general' | 'dashboard' | 'ministries' | 'commissions' | 'governorates';
 
 export interface SectionNavState {
   treasuryTab: TreasuryTab;
@@ -302,6 +302,7 @@ function applySubTab(section: SectionId, subTab?: string): void {
   } else if (
     section === 'stats' &&
     (subTab === 'general' ||
+      subTab === 'dashboard' ||
       subTab === 'ministries' ||
       subTab === 'commissions' ||
       subTab === 'governorates')
