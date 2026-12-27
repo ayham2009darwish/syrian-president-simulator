@@ -96,3 +96,19 @@ gameStore.commitTurn(getDefaultTurnDirectives());
 assert.deepEqual(replayCampaign(generated).activeEvents, generated.game.activeEvents);
 activateCampaign(saved);
 console.log('Seeded draw, ordered replay, divergent checkpoints, branches and Ironman passed.');
+{
+  const { executeTurnLifecycle } = await import('../src/lib/engine/turn-manager');
+  const next = executeTurnLifecycle(createInitialGameState(23), { ...getDefaultTurnDirectives(),
+    partner: 'iraq', construction: { province: 'aleppo', sector: 'wood', builder:'local' } });
+  const archive = startCampaign(next);
+  assert.deepEqual(decodeCampaign(JSON.stringify(archive)).game.industry, next.industry);
+  for (const changes of [{relations:{deals:[{}]}}, {economy:{regions:{}}},
+    {industry:{...next.industry,assets:[{...next.industry!.assets[0],sector:'unknown'}]}},
+    {statistics:[{turn:0}]}]) {
+    assert.throws(()=>decodeCampaign(JSON.stringify({...archive, game:{...next,...changes}})));
+  }
+  for (const draft of [{construction:{sector:'missing'}},{credit:'unknown'},{taxes:{personal:100}}]) {
+    assert.throws(()=>decodeCampaign(JSON.stringify({...archive,draft})));
+  }
+  console.log('Invalid contracts, credit, accounts, regional data and history rejected.');
+}

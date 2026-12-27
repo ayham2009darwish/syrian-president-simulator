@@ -1,8 +1,10 @@
+import { builders, sectors } from '../engine/development';
+import { allowances, creditNames, partners, difficultyNames } from '../engine/policy';
 import { syncNationalPower } from '../engine/energy';
 import { validScoreHistory } from '../engine/national-score';
 import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
-import { MAX_TURNS } from '../engine/constants';
+import { MAX_TURNS, BASELINE_GOVERNORATES } from '../engine/constants';
 import { ALL_EVENTS } from '../engine/deck';
 import { validateOptionAvailability } from '../engine/events';
 import { getDefaultTurnDirectives } from '../engine/turn-manager';
@@ -59,6 +61,65 @@ export function upgradeLegacyGame(game: GameState): void {
   }
 }
 
+function validContract(order: unknown): boolean {
+  return record(order) && typeof order.builder === 'string' && Object.hasOwn(builders, order.builder)
+    && typeof order.sector === 'string' && Object.hasOwn(sectors, order.sector)
+    && typeof order.province === 'string' && Object.hasOwn(BASELINE_GOVERNORATES, order.province);
+}
+
+function numericFields(value: unknown, fields: string) {
+  return record(value) && fields.split(' ').every(k => Number.isFinite(value[k]));
+}
+
+function validateExtensions(s: GameState) {
+  requireSave(s.difficulty === undefined || Object.hasOwn(difficultyNames, s.difficulty));
+  const industry = s.industry;
+  if (industry !== undefined) {
+    requireSave(numericFields(industry, 'jobs constructionIndex soldUSD outputUSD importedUSD upkeepUSD') &&
+      industry.constructionIndex > 0 && industry.jobs >= 0 && record(industry.inventory) &&
+      Object.values(industry.inventory).every(n => Number.isFinite(n) && n >= 0));
+    requireSave(Array.isArray(industry.assets) && industry.assets.length <= MAX_TURNS+1);
+    const ids = new Set<string>();
+    for (const asset of industry.assets) {
+      requireSave(validContract(asset) && typeof asset.id === 'string' && !ids.has(asset.id) &&
+        numericFields(asset, 'start duration progress delays priceUSD condition output employed profitUSD') &&
+        Number.isInteger(asset.duration) && asset.duration > 0 && asset.progress >= 0 &&
+        asset.progress <= asset.duration && asset.priceUSD >= 0 && asset.output >= 0 && asset.employed >= 0 &&
+        asset.condition >= 0 && asset.condition <= 1);
+      ids.add(asset.id);
+    }
+  }
+  if (s.relations !== undefined) {
+    const f = s.relations;
+    requireSave(numericFields(f, 'breaches completed') && numericFields(f.trust, Object.keys(partners).join(' ')) &&
+      Object.values(f.trust).every(x=>Number.isFinite(x) && x>=0 && x<=100) && Array.isArray(f.deals));
+    const seen = new Set<string>();
+    for (const deal of f.deals) {
+      requireSave(numericFields(deal,'start end tradeUSD') && Object.hasOwn(partners,deal.partner) &&
+        !seen.has(deal.partner) && deal.end >= deal.start && deal.tradeUSD >= 0);
+      seen.add(deal.partner);
+    }
+  }
+  if (s.economy !== undefined) {
+    const e = s.economy;
+    requireSave(numericFields(e,'nominalGDPUSD realGDPUSD growthPct inflationPct priceIndex employmentPct participationPct povertyPct confidence informalPct debtRatioPct coverageMonths producerInflationPct consumptionUSD investmentUSD governmentUSD exportsUSD importsUSD industryUSD agricultureUSD perCapitaUSD educationPct healthPct environmentPct depositsUSD loansUSD badLoanPct interestPct capitalUSD foreignInvestmentUSD population availableReturns naturalIncrease graduates purchasingPower diversification') &&
+      e.priceIndex > 0 && e.availableReturns >= 0 && e.employmentPct >= 0 && e.employmentPct <= 100 && record(e.regions));
+    for (const id of Object.keys(s.governorates)) {
+      requireSave(numericFields(e.regions[id], 'gdpUSD employmentPct housing rentUSD education water roads environment industryUSD agricultureUSD budgetSYP satisfaction health poverty corruption'));
+    }
+  }
+  if (s.statistics !== undefined) {
+    requireSave(Array.isArray(s.statistics) && s.statistics.length <= MAX_TURNS);
+    let last = 0;
+    for (const sample of s.statistics) {
+      requireSave(numericFields(sample, 'turn treasury reserves fx inflation gdp perCapita debt taxes spending jobs poverty trust corruption power restoration industry agriculture imports exports people returns') &&
+        Number.isInteger(sample.turn) && sample.turn > last && sample.turn < s.turnNumber &&
+        Array.isArray(sample.notes) && sample.notes.every(key => typeof key === 'string'));
+      last = sample.turn;
+    }
+  }
+}
+
 export function readGame(input: unknown, legacy = false): GameState {
   requireSave(record(input) && record(input.governorates) && Object.keys(input.governorates).length);
   requireSave(Number.isInteger(input.turnNumber) && Number(input.turnNumber) >= 1 &&
@@ -85,6 +146,7 @@ export function readGame(input: unknown, legacy = false): GameState {
     requireSave(energy.renewableMW >= 0 && energy.renewableMW <= 40_000 &&
       energy.conventionalMW === state.macro.gridCapacityMW);
   }
+  validateExtensions(state);
   syncNationalPower(state);
   requireSave(state.enactedDecrees?.every(id => typeof id === 'string'));
   requireSave(state.facilities.every(record));
@@ -115,6 +177,17 @@ export function readDraft(input: unknown, legacy = false): TurnDirectives {
   requireSave(record(input));
   fill(input, getDefaultTurnDirectives());
   const draft = input as unknown as TurnDirectives;
+  if (draft.taxes !== undefined) {
+    const t = draft.taxes;
+    requireSave(numericFields(t,'personal consumption customs property') && Object.hasOwn(allowances,t.allowance)
+      && [t.personal,t.consumption,t.customs,t.property].every(v => Number.isInteger(v) && v >= 0 && v <= 20));
+  }
+  requireSave(draft.construction === undefined || validContract(draft.construction));
+  requireSave(draft.credit === undefined || Object.hasOwn(creditNames, draft.credit));
+  requireSave(draft.partner === undefined || Object.hasOwn(partners, draft.partner));
+  for (const flag of [draft.terminateDeal,draft.importMaterials,draft.maintainAssets,draft.wageRecurring]) {
+    requireSave(flag === undefined || typeof flag === 'boolean');
+  }
   for (const list of [draft.activePoliticalActions, draft.provincialProjects, draft.signedFacilityIds,
     draft.signedLoanIds, draft.executedMortgageIds, draft.terminatedLoanIds]) {
     requireSave(list.every(id => typeof id === 'string'));
