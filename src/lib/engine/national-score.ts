@@ -3,7 +3,7 @@ import type { GameState } from './types';
 /** A row contains the eleven *unrounded* pillar contributions at one close.
  * The column order and targets are part of the versioned scoring rules. */
 export const SCORE_VERSION = 2;
-export const EXCELLENCE_TARGET = 92;
+export const EXCELLENCE_TARGET = 94.9;
 export type ScoreHistory = { version: typeof SCORE_VERSION; rows: number[][] };
 
 type Indicators = {
