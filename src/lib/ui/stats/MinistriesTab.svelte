@@ -60,6 +60,17 @@
               <div class="mt-0.5 text-[11.5px] leading-[1.4] text-[var(--c-muted)]">
                 الوزير: <span class="text-[var(--c-text-2)]">{min.ministerNameAr}</span>
               </div>
+              {#if min.performance}
+                <details class="mt-1 text-[12px] leading-6 text-[var(--c-text-2)]">
+                  <summary class="cursor-pointer font-bold text-[var(--c-accent)]">أداء الوزارة</summary>
+                  <dl>
+                    {#each Object.entries({ 'القدرة الإدارية': min.performance.capacity, 'الفساد': min.performance.corruption, 'الاستقلالية': min.performance.independence, 'الرضا العام': min.performance.satisfaction }) as [label, value]}
+                      <div class="flex justify-between gap-2"><dt>{label}</dt><dd><bdi dir="ltr">{Math.round(value)}%</bdi></dd></div>
+                    {/each}
+                    <div class="flex flex-wrap justify-between gap-1"><dt>الموازنة</dt><dd><bdi dir="ltr">{(min.allocatedBudgetSYP / 1e9).toFixed(2)}</bdi> مليار ل.س</dd></div>
+                  </dl>
+                </details>
+              {/if}
             </td>
             <td class="w-24 px-3 py-2 text-end align-middle">
               <div class="flex flex-col items-end gap-1">

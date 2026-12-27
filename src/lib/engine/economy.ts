@@ -1,3 +1,4 @@
+import { specializations } from './demography';
 import { cap, taxDefaults } from './policy';
 import type { GameState, TurnDirectives } from './types';
 
@@ -16,6 +17,7 @@ export interface Economy {
   importsUSD: number; industryUSD: number; agricultureUSD: number; perCapitaUSD: number;
   educationPct: number; healthPct: number; environmentPct: number; depositsUSD: number; loansUSD: number;
   badLoanPct: number; interestPct: number; capitalUSD: number; foreignInvestmentUSD: number;
+  naturalIncrease: number; graduates: number; diversification: number; purchasingPower: number;
   population: number; regions: Record<string, Region>; availableReturns: number;
 }
 export interface Observation {
@@ -28,7 +30,8 @@ export interface Observation {
 
 // Six-month flows in current dollars, annual GDP stocks reported over the trailing two periods.
 // Opening annual output and all behavioural coefficients are scenario assumptions.
-export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives) {
+export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
+  demographics: { naturalIncrease: number; graduates: number }) {
   const prev = before.economy;
   const m = s.macro, a = s.lastTurnAudit!, assets = s.industry!;
   const govs = Object.values(s.governorates);
@@ -88,7 +91,15 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives)
   const improvedLand = assets.assets.filter(a => a.progress === a.duration && a.sector === 'irrigation' && a.condition > .5).length;
   const agricultureUSD = Math.round(realGDPUSD * (.15 + Math.min(.035, improvedLand * .002) + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 : 0)));
   const regions: Record<string, Region> = {};
-  const weights = govs.map(g => g.population * (.4 + g.reconstructionScore + (24 - g.dailyBlackoutHours) / 24));
+  const localOutput = govs.map(g => assets.assets.reduce((n,a) =>
+    n + (g.id === a.province ? a.output * 350_000 : 0), 0));
+  const weights = govs.map((g,i) => g.population * (.4 + g.reconstructionScore + (24 - g.dailyBlackoutHours) / 24) + localOutput[i] / 400);
+  const productionWeights = govs.map((g,i) => weights[i] * (specializations[g.id]?.[1] ?? 1) + localOutput[i] / 75);
+  const totalManufacturing = productionWeights.reduce((n,w)=>n+w,0);
+  const industryShare = industryUSD / Math.max(1, realGDPUSD);
+  const farmShare = agricultureUSD / Math.max(1, realGDPUSD);
+  const diversification = cap(150 * (1 - industryShare ** 2 - farmShare ** 2 - (1 - industryShare - farmShare) ** 2));
+  const purchasingPower = 100 * m.civilServiceWageSYP / Math.max(1,m.monthlyFoodBasketSYP);
   const total = weights.reduce((n,w) => n+w,0);
   const land = govs.map(g => g.totalArableHectares * (1 + .15 * assets.assets.filter(a =>
     a.sector === 'irrigation' && a.province === g.id && a.progress === a.duration && a.condition > .5).length));
@@ -109,13 +120,13 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives)
       housing, rentUSD: Math.round(70 * g.population / Math.max(1, housing * 5)), education, health,
       water: cap(28 + g.reconstructionScore * 48 + count('water') * 12),
       roads: cap(24 + g.reconstructionScore * 48 + (count('roads') + count('bridge') + count('rail')) * 9),
-      environment, industryUSD: industryUSD * share, agricultureUSD: agricultureUSD * land[i] / Math.max(1, arable),
+      environment, industryUSD: industryUSD * productionWeights[i] / Math.max(1,totalManufacturing), agricultureUSD: agricultureUSD * land[i] / Math.max(1, arable),
       budgetSYP: a.operatingExpendedSYP * g.population / Math.max(1,population), satisfaction: cap((m.civicTrust + 100 - g.prri) / 2),
       poverty: cap(povertyPct + g.prri / 10 - g.reconstructionScore * 6), corruption: cap(m.systemicCorruption + (g.prri - 35) / 5),
     };
   }
   const average = (field: keyof Region) => govs.reduce((sum,g) => sum + regions[g.id][field] * g.population / Math.max(1,population),0);
-  s.economy = { realGDPUSD, nominalGDPUSD, growthPct, inflationPct, priceIndex, employmentPct, participationPct,
+  s.economy = { ...demographics, diversification, purchasingPower, realGDPUSD, nominalGDPUSD, growthPct, inflationPct, priceIndex, employmentPct, participationPct,
     povertyPct, confidence, informalPct, debtRatioPct, coverageMonths, producerInflationPct, consumptionUSD,
     investmentUSD, governmentUSD, exportsUSD, importsUSD, industryUSD, agricultureUSD,
     perCapitaUSD: Math.round(realGDPUSD / Math.max(1,population)), educationPct: average('education'), healthPct: average('health'),

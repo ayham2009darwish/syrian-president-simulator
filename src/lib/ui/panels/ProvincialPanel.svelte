@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { specializations } from '../../engine/demography';
   import { regionalLayers } from '../map/region-layers';
   import { LOCAL_GRID } from '../../engine/energy';
   import { quoteRepair } from '../../engine/provincial-capital';
@@ -504,6 +505,7 @@
     <Meters items={meterItems} columns={4} flush />
     <details class="mt-2 border border-[var(--c-line)] bg-[var(--c-panel)] text-[13px]">
       <summary class="cursor-pointer py-3 px-3 font-bold text-[var(--c-text)]">التنمية في {node.nameAr}</summary>
+      <p class="px-3 pb-2 text-[var(--c-muted)]">التخصص الابتدائي · {specializations[node.id]?.[0]}</p>
       <dl class="px-3 pb-2">
         {#each regionalLayers as item}
           {@const value = item.read(node,$gameStore)}

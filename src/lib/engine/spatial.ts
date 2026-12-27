@@ -214,7 +214,8 @@ export function updateClearanceProgress(state: GameState, clearedPoints: number)
  */
 export function processInterProvincialMigration(
   governorates: Record<string, GovernorateNode>,
-  previous?: import('./economy').Economy
+  previous?: import('./economy').Economy,
+  restitution?: import('./types').TurnDirectives['propertyRestitution']
 ): MigrationSummary {
   let totalDisplacedMigrants = 0;
   let totalReturnees = 0;
@@ -231,10 +232,13 @@ export function processInterProvincialMigration(
       const flightRatio = node.tier === 'REVOLT' ? 0.03 : 0.015;
       const fledCount = Math.round(node.population * flightRatio);
       if (fledCount > 1000 && targetSafe.length > 0) {
+        const skilled = Math.min(node.skilledLaborCount, Math.round(node.skilledLaborCount * fledCount / node.population));
+        node.skilledLaborCount -= skilled;
         node.population -= fledCount;
         node.idpPopulation = Math.max(0, (node.idpPopulation ?? 0) - fledCount);
         for (const [i, dest] of targetSafe.entries()) {
           const perDest = Math.floor(fledCount / targetSafe.length) + Number(i < fledCount % targetSafe.length);
+          dest.skilledLaborCount += Math.floor(skilled / targetSafe.length) + Number(i < skilled % targetSafe.length);
           dest.population += perDest;
           dest.idpPopulation = (dest.idpPopulation ?? 0) + perDest;
           if (perDest > 0) flows.push({ fromId: node.id, toId: dest.id, count: perDest, kind: 'flight' });
@@ -248,7 +252,8 @@ export function processInterProvincialMigration(
     if (node.reconstructionScore >= 0.55 && node.dailyBlackoutHours <= 16 && node.tier === 'CALM') {
       const local = previous?.regions[node.id];
       const returneeRate = local
-        ? .01 * Math.min(1, local.housing * 5.5 / Math.max(1, node.population), local.employmentPct / 80)
+        ? .01 * Math.min(1, local.housing * 5.5 / Math.max(1, node.population), local.employmentPct / 80,
+          .5 + (local.education + local.health) / 220) * (restitution === 'MONETIZE_AS_STATE_LAND' ? .65 : 1)
         : .01;
       const newReturnees = Math.min((previous?.availableReturns ?? 4e6) - totalReturnees, Math.round(node.population * returneeRate));
       if (newReturnees > 0) {

@@ -1,3 +1,4 @@
+import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
 import { supplyElectricity, syncNationalPower } from './energy';
@@ -929,7 +930,8 @@ export function simulateTurnTransitions(
   // pulled back into RIOT by a neighbour, breaking the accord's guarantee.
   applyForcedTiers();
 
-  next.lastMigrationReport = processInterProvincialMigration(next.governorates, currentState.economy);
+  const demographics = renewPopulation(next, directives);
+  next.lastMigrationReport = processInterProvincialMigration(next.governorates, currentState.economy, directives.propertyRestitution);
   syncNationalPower(next);
   // Accumulate gov-to-gov legs into the persistent ledger (runs on a discarded
   // clone during previews, so only committed turns persist history).
@@ -978,7 +980,7 @@ export function simulateTurnTransitions(
   }
 
   institutionalReview(next, directives);
-  closeEconomy(currentState, next, directives);
+  closeEconomy(currentState, next, directives, demographics);
   return next;
 }
 
