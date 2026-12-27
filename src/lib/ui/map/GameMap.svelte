@@ -929,7 +929,7 @@
       rows: node
         ? isDesktop
           ? [
-              ...(regional ? [{ label: regional.labelAr, value: badge.value + ' ' + regional.unit }] : []),
+              ...(regional ? [{ label: regional.labelAr, value: badge.value === '—' ? 'بعد أول دور' : badge.value + ' ' + regional.unit }] : []),
               { label: 'الاحتقان', value: `${Math.round(node.prri ?? 0)}` },
               {
                 label: 'ساعات الكهرباء',

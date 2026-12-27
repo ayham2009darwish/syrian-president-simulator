@@ -4,6 +4,9 @@ import { executeTurnLifecycle, getDefaultTurnDirectives } from '../src/lib/engin
 import { regionalLayers, regionalMap } from '../src/lib/ui/map/region-layers';
 const opening = createInitialGameState(105);
 assert.equal(regionalMap('gdp', opening)?.byId.damascus.badge.value, '—');
+for (const id of ['satisfaction', 'pollution']) {
+  assert.deepEqual(regionalMap(id, opening)?.byId.homs.badge,{value:'—',suffix:''});
+}
 const game = executeTurnLifecycle(opening, getDefaultTurnDirectives());
 assert.equal(new Set(regionalLayers.map(l => l.id)).size,18);
 for (const item of regionalLayers) {

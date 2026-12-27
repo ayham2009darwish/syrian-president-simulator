@@ -40,4 +40,3 @@ export function carryForward(d: TurnDirectives): TurnDirectives {
     ),
   };
 }
-
