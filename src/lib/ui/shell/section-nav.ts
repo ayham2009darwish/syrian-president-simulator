@@ -7,18 +7,32 @@ import {
 } from '../panels/shared';
 
 export type SectionId = 'provincial' | 'tax' | 'emergency' | 'decrees' | 'stats';
-export type TreasuryTab = 'revenue' | 'spending' | 'currency';
+export const treasuryTabs = ['revenue', 'spending', 'currency', 'development'] as const;
+export type TreasuryTab = typeof treasuryTabs[number];
+export type DevelopmentPage = 'construction' | 'operations' | 'policy' | 'trade';
+
+const developmentPages: Record<string, DevelopmentPage> = {
+  construction: 'construction',
+  maintainAssets: 'operations',
+  importMaterials: 'operations',
+  taxes: 'policy',
+  credit: 'policy',
+  partner: 'trade',
+  terminateDeal: 'trade',
+};
 export type GovernanceTab = 'decrees' | 'stances' | 'assets';
 export type ReportsTab = 'general' | 'ministries' | 'commissions' | 'governorates';
 
 export interface SectionNavState {
   treasuryTab: TreasuryTab;
+  developmentPage: DevelopmentPage;
   governanceTab: GovernanceTab;
   reportsTab: ReportsTab;
 }
 
 const DEFAULT_STATE: SectionNavState = {
   treasuryTab: 'revenue',
+  developmentPage: 'construction',
   governanceTab: 'decrees',
   reportsTab: 'general',
 };
@@ -30,6 +44,8 @@ function createSectionNavStore() {
     subscribe,
     setTreasuryTab: (tab: TreasuryTab) =>
       update((s) => (s.treasuryTab === tab ? s : { ...s, treasuryTab: tab })),
+    setDevelopmentPage: (developmentPage: DevelopmentPage) =>
+      update((s) => ({ ...s, developmentPage })),
     setGovernanceTab: (tab: GovernanceTab) =>
       update((s) => (s.governanceTab === tab ? s : { ...s, governanceTab: tab })),
     setReportsTab: (tab: ReportsTab) =>
@@ -76,6 +92,10 @@ export const OPTION_LOCATIONS: Record<string, OptionLocation> = {
   // الخزينة › العملة (tax.currency)
   moneyPrintingSYP: { section: 'tax', subTab: 'currency' },
   dollarAuctionUSD: { section: 'tax', subTab: 'currency' },
+
+  // الخزينة › التنمية
+  ...Object.fromEntries(Object.keys(developmentPages).map(key =>
+    [key, { section: 'tax', subTab: 'development' } as const])),
 
   // الدَّين (emergency)
   loans: { section: 'emergency' },
@@ -127,6 +147,7 @@ export const TREASURY_SUBTAB_KEYS: Record<TreasuryTab, string[]> = {
     'importSurge',
   ],
   currency: ['moneyPrintingSYP', 'dollarAuctionUSD'],
+  development: Object.keys(developmentPages),
 };
 
 export const GOVERNANCE_SUBTAB_KEYS: Record<GovernanceTab, string[]> = {
@@ -162,6 +183,13 @@ export const EMERGENCY_KEYS: string[] = [
 ];
 
 const EXTRA_OPTION_STATS: Record<string, string[]> = {
+  construction: ['reservesUSD', 'treasurySYP', 'productiveCapacityPct'],
+  importMaterials: ['reservesUSD'],
+  maintainAssets: ['reservesUSD'],
+  taxes: ['treasurySYP', 'annualInflationPct', 'taxCompliancePct'],
+  credit: ['annualInflationPct'],
+  partner: ['reservesUSD', 'sovereignLeverage'],
+  terminateDeal: ['reservesUSD', 'sovereignLeverage'],
   southernPolicy: ['unrestIndex', 'civicTrust', 'politicalCapital'],
   golanBorderStance: ['unrestIndex', 'civicTrust', 'treasurySYP'],
   propertyRestitution: ['reservesUSD', 'treasurySYP', 'civicTrust', 'unrestIndex'],
@@ -263,9 +291,9 @@ function applySubTab(section: SectionId, subTab?: string): void {
   if (!subTab) return;
   if (
     section === 'tax' &&
-    (subTab === 'revenue' || subTab === 'spending' || subTab === 'currency')
+    treasuryTabs.some((tab): boolean => tab === subTab)
   ) {
-    sectionNav.setTreasuryTab(subTab);
+    sectionNav.setTreasuryTab(subTab as TreasuryTab);
   } else if (
     section === 'decrees' &&
     (subTab === 'decrees' || subTab === 'stances' || subTab === 'assets')
@@ -313,6 +341,7 @@ export function openSection(id: SectionId | 'policies' | 'assets' | string, subT
 export function locateOption(optionKey: string): boolean {
   const loc = OPTION_LOCATIONS[optionKey];
   if (!loc) return false;
+  if (loc.subTab === 'development') sectionNav.setDevelopmentPage(developmentPages[optionKey]);
   openSection(loc.section, loc.subTab);
   return true;
 }
@@ -324,7 +353,7 @@ export function locateStatTarget(statId: string): OptionLocation | null {
   const order: SectionId[] = ['tax', 'decrees', 'emergency', 'provincial'];
   for (const section of order) {
     if (section === 'tax') {
-      for (const tab of ['revenue', 'spending', 'currency'] as TreasuryTab[]) {
+      for (const tab of treasuryTabs) {
         if (subTabHasRelated(statId, 'tax', tab)) return { section: 'tax', subTab: tab };
       }
     } else if (section === 'decrees') {
@@ -356,7 +385,7 @@ export function selectStatAndJump(statId: string): void {
   // the section and just align its sub-tab if the current sub-tab has none.
   if (currentSection && sectionHasRelated(statId, currentSection)) {
     if (currentSection === 'tax' && !subTabHasRelated(statId, 'tax', nav.treasuryTab)) {
-      const nextTab = (['revenue', 'spending', 'currency'] as TreasuryTab[]).find((t) =>
+      const nextTab = treasuryTabs.find((t) =>
         subTabHasRelated(statId, 'tax', t),
       );
       if (nextTab) sectionNav.setTreasuryTab(nextTab);
