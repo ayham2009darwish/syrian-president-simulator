@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -89,7 +90,7 @@ async function testUXRefinements() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // 1. Initial Operations Console state (5-section rail + map)
     const railCount = await evalCode(`document.querySelectorAll('nav[data-tour="hub"] button[data-panel-btn]').length`);
@@ -123,14 +124,32 @@ async function testUXRefinements() {
     assert(hasDetails, 'Provincial details accordion should expand');
     await snap('ux_damascus_field_dossier.png');
 
-    // 4. Open Treasury section and inspect its 3 sub-tabs
+    // 4. Open Treasury section and inspect all four sub-tabs
     await evalCode(`document.querySelector('[data-panel-btn="tax"]')?.click()`);
     await sleep(400);
     const treasuryTabs = await evalCode(
       `Array.from(document.querySelectorAll('[role="dialog"] [role="tab"]')).map(el => el.textContent?.trim())`
     );
-    assert(treasuryTabs.length === 3, `Expected 3 treasury tabs, got ${treasuryTabs.length}`);
+    assert(treasuryTabs.join('|') === 'الإيرادات|الإنفاق|العملة|التنمية', `Unexpected treasury tabs: ${treasuryTabs}`);
     await snap('ux_cabinet_finance_pillar.png');
+
+    await evalCode(`Array.from(document.querySelectorAll('[role="dialog"] [role="tab"]'))
+      .find(tab => tab.textContent.trim() === 'التنمية').click()`);
+    for (const [label, heading] of [
+      ['التعاقد', 'مشروع جديد'], ['التشغيل', 'التشغيل والصيانة'],
+      ['التمويل', 'الضرائب الإضافية'], ['الاتفاقات', 'الاتفاقات التجارية'],
+    ]) {
+      const opened = await evalCode(`(async () => {
+        const panel = document.querySelector('[role="tabpanel"][aria-label="التنمية"]');
+        const button = Array.from(panel.querySelectorAll('[aria-label="قرارات التنمية"] button'))
+          .find(btn => btn.textContent.trim() === '${label}');
+        button.click();
+        await new Promise(requestAnimationFrame);
+        return button.getAttribute('aria-pressed') === 'true' && panel.innerText.includes('${heading}');
+      })()`);
+      assert(opened, `Development page ${label} did not open`);
+    }
+    console.log('All four development pages opened in Treasury');
 
     // 5. Open Governance section and inspect Decrees & Stances tabs
     await evalCode(`document.querySelector('[data-panel-btn="decrees"]')?.click()`);

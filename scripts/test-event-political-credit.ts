@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 import { createInitialGameState } from '../src/lib/engine/baseline';
@@ -108,7 +109,7 @@ async function runVisualTest() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // Open Governance > Decrees and queue 4 Turn-1 decrees totaling 45 PC (50 -> 5 PC remaining)
     await evalCode(`document.querySelector('[data-panel-btn="decrees"]')?.click()`);
@@ -166,23 +167,25 @@ async function runVisualTest() {
     await sleep(300);
 
     // Verify Turn 2 EventModal has an affordable check disabled option due to low PC (5 < 15)
-    const eventCheck = await evalCode(`(() => {
+    const eventCheck = await evalCode(`(async () => {
       const modal = document.querySelector('[data-flow-stage="events"]');
       if (!modal) return null;
       const opts = Array.from(modal.querySelectorAll('[aria-pressed]'));
       const disabledOpts = opts.filter(o => o.getAttribute('aria-disabled') === 'true');
       const swapDisabled = disabledOpts.find(o => (o.textContent || '').includes('مبادلة'));
       if (swapDisabled) swapDisabled.click();
+      await new Promise(requestAnimationFrame);
       return {
         optionCount: opts.length,
         disabledCount: disabledOpts.length,
         swapDisabledPressedAfterClick: swapDisabled?.getAttribute('aria-pressed') ?? null,
-        hasDeficitText: (modal.textContent || '').includes('نقص'),
+        hasDeficitText: swapDisabled?.textContent?.includes('عجز في الرصيد السياسي'),
       };
     })()`);
 
     console.log('Browser Event PC check:', eventCheck);
     assert(eventCheck && eventCheck.disabledCount >= 1, 'Expected at least one disabled event option when PC is low');
+    assert(eventCheck.hasDeficitText, 'Disabled swap must explain the political credit shortfall');
     assert(eventCheck.swapDisabledPressedAfterClick === 'false', 'Clicking disabled option must not select it');
 
     const shot = await sendCommand('Page.captureScreenshot', { format: 'png' });

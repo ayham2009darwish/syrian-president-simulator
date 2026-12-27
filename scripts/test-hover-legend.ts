@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -83,7 +84,7 @@ async function testHoverLegend() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // Move mouse over Homs path center to trigger map hover tooltip
     const homsCenter = await evalCode(`(() => {

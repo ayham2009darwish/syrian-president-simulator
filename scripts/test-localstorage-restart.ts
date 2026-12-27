@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -93,10 +94,10 @@ async function runTest() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // 1. Verify localStorage has initial state saved
-    const stored = await evalCode(`Boolean(localStorage.getItem('president_campaign_v2'))`);
+    const stored = await evalCode(`JSON.parse(localStorage.getItem('president_campaign_v2'))?.schema === 2`);
     console.log('1. localStorage has initial state saved:', stored);
     assert(stored, 'State was not saved to localStorage on initial load');
 
@@ -139,7 +140,7 @@ async function runTest() {
       const stage2 = await evalCode(`document.querySelector('[data-flow-stage]')?.getAttribute('data-flow-stage') || ''`);
       if (stage2 === 'events') {
         await evalCode(
-          `Array.from(document.querySelectorAll('[data-flow-stage="events"] button[aria-pressed]')).find(b => b.getAttribute('aria-disabled') !== 'true')?.click()`
+          `Array.from(document.querySelectorAll('[data-flow-stage="events"] [role="button"][data-event-option-id][aria-pressed]')).find(b => b.getAttribute('aria-disabled') !== 'true')?.click()`
         );
         await sleep(150);
         await evalCode(`Array.from(document.querySelectorAll('[data-flow-stage="events"] footer button')).pop()?.click()`);
@@ -153,16 +154,25 @@ async function runTest() {
       break;
     }
 
+    const eventResolved = `(() => {
+      const campaign = JSON.parse(localStorage.getItem('president_campaign_v2'));
+      return !document.querySelector('[data-flow-stage="events"], [data-flow-stage="events-focus"]') &&
+        campaign.game.activeEvents.length === 0 && campaign.decisions.some(step => step.action.kind === 'option');
+    })()`;
+    assert(await evalCode(eventResolved), 'Expected resolved Turn 2 event and recorded option before reload');
+
     // 4. Reload page to test persistence across page reloads
     console.log('Testing reload persistence...');
-    await evalCode(`location.reload()`);
-    await sleep(1800);
+    const previousTimeOrigin = await evalCode(`performance.timeOrigin`);
+    await sendCommand('Page.reload');
+    await waitForGame(sendCommand, previousTimeOrigin);
 
     const turnAfterReload = await evalCode(
       `document.querySelector('header[aria-label="الشريط السيادي للمؤشرات"]')?.textContent?.includes('02/40')`
     );
     console.log('4. After reload, state is still Turn 02:', turnAfterReload);
     assert(turnAfterReload, 'State was not restored from localStorage after reload');
+    assert(await evalCode(eventResolved), 'Turn 2 event resolution was lost on reload');
 
     // 5. Open Settings gear -> New Game -> Restart Confirmation view
     console.log('Opening settings gear and clicking New Game...');
