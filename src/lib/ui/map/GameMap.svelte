@@ -1083,7 +1083,9 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (isFocused) return;
+    // Layer inputs own their keys. Arrows on the focused map still move
+    // between provinces, but must never override native select navigation.
+    if (isFocused || event.defaultPrevented || event.target instanceof HTMLSelectElement) return;
     const ids = SYRIA_2D_GOVERNORATES.map((g) => g.id);
     if (event.key === 'Escape') {
       hoveredId = null;

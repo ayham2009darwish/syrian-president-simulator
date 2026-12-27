@@ -96,6 +96,16 @@ async function run() {
     assert(mapStats.count === 14, `Expected 14 governorate SVG paths, got ${mapStats.count}`);
     assert(mapStats.distinctFills >= 4, `Expected varied province fills across map, got ${mapStats.distinctFills}`);
 
+    await evalCode(`document.querySelector('select[aria-label="طبقات التنمية"]').focus()`);
+    for (const type of ['keyDown', 'keyUp']) {
+      await sendCommand('Input.dispatchKeyEvent', {
+        type, key:'ArrowDown', code:'ArrowDown', windowsVirtualKeyCode:40, nativeVirtualKeyCode:40
+      });
+    }
+    const selected = await evalCode(`document.activeElement?.value`);
+    assert(selected === 'recovery', 'ArrowDown must select a layer without moving focus into the map');
+    console.log('Keyboard layer selection passed.');
+
     // Cycle the regional layers, then verify the four primary buttons switch back.
     const layers = await evalCode(`(async () => {
       const menu = document.querySelector('select[aria-label="طبقات التنمية"]');
