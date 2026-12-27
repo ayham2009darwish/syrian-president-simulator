@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
   import { gameStore } from '../stores/game-store';
+  import DecisionComparison from './flow/DecisionComparison.svelte';
   import TransactionList from './stats/TransactionList.svelte';
   import { draftStore, budgetStore, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
   import { uiStore } from '../stores/ui-store';
@@ -347,6 +348,7 @@
                         <GameIcon name="cross-mark" cls="h-3.5 w-3.5 shrink-0" />
                       </button>
                     </div>
+                    <DecisionComparison id={item.id} title={item.title} />
                   {/each}
                 </div>
               </section>

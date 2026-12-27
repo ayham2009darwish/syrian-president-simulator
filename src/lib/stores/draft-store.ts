@@ -1,3 +1,4 @@
+import { carryForward, PERSISTENT_POLITICAL_ACTIONS } from '../engine/directives';
 import { updateRelations } from '../engine/policy';
 import { quoteContract } from '../engine/development';
 import { LOCAL_GRID } from '../engine/energy';
@@ -318,18 +319,6 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
 
 
 /**
- * Decrees whose effect is a standing state (continuous toggle) or a per-turn
- * action the player can re-issue each turn. Everything else is a one-time
- * intent that must not survive a reload or a committed turn looking pre-set.
- * Engine mirror: `ONE_TIME_DECREES` in turn-manager PHASE 0.
- */
-const PERSISTENT_POLITICAL_ACTIONS = [
-  'MARTIAL_LAW',
-  'SMUGGLING_BORDER_SWEEP',
-  'CABINET_HEARING',
-];
-
-/**
  * Normalise a parsed draft payload: backfill new fields, then drop every
  * one-shot intent that must not survive a reload looking pre-selected while
  * keeping continuous/periodic decisions. Exported for the regression script.
@@ -397,40 +386,7 @@ function createDraftStore() {
       set(getDefaultTurnDirectives());
     },
     advanceToNextTurn: () => {
-      update((d) => ({
-        ...d,
-        workforceStrategy: 'MAINTAIN',
-        construction: undefined,
-        partner: undefined,
-        terminateDeal: false,
-        wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
-        // Reset one-time executed financial asset transactions that already modified GameState:
-        signedLoanIds: [],
-        executedMortgageIds: [],
-        signedFacilityIds: [],
-        oligarchDecisions: {},
-        provincialProjects: [],
-        extraDebtRepaymentUSD: 0,
-        populistGrant: false,
-        importSurge: false,
-        terminatedLoanIds: [],
-        // One-shot per-turn FX/operational directives: a dollar auction, a
-        // demining priority and a power-boost target are sized against THIS
-        // turn's reserves and must never be charged again silently.
-        dollarAuctionUSD: 0,
-        deminingPriorityId: null,
-        powerBoostGovId: null,
-        // Seigniorage is sized against THIS turn's deficit and paid for by this
-        // turn's inflation/FX move; never silently re-issued next turn.
-        moneyPrintingSYP: 0,
-        // Retain continuous states (MARTIAL_LAW) and per-turn decisions the
-        // player can re-issue (border sweep, cabinet hearing); strip one-time
-        // decree intents that are now enacted law.
-        activePoliticalActions: (d.activePoliticalActions || []).filter((a) =>
-          PERSISTENT_POLITICAL_ACTIONS.includes(a)
-        ),
-        // Selected ongoing policies (subsidies, explicitly recurring wages, tax rates, diesel smuggling, brain gain, charity fund) are preserved!
-      }));
+      update(carryForward);
     },
     togglePoliticalAction: (action: string) => {
       update((d) => {

@@ -1,3 +1,4 @@
+import { carryForward } from '../src/lib/engine/directives';
 import { quoteContract } from '../src/lib/engine/development';
 import { allowances, creditNames, partners } from '../src/lib/engine/policy';
 /**
@@ -221,12 +222,6 @@ export const UI_LIMITS_TABLE = {
   },
 } as const;
 
-const PERSISTENT_POLITICAL_ACTIONS = [
-  'MARTIAL_LAW',
-  'SMUGGLING_BORDER_SWEEP',
-  'CABINET_HEARING',
-];
-
 const VALID_DECREE_IDS = new Set(DECREES.map((d) => d.id));
 
 function hasDuplicates(items: readonly string[]): boolean {
@@ -242,35 +237,7 @@ function isStepAligned(value: number, min: number, max: number, step: number): b
   );
 }
 
-/**
- * Mirrors draftStore.advanceToNextTurn() in src/lib/stores/draft-store.ts:433-463.
- */
-export function advanceDraftLikeStore(d: TurnDirectives): TurnDirectives {
-  return {
-    ...d,
-    workforceStrategy: 'MAINTAIN',
-    construction: undefined,
-    partner: undefined,
-    terminateDeal: false,
-    wageBumpPercent: d.wageRecurring ? d.wageBumpPercent : 0,
-    signedLoanIds: [],
-    executedMortgageIds: [],
-    signedFacilityIds: [],
-    oligarchDecisions: {},
-    provincialProjects: [],
-    extraDebtRepaymentUSD: 0,
-    populistGrant: false,
-    importSurge: false,
-    terminatedLoanIds: [],
-    dollarAuctionUSD: 0,
-    deminingPriorityId: null,
-    powerBoostGovId: null,
-    moneyPrintingSYP: 0,
-    activePoliticalActions: (d.activePoliticalActions || []).filter((a) =>
-      PERSISTENT_POLITICAL_ACTIONS.includes(a)
-    ),
-  };
-}
+export const advanceDraftLikeStore = carryForward;
 
 /**
  * Validates that a TurnDirectives object is 100% reachable through the live UI

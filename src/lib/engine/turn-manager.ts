@@ -1159,13 +1159,7 @@ export function executeTurnLifecycle(
   // PHASE 7: ADVANCE CALENDAR & GENERATE EVENTS
   // =========================================================================
   recordNationalScore(next);
-  next.turnNumber += 1;
-  if (next.season === 'H1_HARVEST') {
-    next.season = 'H2_WINTER';
-  } else {
-    next.season = 'H1_HARVEST';
-    next.calendarYear += 1;
-  }
+  advanceCalendar(next);
 
   // Check Game Fail States using fail-states engine
   const failCheck = checkFailStates(next);
@@ -1185,4 +1179,14 @@ export function executeTurnLifecycle(
   }
 
   return next;
+}
+
+export function advanceCalendar(next: GameState) {
+  next.turnNumber += 1;
+  if (next.season === 'H1_HARVEST') {
+    next.season = 'H2_WINTER';
+  } else {
+    next.season = 'H1_HARVEST';
+    next.calendarYear += 1;
+  }
 }
