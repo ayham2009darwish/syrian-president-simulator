@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -83,7 +84,7 @@ async function run() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // 1. Verify all 14 governorate SVG paths exist and show multiple distinct fills
     const mapStats = await evalCode(`(() => {
@@ -94,6 +95,28 @@ async function run() {
     console.log('Map SVG stats:', mapStats);
     assert(mapStats.count === 14, `Expected 14 governorate SVG paths, got ${mapStats.count}`);
     assert(mapStats.distinctFills >= 4, `Expected varied province fills across map, got ${mapStats.distinctFills}`);
+
+    // Cycle the regional layers, then verify the four primary buttons switch back.
+    const layers = await evalCode(`(async () => {
+      const menu = document.querySelector('select[aria-label="طبقات التنمية"]');
+      const checked = [];
+      for (const option of Array.from(menu.options).filter(o => o.value)) {
+        menu.value = option.value;
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise(requestAnimationFrame);
+        const label = option.textContent.trim();
+        const legend = document.querySelector('[aria-label^="مفتاح طبقة"]');
+        const paths = Array.from(document.querySelectorAll('path[data-gov-id]'));
+        if (legend?.getAttribute('aria-label') !== 'مفتاح طبقة ' + label ||
+            paths.length !== 14 || !paths.every(p => p.getAttribute('aria-label')?.includes(label))) {
+          throw new Error('Regional map failed to update: ' + label);
+        }
+        checked.push(option.value);
+      }
+      return checked;
+    })()`);
+    assert(new Set(layers).size === 18, `Expected 18 distinct regional layers, got ${layers}`);
+    console.log('Regional layers verified:', layers.length);
 
     // 2. Click map modes: الكهرباء, الأضرار, الألغام, الاحتقان
     for (const label of ['الكهرباء', 'الأضرار', 'الألغام', 'الاحتقان']) {

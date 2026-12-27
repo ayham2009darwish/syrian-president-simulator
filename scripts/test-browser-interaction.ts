@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -80,7 +81,7 @@ async function runTest() {
     };
 
     await send('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(send);
 
     // 1. Initial turn check in TopBar
     const turnCheck = await evalCode(
@@ -106,7 +107,7 @@ async function runTest() {
     await evalCode(`document.querySelector('[data-panel-btn="decrees"]')?.click()`);
     await sleep(400);
     const decreeCheck = await evalCode(
-      `Boolean(document.querySelector('[role="dialog"][aria-label="الحكم"]')) && document.body.innerText.includes('موازنة الرصيد') || document.body.innerText.includes('الرصيد السياسي')`
+      `Boolean(document.querySelector('[role="dialog"][aria-label="الحكم"]')) && (document.body.innerText.includes('موازنة الرصيد') || document.body.innerText.includes('الرصيد السياسي'))`
     );
     console.log('3. Governance section opened successfully:', decreeCheck);
     assert(decreeCheck, 'Governance section should open');

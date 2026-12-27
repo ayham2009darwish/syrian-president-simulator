@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -83,7 +84,7 @@ async function testHoverTranslation() {
 
     await sendCommand('Page.enable');
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // 1. Hover over Damascus
     const damBox = await evalCode(`(() => {

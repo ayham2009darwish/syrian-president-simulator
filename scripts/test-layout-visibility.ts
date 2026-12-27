@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -80,7 +81,7 @@ async function runLayoutCheck() {
     };
 
     await sendCommand('Runtime.enable');
-    await sleep(1200);
+    await waitForGame(sendCommand);
 
     // 1. Desktop 1440x900 with docked section
     await evalCode(`document.querySelector('[data-panel-btn="tax"]')?.click()`);
@@ -113,6 +114,7 @@ async function runLayoutCheck() {
     })()`);
 
     console.log('Desktop 1440x900 layout:', desktopMetrics);
+    assert(desktopMetrics.vw === 1440 && desktopMetrics.vh === 900, 'Desktop viewport must be 1440x900');
     assert(!desktopMetrics.overflow, 'Desktop has horizontal overflow');
     assert(desktopMetrics.headerBottom > 0 && desktopMetrics.dockTop >= desktopMetrics.headerBottom - 1, 'Dock overlaps TopBar on desktop');
     assert(desktopMetrics.sheetWidth >= 450, `Expected 460px Treasury docked sheet, got ${desktopMetrics.sheetWidth}`);
@@ -149,9 +151,10 @@ async function runLayoutCheck() {
     })()`);
 
     console.log('Phone portrait 390x844 layout:', phoneMetrics);
+    assert(phoneMetrics.vw === 390 && phoneMetrics.vh === 844, 'Phone viewport must be 390x844');
     assert(!phoneMetrics.overflow, 'Phone portrait has horizontal overflow');
     assert(phoneMetrics.dockBottom <= 845 && phoneMetrics.dockTop > 700, 'Bottom tab bar should sit at bottom of portrait screen');
-    assert(phoneMetrics.sheetTop <= phoneMetrics.headerBottom + 2, 'Full-height portrait sheet should dock directly under TopBar');
+    assert(phoneMetrics.headerBottom > 0 && Math.abs(phoneMetrics.sheetTop - phoneMetrics.headerBottom) <= 2, 'Full-height portrait sheet should dock directly under TopBar');
     assert(phoneMetrics.sheetBottom <= phoneMetrics.dockTop + 2, 'Portrait sheet should sit above bottom tab bar');
 
     console.log('[OK] Layout visibility checks passed across desktop and mobile!');

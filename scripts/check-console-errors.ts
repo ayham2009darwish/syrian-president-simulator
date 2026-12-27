@@ -1,3 +1,4 @@
+import { waitForGame } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -83,7 +84,12 @@ async function run() {
 
     await send('Console.enable');
     await send('Runtime.enable');
-    await sleep(1200);
+    try {
+      await waitForGame(send);
+    } catch (error) {
+      consoleErrors.forEach((e) => console.error(e));
+      throw error;
+    }
 
     // Exercise each of the 5 command dock sections cleanly via real DOM clicks
     for (const id of ['provincial', 'tax', 'emergency', 'decrees', 'stats']) {
@@ -92,6 +98,11 @@ async function run() {
         expression: `document.querySelector('[data-panel-btn="${id}"]')?.click()`,
       });
       await sleep(300);
+      const active = await send('Runtime.evaluate', {
+        returnByValue: true,
+        expression: `Boolean(document.querySelector('button[data-panel-btn="${id}"][aria-pressed="true"]'))`,
+      });
+      if (!active.result?.value) throw new Error(`Dock section ${id} did not open`);
     }
 
     const headerOk = await send('Runtime.evaluate', {
