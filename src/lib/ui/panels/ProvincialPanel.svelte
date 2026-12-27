@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { regionalLayers } from '../map/region-layers';
   import { LOCAL_GRID } from '../../engine/energy';
   import { quoteRepair } from '../../engine/provincial-capital';
   import { flip } from 'svelte/animate';
@@ -501,6 +502,19 @@
 
     <!-- 2. RULED 4-FIGURE METERS STRIP (unrest, electricity, damage %, mines %) -->
     <Meters items={meterItems} columns={4} flush />
+    <details class="mt-2 border border-[var(--c-line)] bg-[var(--c-panel)] text-[13px]">
+      <summary class="cursor-pointer py-3 px-3 font-bold text-[var(--c-text)]">التنمية في {node.nameAr}</summary>
+      <dl class="px-3 pb-2">
+        {#each regionalLayers as item}
+          {@const value = item.read(node,$gameStore)}
+          <div class="flex flex-wrap justify-between gap-1 border-t border-[var(--c-line)] py-2">
+            <dt class="text-[var(--c-text-2)]">{item.labelAr}</dt>
+            <dd class="num font-bold">{#if value != null}<bdi dir="ltr">{value.toLocaleString('en-US',{maximumFractionDigits:1})}</bdi> {item.unit}{:else}—{/if}</dd>
+          </div>
+        {/each}
+      </dl>
+      {#if !$gameStore.economy}<p class="px-3 pb-3 text-[var(--c-muted)]">تظهر المؤشرات الاقتصادية بعد إقفال الدور الأول.</p>{/if}
+    </details>
 
     <div class="flex flex-col gap-2 pt-2">
     <!-- 3. RELATED / AVAILABLE ACTIONS FIRST, THEN UNRELATED / LOCKED ACTIONS -->

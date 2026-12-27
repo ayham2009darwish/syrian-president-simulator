@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { regionalLayers, regionalMap } from './region-layers';
   import { gameStore } from '../../stores/game-store';
   import { projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
@@ -20,7 +21,6 @@
     modeBadge,
     modeById,
     modeSeverity,
-    modeValue,
     tierDisplay,
     type MapModeId,
   } from './map-modes';
@@ -66,7 +66,9 @@
       : 'unrest';
   }
   let mode = $state<MapModeId>(initialMode());
-  let activeMode = $derived(modeById(mode));
+  let metric = $state('');
+  let regional = $derived(regionalMap(metric, $gameStore));
+  let activeMode = $derived(regional ?? modeById(mode));
   let modeBarH = $state(0);
   let legendH = $state(0);
   let legendW = $state(0);
@@ -633,8 +635,8 @@
               : { x: 0, y: 0 };
       const x = cx + (baseX - cx) * zoom + panX + rawNudge.x * nudgeScale;
       const y = cy + (baseY - cy) * zoom + panY + rawNudge.y * nudgeScale;
-      const badge = node ? modeBadge(node, currentMode) : { value: '—', suffix: '' };
-      const sev = modeSeverity(node, currentMode);
+      const badge = node ? regional?.byId[node.id]?.badge ?? modeBadge(node, currentMode) : { value: '—', suffix: '' };
+      const sev = regional?.byId[gov.id]?.severity ?? modeSeverity(node, currentMode);
       const isSelected = !focusedGovId && selectedId === gov.id;
       const isFocusedGov = focusedGovId === gov.id;
       const isDimmed = focusedGovId
@@ -834,13 +836,13 @@
   );
 
   function fillFor(node: GovernorateNode | undefined): string {
-    return modeSeverity(node, mode).fill;
+    return (node && regional?.byId[node.id]?.severity.fill) ?? modeSeverity(node, mode).fill;
   }
 
   function ariaFor(gov: Syria2DGovernorate): string {
     const node = $gameStore.governorates[gov.id];
     if (!node) return gov.nameAr;
-    const badge = modeBadge(node, mode);
+    const badge = regional?.byId[node.id]?.badge ?? modeBadge(node, mode);
     return `${node.nameAr} — ${activeMode.labelAr}: ${badge.value}${badge.suffix}`;
   }
 
@@ -907,7 +909,7 @@
       SYRIA_2D_GOVERNORATES.find((g) => g.id === govId) ??
       ({ nameAr: govId } as Syria2DGovernorate);
     const tier = tierDisplay(node?.tier);
-    const badge = node ? modeBadge(node, mode) : { value: '—', suffix: '' };
+    const badge = node ? regional?.byId[node.id]?.badge ?? modeBadge(node, mode) : { value: '—', suffix: '' };
     const marker = markers.find((m) => m.gov.id === govId);
     const avoidRect = marker
       ? {
@@ -927,6 +929,7 @@
       rows: node
         ? isDesktop
           ? [
+              ...(regional ? [{ label: regional.labelAr, value: badge.value + ' ' + regional.unit }] : []),
               { label: 'الاحتقان', value: `${Math.round(node.prri ?? 0)}` },
               {
                 label: 'ساعات الكهرباء',
@@ -994,7 +997,7 @@
       ry = m.y;
     }
     const id = nextRippleId++;
-    const sev = modeSeverity($gameStore.governorates[govId], mode);
+    const sev = regional?.byId[govId]?.severity ?? modeSeverity($gameStore.governorates[govId], mode);
     ripples = [...ripples, { id, x: rx, y: ry, tone: sev.tone }];
     setTimeout(() => {
       ripples = ripples.filter((r) => r.id !== id);
@@ -1114,6 +1117,7 @@
   }
 
   function selectMode(id: MapModeId): void {
+    metric = '';
     if (mode === id) return;
     triggerFx('select');
     mode = id;
@@ -1426,12 +1430,12 @@
     aria-label="طبقات الخارطة"
   >
     <div
-      class="grid grid-cols-4 {isPhone
+      class="grid grid-cols-[repeat(4,minmax(0,1fr))_1.35fr] {isPhone
         ? 'w-full'
-        : 'w-[420px] min-[1600px]:w-[460px] min-[2200px]:w-[520px] max-w-full border-e border-[var(--c-line)]'}"
+        : 'w-[570px] min-[1600px]:w-[630px] min-[2200px]:w-[670px] max-w-full border-e border-[var(--c-line)]'}"
     >
       {#each MAP_MODES as item, idx (item.id)}
-        {@const isActive = mode === item.id}
+        {@const isActive = !regional && mode === item.id}
         <button
           type="button"
           onclick={() => selectMode(item.id)}
@@ -1449,6 +1453,13 @@
           <span class="whitespace-nowrap">{item.labelAr}</span>
         </button>
       {/each}
+      <select aria-label="طبقات التنمية" bind:value={metric}
+        class="min-w-0 w-full truncate border-s border-[var(--c-line)] px-1 text-[12px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] {regional ? 'bg-[var(--c-accent)] text-[var(--c-ink)]' : 'bg-[var(--c-panel)] text-[var(--c-text)]'}">
+        <option value="">المزيد</option>
+        {#each regionalLayers as item}
+          <option value={item.id}>{item.labelAr}</option>
+        {/each}
+      </select>
     </div>
   </div>
 
@@ -1463,6 +1474,9 @@
       style={LEGEND_STYLE}
       aria-label={`مفتاح طبقة ${activeMode.labelAr}`}
     >
+      {#if regional}
+        <b class="basis-full">{regional.labelAr} · {regional.unit}</b>
+      {/if}
       {#each activeMode.legend as entry (entry.label)}
         <span class="flex items-center gap-1.5 whitespace-nowrap">
           <i
