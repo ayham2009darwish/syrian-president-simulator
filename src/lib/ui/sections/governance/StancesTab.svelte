@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
+  import { splitBidiTokens } from '../../controls/bidi';
   import { gameStore } from '../../../stores/game-store';
   import { draftStore, budgetStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
@@ -47,11 +48,14 @@
   let wage = $derived(payroll($gameStore.macro.civilServiceWageSYP, $draftStore.wageBumpPercent, 1).monthlySYP);
   let preview = $derived(staffingQuote($gameStore, $draftStore.workforceStrategy, wage));
   const options = Object.keys(reforms) as WorkforceStrategy[];
-  const descriptions = [
-    'الحفاظ على الملاك الحالي', 'تدقيق دفعة واحدة، لا يُفصل موظف حقيقي',
-    'توسيع الملاك بنسبة 20% لتخفيف التوتر', 'خروج 5% من العاملين مع تعويض ثلاثة أشهر وتأثر الخدمات',
-    'رفع الإنتاجية وتدريب الباحثين عن عمل', 'تعيين ما يصل إلى 35 ألف شخص لسد الشواغر',
-  ];
+  const descriptions: Record<WorkforceStrategy, string> = {
+    MAINTAIN: 'الحفاظ على الملاك الحالي.',
+    PRUNE_CIVIL_SERVICE: 'تدقيق دفعة واحدة من السجلات دون فصل موظفين فعليين.',
+    ABSORB_MILITIAS: 'توسيع الملاك بنسبة 20% لتخفيف التوتر.',
+    RETIRE: 'خروج 5% من العاملين مع تعويض ثلاثة أشهر واحتمال تراجع الخدمات.',
+    RETRAIN: 'رفع الإنتاجية وتدريب الباحثين عن عمل.',
+    RECRUIT: 'تعيين ما يصل إلى 35 ألف شخص لسد الشواغر.',
+  };
   // ── 1b. Property restitution policy (revenues.ts:373-376, turn-manager.ts:535-543) ──
   const restitutionOptions: StanceOption[] = [
     {
@@ -225,22 +229,49 @@
       {#if row.kind === 'divider'}
         <GroupDivider label="غير مرتبط بهذا المؤشر" count={row.count} />
       {:else if row.item === 'workforceStrategy'}
-        <section class="rounded-lg border border-[var(--c-line)] p-3 text-sm leading-6" data-stance-id="workforceStrategy">
-          <h3 class="font-bold">إدارة الوظائف الحكومية · مرة واحدة</h3>
-          <div class="my-2 grid grid-cols-2 gap-1">
+        <section class="border border-[var(--c-line)] bg-[var(--c-panel)] p-3 text-sm leading-6" data-stance-id="workforceStrategy">
+          <h3 id="workforce-title" class="flex flex-wrap justify-between gap-1 font-bold">
+            إدارة الوظائف الحكومية
+            <span class="text-[var(--c-accent)]">مرة واحدة</span>
+          </h3>
+          <div class="my-2 grid grid-cols-2 gap-1.5" role="group" aria-labelledby="workforce-title">
             {#each options as option}
-              <button type="button" class="min-h-11 rounded-lg border border-[var(--c-line)] p-1 aria-pressed:bg-[var(--c-accent)] aria-pressed:text-white"
-                aria-pressed={$draftStore.workforceStrategy === option}
+              <button type="button" class="min-h-11 cursor-pointer border border-[var(--c-line-strong)] p-1 aria-pressed:border-[var(--c-accent)] aria-pressed:bg-[var(--c-accent)] aria-pressed:font-bold aria-pressed:text-[var(--c-ink)]"
+                aria-pressed={($draftStore.workforceStrategy ?? 'MAINTAIN') === option}
                 onclick={() => draftStore.setField('workforceStrategy', option)}>{reforms[option]}</button>
             {/each}
           </div>
-          <p>{descriptions[options.indexOf($draftStore.workforceStrategy ?? 'MAINTAIN')]}</p>
-          <p>الوظائف المدفوعة قبل ضمّ الأصول <bdi>{preview.paid.toLocaleString('en-US')}</bdi> · قدرة الخدمات {Math.round(preview.workforce.capacity * 100)}%</p>
-          <p>تكلفة البرنامج <bdi>{preview.workforce.programSYP.toLocaleString('en-US')}</bdi> ل.س · بانتظار إعادة التوظيف {preview.workforce.displaced.toLocaleString('en-US')}</p>
-          <details><summary class="cursor-pointer py-2">الملاك الفعلي / المطلوب · تقديرات المحاكاة</summary>
-            {#each preview.workforce.units as unit}
-              <div class="flex justify-between"><span>{unit.role}</span><bdi dir="ltr">{unit.actualEmployees.toLocaleString('en-US')} / {unit.requiredEmployees.toLocaleString('en-US')}</bdi></div>
+          <p role="status">
+            {#each splitBidiTokens(descriptions[$draftStore.workforceStrategy ?? 'MAINTAIN']) as token}
+              {#if token.ltr}<bdi dir="ltr">{token.text}</bdi>{:else}{token.text}{/if}
             {/each}
+          </p>
+          <dl class="my-2 grid grid-cols-[1fr_auto] gap-x-2 border-y border-[var(--c-line)] py-2 tabular-nums">
+            <dt>الوظائف المدفوعة قبل ضمّ الأصول</dt>
+            <dd><bdi dir="ltr">{preview.paid.toLocaleString('en-US')}</bdi></dd>
+            <dt>قدرة الخدمات</dt>
+            <dd><bdi dir="ltr">{Math.round(preview.workforce.capacity * 100)}%</bdi></dd>
+            <dt>تكلفة البرنامج</dt>
+            <dd><bdi dir="ltr">{preview.workforce.programSYP.toLocaleString('en-US')}</bdi> ل.س</dd>
+            <dt>بانتظار إعادة التوظيف</dt>
+            <dd><bdi dir="ltr">{preview.workforce.displaced.toLocaleString('en-US')}</bdi></dd>
+          </dl>
+          <details>
+            <summary class="min-h-11 cursor-pointer py-2 font-bold">الملاك حسب القطاع · تقديرات المحاكاة</summary>
+            <table class="w-full text-center tabular-nums">
+              <thead class="bg-[var(--c-bg)] text-[var(--c-text-2)]">
+                <tr><th scope="col">القطاع</th><th scope="col">الفعلي</th><th scope="col">المطلوب</th></tr>
+              </thead>
+              <tbody>
+                {#each preview.workforce.units as unit}
+                  <tr class="border-t border-[var(--c-line)]">
+                    <th scope="row" class="py-1">{unit.role}</th>
+                    <td><bdi dir="ltr">{unit.actualEmployees.toLocaleString('en-US')}</bdi></td>
+                    <td><bdi dir="ltr">{unit.requiredEmployees.toLocaleString('en-US')}</bdi></td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
           </details>
         </section>
       {:else if row.item === 'propertyRestitution'}

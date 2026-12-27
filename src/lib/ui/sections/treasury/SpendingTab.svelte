@@ -397,29 +397,50 @@
               />
             {/snippet}
             {#snippet explainer()}
-              زيادة الرواتب بنسبة +{$draftStore.wageBumpPercent}% ترفع متوسط الأجر الحقيقي لموظفي الدولة وتمتص الاحتقان الشعبي، مقابل زيادة كتلة الرواتب بـSP ومخاطر عجز الموازنة.
+              ترفع الزيادة بنسبة <bdi dir="ltr">{$draftStore.wageBumpPercent}%</bdi> الراتب الاسمي وقد تخفّف الاحتقان. تعتمد القوة الشرائية على الأسعار وسعر الصرف.
             {/snippet}
           </Lever>
           {#if $draftStore.wageBumpPercent > 0}
-            <div class="mt-1 rounded-lg border border-[var(--c-line)] p-3 text-sm leading-6" data-payroll>
-              <label class="flex min-h-11 items-center gap-2 font-bold">
-                <input type="checkbox" class="size-5" checked={$draftStore.wageRecurring}
+            <section class="mt-1 border border-[var(--c-line)] bg-[var(--c-panel)] px-3 pb-3 text-sm leading-6" data-payroll aria-label="تقدير كلفة الأجور">
+              <label class="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
+                <input type="checkbox" class="size-5 accent-[var(--c-accent)]" checked={$draftStore.wageRecurring}
+                  aria-describedby="wage-duration"
                   onchange={(e) => draftStore.setField('wageRecurring', e.currentTarget.checked)} />
                 تكرار الزيادة كل دور
               </label>
-              <p class="font-bold">{$draftStore.wageRecurring ? 'تحذير — زيادة تراكمية في الأجور' : 'مرة واحدة — يبقى الراتب الجديد بعد الزيادة'}</p>
-              <p>الراتب الشهري الحالي <bdi>{current.toLocaleString('en-US')}</bdi> ل.س</p>
-              <p>الملاك المتوقع <bdi>{staff.toLocaleString('en-US')}</bdi> موظف</p>
-              {#each [first, second] as period, i}
-                <p>{i === 0 ? 'هذا الدور' : 'الدور التالي عند ثبات الملاك'} ·
-                  <bdi>{period.monthlySYP.toLocaleString('en-US')}</bdi> ل.س شهرياً ·
-                  <bdi>{formatBillion(period.costSYP)}</bdi> مليار ل.س لستة أشهر</p>
-              {/each}
-              <p>ما يعادل <bdi dir="ltr">${$projectedTurnStore.realWageUSD.projected.toLocaleString('en-US')}</bdi> شهرياً بسعر الصرف المتوقع لهذا الدور</p>
+              <p id="wage-duration" role="status" class="font-bold {$draftStore.wageRecurring ? 'text-[var(--c-neg)]' : 'text-[var(--c-text-2)]'}">
+                {$draftStore.wageRecurring ? 'تحذير — زيادة تراكمية في الأجور' : 'مرة واحدة — يبقى الراتب الجديد بعد الزيادة'}
+              </p>
+              <dl class="my-2 grid grid-cols-[1fr_auto] gap-x-2 text-[var(--c-text-2)]">
+                <dt>الراتب الشهري الحالي</dt>
+                <dd><bdi dir="ltr">{current.toLocaleString('en-US')}</bdi> ل.س</dd>
+                <dt>الملاك المتوقع</dt>
+                <dd><bdi dir="ltr">{staff.toLocaleString('en-US')}</bdi> موظف</dd>
+              </dl>
+              <table class="w-full table-fixed border-y border-[var(--c-line)] text-center tabular-nums">
+                <caption class="pb-1 text-start font-bold">تقديرات الأجور عند ثبات الملاك</caption>
+                <thead class="bg-[var(--c-bg)] text-xs leading-5 text-[var(--c-text-2)]">
+                  <tr>
+                    <th scope="col" class="w-1/4 py-1">الدور</th>
+                    <th scope="col">راتب شهري<br />ل.س</th>
+                    <th scope="col">إجمالي 6 أشهر<br />مليار ل.س</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each [first, second] as period, i}
+                    <tr class="border-t border-[var(--c-line)]">
+                      <th scope="row" class="py-1">{i === 0 ? 'الحالي' : 'التالي'}</th>
+                      <td><bdi dir="ltr">{period.monthlySYP.toLocaleString('en-US')}</bdi></td>
+                      <td><bdi dir="ltr">{formatBillion(period.costSYP)}</bdi></td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+              <p class="mt-2 text-[var(--c-text-2)]">الراتب الشهري يعادل <bdi dir="ltr">${$projectedTurnStore.realWageUSD.projected.toLocaleString('en-US')}</bdi> بسعر الصرف المتوقع لهذا الدور.</p>
               {#if $projectedTurnStore.treasurySYP.projected < 0}
-                <p class="font-bold text-[var(--c-bad)]">تنبيه — الرصيد المتوقع للخزينة سالب بعد تنفيذ القرارات.</p>
+                <p class="mt-1 border-s-2 border-[var(--c-neg)] ps-2 font-bold text-[var(--c-neg)]">تنبيه — الرصيد المتوقع للخزينة سالب بعد تنفيذ القرارات.</p>
               {/if}
-            </div>
+            </section>
           {/if}
         {:else if entry.kind === 'control' && entry.key === 'foodSubsidyLevel'}
           <!-- Food Subsidies Tier -->
