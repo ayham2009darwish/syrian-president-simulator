@@ -5,7 +5,8 @@
   import ResultStrip from '../kit/ResultStrip.svelte';
   import SubTabs, { type SubTabItem } from '../kit/SubTabs.svelte';
   import { formatBillion } from '../panels/shared';
-  import { sectionNav, subTabHasRelated, type TreasuryTab } from '../shell/section-nav';
+  import { sectionNav, subTabHasRelated, treasuryTabs, type TreasuryTab } from '../shell/section-nav';
+  import DevelopmentTab from './treasury/DevelopmentTab.svelte';
   import CurrencyTab from './treasury/CurrencyTab.svelte';
   import RevenueTab from './treasury/RevenueTab.svelte';
   import SpendingTab from './treasury/SpendingTab.svelte';
@@ -55,7 +56,7 @@
     lastAutoStat = stat;
     const currentTab = untrack(() => tab);
     if (!subTabHasRelated(stat, 'tax', currentTab)) {
-      const nextTab = (['revenue', 'spending', 'currency'] as TreasuryTab[]).find((t) =>
+      const nextTab = treasuryTabs.find((t) =>
         subTabHasRelated(stat, 'tax', t)
       );
       if (nextTab) sectionNav.setTreasuryTab(nextTab);
@@ -77,6 +78,11 @@
       id: 'currency',
       label: 'العملة',
       hasRelated: subTabHasRelated(selectedStat, 'tax', 'currency'),
+    },
+    {
+      id: 'development',
+      label: 'التنمية',
+      hasRelated: subTabHasRelated(selectedStat, 'tax', 'development'),
     },
   ]);
 
@@ -108,6 +114,8 @@
         <RevenueTab />
       {:else if tab === 'spending'}
         <SpendingTab />
+      {:else if tab === 'development'}
+        <DevelopmentTab />
       {:else}
         <CurrencyTab />
       {/if}

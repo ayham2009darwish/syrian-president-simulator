@@ -1,3 +1,6 @@
+import { builders, quoteContract, sectors } from '../../engine/development';
+import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
+import { number, setTrade, taxKeys, tradeAction, usd } from '../sections/treasury/development-view';
 import { reforms } from '../../engine/workforce';
 import { quoteDemining } from '../../engine/spatial';
 import { derived } from 'svelte/store';
@@ -295,6 +298,59 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
       costTone: 'neg',
       onJump: () => jumpToOption('dollarAuctionUSD', 'tax'),
       onCancel: () => draftStore.setField('dollarAuctionUSD', 0),
+    });
+  }
+
+  const order = draft.construction;
+  const quote = quoteContract(game, order);
+  if (quote && order) {
+    taxItems.push({
+      id: 'construction', section: 'tax',
+      title: `${sectors[order.sector].name} · ${game.governorates[order.province].nameAr}`,
+      costText: `−${usd(quote.costUSD)}`, costTone: 'neg',
+      note: `${builders[order.builder].name} · ${number(quote.costSYP / 1e9)} مليار ل.س · مرة واحدة`,
+      onJump: () => jumpToOption('construction', 'tax'),
+      onCancel: () => draftStore.setField('construction', undefined),
+    });
+  }
+  for (const id of ['importMaterials', 'maintainAssets'] as const) {
+    if (draft[id] === false) taxItems.push({
+      id, section: 'tax',
+      title: id === 'importMaterials' ? 'وقف استيراد مستلزمات الإنتاج' : 'تعليق صيانة المنشآت',
+      costText: 'مستمر', costTone: 'accent',
+      onJump: () => jumpToOption(id, 'tax'),
+      onCancel: () => draftStore.setField(id, undefined),
+    });
+  }
+  const taxes = draft.taxes;
+  if (taxes) {
+    const rates = taxKeys.filter(key => taxes[key] > 0).map(key => `${taxLabels[key]} ${taxes[key]}%`);
+    if (taxes.allowance !== 'none') rates.push(`إعفاء ${allowances[taxes.allowance]}`);
+    if (rates.length) taxItems.push({
+      id: 'taxes', section: 'tax', title: 'الضرائب الإضافية والإعفاءات',
+      note: rates.join(' · '), costText: 'مستمر', costTone: 'muted',
+      onJump: () => jumpToOption('taxes', 'tax'),
+      onCancel: () => draftStore.setField('taxes', undefined),
+    });
+  }
+  if (draft.credit && draft.credit !== 'balanced') {
+    taxItems.push({
+      id: 'credit', section: 'tax', title: `توجيه الائتمان · ${creditNames[draft.credit]}`,
+      costText: 'مستمر', costTone: 'muted',
+      onJump: () => jumpToOption('credit', 'tax'),
+      onCancel: () => draftStore.setField('credit', undefined),
+    });
+  }
+  if (draft.partner) {
+    const id = draft.terminateDeal ? 'terminateDeal' : 'partner';
+    const action = tradeAction(game, draft.partner);
+    taxItems.push({
+      id, section: 'tax', title: `${action.label} · ${partners[draft.partner]}`,
+      costText: `−${usd(action.fee)}`,
+      costTone: 'neg',
+      note: action.note,
+      onJump: () => jumpToOption(id, 'tax'),
+      onCancel: () => setTrade(),
     });
   }
 
