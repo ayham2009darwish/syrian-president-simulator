@@ -84,6 +84,8 @@
   let selectedOptionId = $state<string | null>(null);
   let selectedOptionForConfirm = $state<(typeof evaluatedOptions)[number] | null>(null);
   let isConfirmingPenalty = $state<boolean>(false);
+  let promptOpen = $derived(Boolean(selectedOptionForConfirm || isConfirmingPenalty));
+  let optionList = $state<HTMLDivElement>();
   let errorShakeId = $state<string | null>(null);
   let expandedOptionIds = $state<Record<string, boolean>>({});
   let overflowingOptionIds = $state<Record<string, boolean>>({});
@@ -210,7 +212,7 @@
   }
 
   function openConfirm(): void {
-    if (!selectedOption) {
+    if (!selectedOption?.canChoose || promptOpen) {
       fx('error');
       return;
     }
@@ -218,8 +220,15 @@
     selectedOptionForConfirm = selectedOption;
   }
 
+  $effect(() => {
+    if (selectedOptionForConfirm && (selectedOptionForConfirm.id !== selectedOptionId || !selectedOption?.canChoose)) {
+      selectedOptionForConfirm = null;
+    }
+  });
+
   function handleExecuteConfirmedOption(): void {
-    if (currentEvent && selectedOptionForConfirm) {
+    if (currentEvent && currentEvent.id === lastEventId && selectedOptionForConfirm &&
+        selectedOption?.canChoose && selectedOption.id === selectedOptionForConfirm.id) {
       fx('confirm');
       const optionId = selectedOptionForConfirm.id;
       selectedOptionForConfirm = null;
@@ -286,6 +295,13 @@
     ) {
       return;
     }
+    // A held key must never accept the prompt it just opened. Prevent the
+    // browser's native repeat click on focused buttons as well as shortcuts.
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (isCardStep && e.key !== 'Tab') {
       e.stopPropagation();
     }
@@ -335,7 +351,9 @@
     if (digitIdx !== null && digitIdx < evaluatedOptions.length) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      handleSelectOption(evaluatedOptions[digitIdx]);
+      const option = evaluatedOptions[digitIdx];
+      handleSelectOption(option);
+      if (option.canChoose) optionList?.querySelectorAll<HTMLElement>('[data-event-option-id]')[digitIdx]?.focus();
       return;
     }
 
@@ -347,15 +365,13 @@
       return;
     }
 
-    if (e.key === 'Enter' && selectedOption) {
-      const btn = targetEl?.closest('button, a, input');
-      const optRow = targetEl?.closest<HTMLElement>('[data-event-option-id]');
-      const rowId = optRow?.dataset.eventOptionId;
-      if (!btn && (!rowId || rowId === selectedOption.id)) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        openConfirm();
-      }
+    if ((e.key === 'Enter' || e.key === ' ') && !targetEl?.closest('button, a, input')) {
+      const rowId = targetEl?.closest<HTMLElement>('[data-event-option-id]')?.dataset.eventOptionId;
+      const row = evaluatedOptions.find((option) => option.id === rowId);
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (row && (row.id !== selectedOptionId || e.key === ' ')) handleSelectOption(row);
+      else if (e.key === 'Enter' && selectedOption) openConfirm();
     }
   }
 
@@ -419,7 +435,7 @@
   >
     {#key currentEvent.id}
       <div
-        use:focusTrap
+        use:focusTrap={{ enabled: !promptOpen }}
         role="dialog"
         tabindex="-1"
         aria-modal="true"
@@ -430,7 +446,7 @@
           : 'h-full w-full pt-[env(safe-area-inset-top)]'}"
       >
         <!-- Dark-red kicker band -->
-        <header class="flow-ev-head shrink-0 border-b border-[var(--c-line)] bg-[var(--c-ev-bg)] {isDesktop ? 'px-[var(--flow-pad-x)] py-2.5' : 'px-3.5 py-2.5 sm:px-5 phone-l:py-2'}">
+        <header inert={promptOpen} class="flow-ev-head shrink-0 border-b border-[var(--c-line)] bg-[var(--c-ev-bg)] {isDesktop ? 'px-[var(--flow-pad-x)] py-2.5' : 'px-3.5 py-2.5 sm:px-5 phone-l:py-2'}">
           <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-[var(--c-neg)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
             <span>
               برقية عاجلة · {CATEGORY_NAMES_AR[currentEvent.category] ?? 'داخلي'}
@@ -442,7 +458,7 @@
         </header>
 
         <!-- Scrollable body -->
-        <div class="flow-ev-body scroll-area scroll-umber min-h-0 flex-1 space-y-3 overflow-y-auto {isDesktop ? 'px-[var(--flow-pad-x)] py-[var(--flow-pad-y)]' : 'px-3.5 py-3.5 sm:px-5 phone-l:py-2.5'}">
+        <div inert={promptOpen} class="flow-ev-body scroll-area scroll-umber min-h-0 flex-1 space-y-3 overflow-y-auto {isDesktop ? 'px-[var(--flow-pad-x)] py-[var(--flow-pad-y)]' : 'px-3.5 py-3.5 sm:px-5 phone-l:py-2.5'}">
           <h2 class="max-w-[52ch] font-heading font-bold leading-[1.35] text-[var(--c-text)] {isDesktop ? 'text-[var(--flow-fs-h2)]' : 'text-[clamp(18px,2.8vw,22px)]'}">
             {currentEvent.titleAr}
           </h2>
@@ -486,7 +502,7 @@
           {/if}
 
           <!-- Stacked single-column option rows (number keys 1-9 select on desktop) -->
-          <div class="flow-ev-opts flex flex-col gap-2 pb-1">
+          <div bind:this={optionList} class="flow-ev-opts flex flex-col gap-2 pb-1">
             {#each evaluatedOptions as opt, i (opt.id)}
               {@const isSelected = selectedOptionId === opt.id}
               {@const isExpanded = Boolean(expandedOptionIds[opt.id])}
@@ -624,7 +640,7 @@
         </div>
 
         <!-- Pinned footer: phone keeps existing stacked/landscape bar; desktop shows picked option + end-aligned buttons with key hints -->
-        <footer class="flow-ev-foot flex shrink-0 border-t border-[var(--c-line)] bg-[var(--c-panel)] {isDesktop
+        <footer inert={promptOpen} class="flow-ev-foot flex shrink-0 border-t border-[var(--c-line)] bg-[var(--c-panel)] {isDesktop
           ? 'flex-row items-center justify-end gap-3 px-[var(--flow-pad-x)] py-3'
           : 'flex-col items-stretch gap-2 px-3.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-end sm:px-5 phone-l:flex-row phone-l:items-center phone-l:py-2'}">
           {#if !canDoAnyOption}
@@ -726,9 +742,11 @@
         {#if selectedOptionForConfirm}
           <div class="absolute inset-0 z-30 flex items-center justify-center bg-[rgb(from_var(--c-bg)_r_g_b/0.92)] p-4">
             <div
+              use:focusTrap
+              aria-modal="true"
               role="dialog"
               aria-label="تأكيد الخيار"
-              class="scroll-area max-h-full w-full max-w-[540px] overflow-hidden border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-bg)] text-[var(--c-text)]"
+              class="scroll-area max-h-full w-full max-w-[540px] overflow-y-auto border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-bg)] text-[var(--c-text)]"
             >
               <div class="flex items-center gap-2 border-b border-[var(--c-line)] bg-[var(--c-panel)] px-5 py-3">
                 <GameIcon name="check-mark" cls="h-4 w-4 shrink-0 text-[var(--c-accent)]" />
@@ -814,9 +832,11 @@
         {#if isConfirmingPenalty}
           <div class="absolute inset-0 z-30 flex items-center justify-center bg-[rgb(from_var(--c-bg)_r_g_b/0.92)] p-4">
             <div
+              use:focusTrap
+              aria-modal="true"
               role="dialog"
               aria-label="تأكيد تحمل العقوبة الكارثية"
-              class="scroll-area scroll-umber max-h-full w-full max-w-[540px] overflow-hidden border border-[var(--c-neg)] border-t-2 border-t-[var(--c-neg)] bg-[var(--c-bg)] text-[var(--c-text)]"
+              class="scroll-area scroll-umber max-h-full w-full max-w-[540px] overflow-y-auto border border-[var(--c-neg)] border-t-2 border-t-[var(--c-neg)] bg-[var(--c-bg)] text-[var(--c-text)]"
             >
               <div class="flex items-center gap-2 border-b border-[var(--c-line)] bg-[var(--c-ev-bg)] px-5 py-3">
                 <GameIcon name="siren" cls="h-4 w-4 shrink-0 text-[var(--c-neg)]" />

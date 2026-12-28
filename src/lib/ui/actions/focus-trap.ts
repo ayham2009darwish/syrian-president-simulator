@@ -13,6 +13,9 @@ const FOCUSABLE =
   'textarea:not([disabled]), button:not([disabled]), iframe, object, embed, ' +
   '[contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
+// A nested dialog (including a native <dialog> inside a sheet) owns Tab.
+const activeTraps: HTMLElement[] = [];
+
 export interface FocusTrapOptions {
   /** Trapping can be switched off while the dialog is inert (e.g. behind a
       higher alert modal). */
@@ -27,14 +30,15 @@ export function focusTrap(
   const previouslyFocused =
     typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
   let frame = 0;
+  let resumeAt: HTMLElement | null = null;
 
   function isVisibleFocusable(el: HTMLElement): boolean {
     return (
-      el.getAttribute('aria-hidden') !== 'true' &&
-      (el.offsetWidth > 0 ||
-        el.offsetHeight > 0 ||
-        el.getClientRects().length > 0 ||
-        el === document.activeElement)
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      !el.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      el.getClientRects().length > 0 &&
+      getComputedStyle(el).visibility === 'visible'
     );
   }
 
@@ -53,6 +57,12 @@ export function focusTrap(
   }
 
   function focusFirst(): void {
+    if (activeTraps.at(-1) !== node || !node.isConnected) return;
+    if (resumeAt && node.contains(resumeAt) && isVisibleFocusable(resumeAt)) {
+      resumeAt.focus();
+      resumeAt = null;
+      return;
+    }
     const target = node.querySelector<HTMLElement>('[data-autofocus]') ?? getFocusable()[0];
     if (target) {
       target.focus({ preventScroll: true });
@@ -63,7 +73,7 @@ export function focusTrap(
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (!enabled || event.key !== 'Tab') return;
+    if (!enabled || activeTraps.at(-1) !== node || event.key !== 'Tab') return;
     const focusable = getFocusable();
     if (focusable.length === 0) {
       event.preventDefault();
@@ -89,18 +99,21 @@ export function focusTrap(
   }
 
   function activate(): void {
+    activeTraps.push(node);
     document.addEventListener('keydown', onKeydown, true);
     // Wait one frame so the dialog's reactive content exists before focusing.
     frame = requestAnimationFrame(focusFirst);
   }
 
   function deactivate(): void {
+    const index = activeTraps.lastIndexOf(node);
+    if (index >= 0) activeTraps.splice(index, 1);
     document.removeEventListener('keydown', onKeydown, true);
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
   }
 
-  activate();
+  if (enabled) activate();
 
   return {
     update(next: FocusTrapOptions) {
@@ -108,11 +121,15 @@ export function focusTrap(
       if (nextEnabled === enabled) return;
       enabled = nextEnabled;
       if (enabled) activate();
-      else deactivate();
+      else {
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && node.contains(active)) resumeAt = active;
+        deactivate();
+      }
     },
     destroy() {
       deactivate();
-      if (previouslyFocused && previouslyFocused.isConnected) previouslyFocused.focus();
+      if (enabled && previouslyFocused?.isConnected && !previouslyFocused.closest('[inert]')) previouslyFocused.focus();
     },
   };
 }

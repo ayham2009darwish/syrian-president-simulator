@@ -33,6 +33,23 @@
     class: className = '',
   }: Props = $props();
 
+  function navigate(event: KeyboardEvent, index: number): void {
+    const button = event.currentTarget as HTMLButtonElement;
+    const rtl = getComputedStyle(button).direction === 'rtl';
+    let next: number;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      case 'ArrowLeft': next = index + (rtl ? 1 : -1); break;
+      case 'ArrowRight': next = index + (rtl ? -1 : 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    next = (next + tabs.length) % tabs.length;
+    button.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    selectTab(tabs[next]);
+  }
+
   function selectTab(tab: SubTabItem): void {
     if (tab.id === value) return;
     fx(tab.locked || tab.notYetAvailable ? 'tap' : 'select');
@@ -41,12 +58,14 @@
 </script>
 
 <div class="subtabs {className}" role="tablist" aria-label={ariaLabel}>
-  {#each tabs as tab (tab.id)}
+  {#each tabs as tab, index (tab.id)}
     {@const active = value === tab.id}
     <button
       type="button"
       role="tab"
       aria-selected={active}
+      tabindex={active ? 0 : -1}
+      onkeydown={(event) => navigate(event, index)}
       data-tour={tab.tour || undefined}
       title={tab.title ?? tab.label}
       class="relative {active ? 'on' : ''} {tab.notYetAvailable ? 'soon' : tab.locked ? 'lk' : ''}"
