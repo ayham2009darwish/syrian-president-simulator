@@ -64,7 +64,10 @@ function dispatch(state: GameState, d: TurnDirectives) {
     n + (a.sector === 'power' ? a.output * 12 : 0), 0);
   const gasMW = conventionalMW * 0.66 * fuel + independentMW;
   const oilMW = conventionalMW * 0.18 * fuel;
-  const hydroMW = conventionalMW * 0.16 * (winter ? 0.85 : 0.75);
+  const dam = state.governorates.raqqa?.strategicProject;
+  // Dispatch this output through the grid once, including losses and limits.
+  const restoredHydroMW = dam?.isExecuted ? dam.hydroMW ?? 0 : 0;
+  const hydroMW = conventionalMW * 0.16 * (winter ? 0.85 : 0.75) + restoredHydroMW;
   const rawSolarMW = renewableMW * 0.8 * (winter ? 0.18 : 0.27);
   const rawWindMW = renewableMW * 0.2 * (winter ? 0.36 : 0.28);
   // Only 80% of variable generation coincides with load. Batteries return
@@ -80,7 +83,7 @@ function dispatch(state: GameState, d: TurnDirectives) {
   const commercialLoss = 0.2 * leakage;
   const availableMW = Math.min(generationMW, transmissionMW, distributionMW) * (1 - technicalLoss);
   return {
-    installedMW: CONVENTIONAL_MW + renewableMW + (state.industry?.assets ?? [])
+    installedMW: CONVENTIONAL_MW + restoredHydroMW + renewableMW + (state.industry?.assets ?? [])
       .filter(a => a.sector === 'power' && a.duration === a.progress).length * 168, conventionalMW, renewableMW, fuel,
     gasMW, oilMW, hydroMW, solarMW, windMW, batteryMW, importsMW,
     transmissionMW, distributionMW, technicalLoss, commercialLoss, availableMW,

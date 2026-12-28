@@ -599,15 +599,15 @@ export function simulateTurnTransitions(
           gov.mineSaturationPct -= reduction;
           clearedPoints += reduction;
         }
+        if (gov.strategicProject.defianceDelta && gov.daraaDefianceIndex !== undefined) {
+          gov.daraaDefianceIndex = Math.max(0, Math.min(100, gov.daraaDefianceIndex + gov.strategicProject.defianceDelta));
+        }
         if (gov.strategicProject.golanTensionDelta) {
-          if (gov.golanTensionIndex !== undefined) {
-            gov.golanTensionIndex = Math.max(0, Math.min(100, gov.golanTensionIndex + gov.strategicProject.golanTensionDelta));
-          }
-          if (next.governorates['daraa']?.golanTensionIndex !== undefined) {
-            next.governorates['daraa'].golanTensionIndex = Math.max(0, Math.min(100, next.governorates['daraa'].golanTensionIndex + gov.strategicProject.golanTensionDelta));
-          }
-          if (next.governorates['quneitra']?.golanTensionIndex !== undefined) {
-            next.governorates['quneitra'].golanTensionIndex = Math.max(0, Math.min(100, next.governorates['quneitra'].golanTensionIndex + gov.strategicProject.golanTensionDelta));
+          for (const id of ['daraa', 'quneitra']) {
+            const border = next.governorates[id];
+            if (border?.golanTensionIndex !== undefined) {
+              border.golanTensionIndex = Math.max(0, Math.min(100, border.golanTensionIndex + gov.strategicProject.golanTensionDelta));
+            }
           }
         }
         if (gov.strategicProject.suwaydaIntegrationBonus) {

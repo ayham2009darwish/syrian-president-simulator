@@ -354,6 +354,11 @@ export function resolveEventOption(
       }
       if (eff.golanTensionIndex !== undefined) {
         gov.golanTensionIndex = Math.max(0, Math.min(100, (gov.golanTensionIndex ?? 0) + eff.golanTensionIndex));
+        // The border stance and the map use one shared theatre index.
+        if (gov.id === 'quneitra' || gov.id === 'daraa') {
+          const other = state.governorates[gov.id === 'quneitra' ? 'daraa' : 'quneitra'];
+          if (other) other.golanTensionIndex = gov.golanTensionIndex;
+        }
       }
       if (eff.daraaDefianceIndex !== undefined) {
         gov.daraaDefianceIndex = Math.max(0, Math.min(100, (gov.daraaDefianceIndex ?? 0) + eff.daraaDefianceIndex));
@@ -422,6 +427,7 @@ export function resolveEventOption(
   }
 
   settleCementChoice(state, optionId);
+  if (optionId === 'opt_arm_tribes') state.flags.nassibClosedTurn = state.turnNumber;
 
   // Handle specific historic flags
   if (optionId === 'opt_historic_accord') {

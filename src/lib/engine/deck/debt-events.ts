@@ -185,7 +185,7 @@ export const DEBT_EVENTS: EventCard[] = [
         effectRRI: -3,
         effectCorruption: 4,
         effectCompetence: -2,
-        customEffectAr: 'حماية عشائرية: -6 احتقان مقابل +10 غضب قبلي لاحق',
+        customEffectAr: 'ينخفض الاحتقان ٦ نقاط ويزداد الغضب العشائري ١٠ نقاط فوراً في كلّ من الحسكة ودير الزور.',
         governorateEffects: [
           { governorateId: 'hasakeh', prri: -6, tribalRageIndex: 10, customSummaryAr: 'العشائر تحرس الحقول بشروطها' },
           { governorateId: 'deir_ez_zor', prri: -6, tribalRageIndex: 10, customSummaryAr: 'نفوذ عشائري موسع على المعابر' },

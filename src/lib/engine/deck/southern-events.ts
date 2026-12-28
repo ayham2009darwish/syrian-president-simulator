@@ -52,7 +52,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         effectRRI: 22,
         effectCorruption: 14,
         effectCompetence: -10,
-        customEffectAr: 'اشتعال حرب أهلية طائفية في الجنوب وتوقف تام لحركة التجارة بمعبر نصيب',
+        customEffectAr: 'تصاعد الصراع في الجنوب وتوقف التجارة ورسوم العبور في نصيب لهذا الدور. يُعاد فتح المعبر في الدور التالي.',
       },
     ],
   },

@@ -92,7 +92,7 @@ export const MASTER_EVENTS: EventCard[] = [
         effectRRI: 26,
         effectCorruption: 0,
         effectCompetence: 0,
-        customEffectAr: 'شلل في قطاع المواصلات وتراجع الإنتاج الصناعي بنسبة -35%',
+        customEffectAr: 'يضغط التقنين على المصانع والنقل، فتتراجع الثقة ويزداد الاحتقان.',
       },
       {
         id: 'opt_spot_buy',
@@ -132,7 +132,7 @@ export const MASTER_EVENTS: EventCard[] = [
         effectRRI: 12,
         effectCorruption: 8,
         effectCompetence: 0,
-        customEffectAr: 'تراجع الحوالات الخارجية بنسبة 60% وهروب السيولة إلى الخارج',
+        customEffectAr: 'يفقد المتعاملون الثقة وتزيد مخاطر الفساد والاحتقان.',
       },
       {
         id: 'opt_align_rate',
@@ -147,7 +147,7 @@ export const MASTER_EVENTS: EventCard[] = [
         effectRRI: 4,
         effectCorruption: -6,
         effectCompetence: 6,
-        customEffectAr: 'استقطاب الحوالات رسمياً (+40%) مع موجة تضخم استهلاكي قصيرة',
+        customEffectAr: 'يتقارب السعر الرسمي مع السوق وتتحسن الثقة والكفاءة مع ارتفاع الاحتقان.',
       },
     ],
   },

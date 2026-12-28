@@ -299,7 +299,7 @@ export function auditSemiannualBudget(
   const airspaceUSD = 22_000_000;
 
   // Nassib border customs with player tariff knob ($200 - $800/truck, baseline $450)
-  const truckVolume = 75_000; // Semiannual freight volume
+  const truckVolume = state.flags.nassibClosedTurn === state.turnNumber ? 0 : 75_000;
   const nassibFee = directives.nassibTransitFeeUSD || 450;
   // A project executed this turn raises the capture rate in Phase 4 before the
   // committed audit runs, so add its authored boost when it is still in the

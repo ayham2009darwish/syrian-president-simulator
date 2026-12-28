@@ -111,7 +111,7 @@ export function updateSouthernFront(
 
     switch (directives.golanBorderStance) {
       case 'RESTRAINT':
-        gti = Math.max(15, gti - 15);
+        gti = Math.min(gti, Math.max(15, gti - 15));
         ddi = Math.min(100, ddi + 18);
         daraa.prri = Math.min(100, daraa.prri + 10);
         break;
@@ -123,12 +123,12 @@ export function updateSouthernFront(
       case 'LOCAL_GENDARMERIE':
         gti = Math.min(100, gti + 5);
         ddi = Math.max(10, ddi - 8);
-        nrc = Math.min(80, nrc + 5);
+        nrc = cappedImprovement(nrc, 5, 80);
         break;
       case 'UN_LIAISON':
         // UNDOF liaison office (Quneitra dossier only): quiet de-escalation
         // with no defiance movement — money buys calm, not control.
-        gti = Math.max(10, gti - 10);
+        gti = Math.min(gti, Math.max(10, gti - 10));
         break;
     }
 
@@ -139,7 +139,7 @@ export function updateSouthernFront(
     // Theater coupling: the southern strategy bleeds across the border.
     // Accord diplomacy cools the frontier; blockade mobilization heats it.
     if (directives.southernPolicy === 'HISTORIC_ACCORD') {
-      const cooled = Math.max(15, gti - 5);
+      const cooled = Math.min(gti, Math.max(15, gti - 5));
       daraa.golanTensionIndex = cooled;
       if (governorates['quneitra']) {
         governorates['quneitra'].golanTensionIndex = cooled;

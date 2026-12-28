@@ -154,6 +154,8 @@ export interface GovernorateStrategicProject {
   sectarianAnxietyDelta?: number;
   skilledLaborBonus?: number;
   revenueCaptureBoost?: number;
+  defianceDelta?: number;
+  hydroMW?: number;
   tribalRageDelta?: number;
   golanTensionDelta?: number;
   suwaydaIntegrationBonus?: number;
