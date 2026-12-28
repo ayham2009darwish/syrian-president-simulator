@@ -1,6 +1,7 @@
 // Shared data + helpers for command panels (ported from MinistryDrawer, tabs removed).
 // Filter dimming follows the top-bar stat drill-down via selectedStatForOptions.
 
+import { IRAN_OIL_COUPON_USD } from '../../engine/constants';
 import type { GameState } from '../../engine/types';
 
 export type DecreeBehaviorType = 'ONE_TIME' | 'CONTINUOUS_TOGGLE' | 'PERIODIC';
@@ -31,6 +32,20 @@ export const DECREE_PC_COSTS: Record<string, number> = {
   REPUDIATE_RUSSIA: -10,
   REPUDIATE_PARIS: -8,
 };
+
+export function iranRepudiation(couponUSD: number): PoliticalDecreeItem {
+  return {
+    id: 'REPUDIATE_IRAN_FORMAL',
+    titleAr: 'التنصل من خطوط الائتمان النفطية الإيرانية ($7B)',
+    descAr: 'وقف سداد القسط النفطي ($' + couponUSD / 1e6 + 'M كل دور) وشطب دفتر الدين المعترف به — مع غضب شبكات التهريب والميليشيات.',
+    costAr: 'صفر رصيد سياسي (الربح هو المكسب)',
+    gainAr: 'يرفع الرصيد السياسي (+12) ويوقف النزيف الدولاري، مقابل توتر الشرق والجنوب',
+    category: 'POLITICAL',
+    behavior: 'ONE_TIME',
+
+    icon: 'cross-mark',    effectsAr: [{ text: 'رصيد سياسي +12', tone: 'good', scope: 'national' }, { text: 'إسقاط القسط $' + couponUSD / 1e6 + 'M', tone: 'good', scope: 'national' }, { text: 'احتقان السويداء والحسكة ودير الزور +', tone: 'bad', scope: 'local' }]
+  };
+}
 
 export const DECREES: PoliticalDecreeItem[] = [
   {
@@ -132,17 +147,7 @@ export const DECREES: PoliticalDecreeItem[] = [
 
     icon: 'scroll-quill',    effectsAr: [{ text: 'رصيد سياسي +6', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية +2', tone: 'good', scope: 'national' }]
   },
-  {
-    id: 'REPUDIATE_IRAN_FORMAL',
-    titleAr: 'التنصل من خطوط الائتمان النفطية الإيرانية ($7B)',
-    descAr: 'وقف سداد القسط النفطي ($25M كل دور) وشطب دفتر الدين المعترف به — مع غضب شبكات التهريب والميليشيات.',
-    costAr: 'صفر رصيد سياسي (الربح هو المكسب)',
-    gainAr: 'يرفع الرصيد السياسي (+12) ويوقف النزيف الدولاري، مقابل توتر الشرق والجنوب',
-    category: 'POLITICAL',
-    behavior: 'ONE_TIME',
-
-    icon: 'cross-mark',    effectsAr: [{ text: 'رصيد سياسي +12', tone: 'good', scope: 'national' }, { text: 'إسقاط القسط $25M', tone: 'good', scope: 'national' }, { text: 'احتقان السويداء والحسكة ودير الزور +', tone: 'bad', scope: 'local' }]
-  },
+  iranRepudiation(IRAN_OIL_COUPON_USD),
   {
     id: 'REPUDIATE_RUSSIA',
     titleAr: 'التنصل من الديون الروسية الرسمية ($1.5B)',

@@ -88,7 +88,7 @@
     }
   }
 
-  let dieselLocks = $derived(activeFacilityLocks($gameStore));
+  let dieselLocks = $derived(activeFacilityLocks($gameStore, $draftStore));
   let dieselLock = $derived(dieselLocks.dieselLocked);
   let dieselLockNote = $derived(
     dieselLocks.dieselLocked

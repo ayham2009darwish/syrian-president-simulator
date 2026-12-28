@@ -220,7 +220,7 @@ export const MONETARY_EVENTS: EventCard[] = [
       {
         id: 'opt_asset_mortgage',
         labelAr: 'منح امتياز استثمار تشغيلي طويل الأجل بدلاً من السداد النقدي',
-        descriptionAr: 'رهن جزء من عائدات مناجم خنيفيس أو رصيف الحاويات بالتقسيط مقابل إسقاط الدين.',
+        descriptionAr: 'رهن عائدات مناجم خنيفيس أو رصيف الحاويات لخفض الدين بقيمة الامتياز.',
         costUSD: 0,
         costSYP: 0,
         costPC: 22,
@@ -236,7 +236,7 @@ export const MONETARY_EVENTS: EventCard[] = [
       },
       {
         id: 'opt_sovereign_defiance',
-        labelAr: 'إعلان تجميد الديون التراكمية ورفض الخضوع للابتزاز الخارجي',
+        labelAr: 'رفض تسوية الديون تحت الضغط الخارجي',
         descriptionAr: 'التمسك بالسيادة وحماية الاحتياطي، مع الاستعداد لمواجهة دعاوى التحكيم الدولي.',
         costUSD: 0,
         costSYP: 0,
@@ -245,7 +245,7 @@ export const MONETARY_EVENTS: EventCard[] = [
         effectRRI: 8,
         effectCorruption: 0,
         effectCompetence: -10,
-        customEffectAr: 'صيانة الاحتياطي الأجنبي بالكامل مع تجميد خطوط الائتمان وعزلة مصرفية دولية',
+        customEffectAr: 'تتجمّد القروض الخارجية الجديدة لهذا الدور فقط. تبقى الرهون والتسهيلات المشروطة متاحة وتستمر خدمة الدين.',
         governorateEffects: [
           { governorateId: 'tartus', prri: 6, securityEfficacy: -6, customSummaryAr: 'اضطراب لوجستي في المرفأ (-6 أمن)' }
         ]

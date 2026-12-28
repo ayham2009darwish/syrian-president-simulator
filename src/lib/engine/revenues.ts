@@ -15,8 +15,8 @@ import type {
   PatronageExecution,
 } from './types';
 import { acceptedLoans, legacyDebtCouponUSD } from './financing';
-import { IRAN_OIL_COUPON_USD, GROWTH_TUNING } from './constants';
-import { computeFacilityTurn, getFacilityDef } from './facilities';
+import { GROWTH_TUNING } from './constants';
+import { computeFacilityTurn, getFacilityDef, iranCouponUSD } from './facilities';
 import { computeAuctionAbsorbedSYP, canAffordDirectiveCost } from './currency';
 import {
   getOligarchTerms,
@@ -493,10 +493,7 @@ export function auditSemiannualBudget(
   // where applyFacilityTurn persists the same override before this audit.
   // It must also honour the facility's PC gate: a drafted reschedule that
   // Phase 5 will refuse must not discount the coupon here.
-  let iranOilCouponUSD =
-    (macro.iranOilDebtUSD ?? 0) > 0
-      ? (macro.iranCouponOverrideUSD ?? IRAN_OIL_COUPON_USD)
-      : 0;
+  let iranOilCouponUSD = iranCouponUSD(state);
   const rescheduleDef = getFacilityDef('facility_iran_reschedule');
   const rescheduleWillSign = facilityTurn.acceptedSignatures.includes('facility_iran_reschedule');
   if ((macro.iranOilDebtUSD ?? 0) > 0 && rescheduleDef && rescheduleWillSign) {

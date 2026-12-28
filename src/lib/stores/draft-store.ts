@@ -5,7 +5,7 @@ import { LOCAL_GRID } from '../engine/energy';
 import { currentCampaign, saveDraft } from './campaign';
 import { SOUTHERN_TERMS } from '../engine/southern-accord';
 import { quoteDemining } from '../engine/spatial';
-import { writable, derived } from 'svelte/store';
+import { get, writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState } from '../engine/types';
 import {
   getDefaultTurnDirectives,
@@ -370,7 +370,7 @@ function createDraftStore() {
       value: TurnDirectives[K]
     ): { applied: boolean; blockedAr?: string } => {
       if (field === 'dieselSmuggling' && value !== 'CRACKDOWN' && game) {
-        const locks = activeFacilityLocks(game);
+        const locks = activeFacilityLocks(game, get({ subscribe }));
         if (locks.dieselLocked) {
           update((d) => ({ ...d, dieselSmuggling: 'CRACKDOWN' }));
           return {
@@ -394,7 +394,11 @@ function createDraftStore() {
         const nextActions = exists
           ? d.activePoliticalActions.filter((a) => a !== action)
           : [...d.activePoliticalActions, action];
-        return { ...d, activePoliticalActions: nextActions };
+        return {
+          ...d, activePoliticalActions: nextActions,
+          signedFacilityIds: nextActions.includes('REPUDIATE_IRAN_FORMAL')
+            ? d.signedFacilityIds.filter(id => id !== 'facility_iran_reschedule') : d.signedFacilityIds,
+        };
       });
     },
     toggleProvincialProject: (projectId: string) => {
@@ -458,6 +462,7 @@ function createDraftStore() {
     },
     toggleFacility: (facilityId: string) => {
       update((d) => {
+        if (facilityId === 'facility_iran_reschedule' && d.activePoliticalActions.includes('REPUDIATE_IRAN_FORMAL')) return d;
         const current = d.signedFacilityIds || [];
         const exists = current.includes(facilityId);
         const next = exists

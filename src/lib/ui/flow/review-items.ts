@@ -494,7 +494,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
       costText: draft.dieselSmuggling === 'CRACKDOWN' ? 'حملة' : 'تساهل',
       costTone: 'muted',
       onJump: () => jumpToOption('dieselSmuggling', 'decrees'),
-      onCancel: () => draftStore.setField('dieselSmuggling', 'STANDARD'),
+      onCancel: () => draftStore.setFieldGuarded(game, 'dieselSmuggling', 'STANDARD'),
     });
   }
 
