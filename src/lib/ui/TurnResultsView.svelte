@@ -697,7 +697,7 @@
                       </tr>
                       <tr class="bg-[var(--c-strip)]">
                         <td class="border border-[var(--c-line-strong)] px-3 py-2 font-bold text-[var(--c-text)]">
-                          الاحتقان الوطني العام
+                          الاحتقان الوطني قبل انتشار الاضطراب
                         </td>
                         <td dir="ltr" class="num border border-[var(--c-line-strong)] px-3 py-2 text-right font-bold {isDesktop ? 'text-[var(--flow-fs-base)]' : 'text-[14px]'} {$gameStore.macro.nationalRRI < 40 ? 'text-[var(--c-pos)]' : $gameStore.macro.nationalRRI < 65 ? 'text-[var(--c-accent)]' : 'text-[var(--c-neg)]'}">
                           {$gameStore.macro.nationalRRI} / 100
@@ -726,7 +726,7 @@
                         </td>
                         <td dir="ltr" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold {insurrectionRisk ? 'text-[var(--c-neg)]' : 'text-[var(--c-text)]'}">
                           <span>{provincesInRevoltCount} <bdi dir="rtl">متمردة</bdi> · {$gameStore.macro.nationalRRI}/100</span>
-                          <span dir="rtl" class="block text-start text-[11px] font-normal text-[var(--c-muted)]">الانهيار: 4 متمردة واحتقان 80+</span>
+                          <span dir="rtl" class="block text-start text-[11px] font-normal text-[var(--c-muted)]">يحدث الانهيار عند احتقان 80 أو أكثر قبل الانتشار وتمرّد 4 محافظات أو أكثر بعده.</span>
                         </td>
                       </tr>
                     </tbody>

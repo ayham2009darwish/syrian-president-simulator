@@ -15,7 +15,8 @@
   import StatCapsule from './StatCapsule.svelte';
 
   let layout = $derived($shellLayout);
-  let isPortrait = $derived(layout === 'phone-p');
+  let width = $state(0);
+  let isPortrait = $derived(layout === 'phone-p' || (layout === 'phone-l' && width < 600));
   let isLandscape = $derived(layout === 'phone-l');
 
   let p = $derived($projectedTurnStore);
@@ -118,6 +119,7 @@
 </script>
 
 <svelte:window
+  bind:innerWidth={width}
   onkeydown={(event) => {
     if (event.key === 'Escape' && (openStatId || moreOpen)) {
       event.stopPropagation();
@@ -206,7 +208,7 @@
       {#each primary.slice(0, 4) as stat (stat.id)}
         <StatCapsule
           {stat}
-          {layout}
+          layout="phone-p"
           expanded={openStatId === stat.id}
           selected={selectedStat === stat.id}
           onclick={() => toggleStat(stat.id)}
@@ -394,7 +396,7 @@
     data-topbar-popover
     aria-label="مؤشرات أخرى"
     class="pointer-events-auto fixed z-[59] overflow-hidden border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-panel)] shell-fade-in"
-    style="top: calc(var(--shell-top-h) + 8px); inset-inline-end: 10px; width: min(430px, calc(var(--vp-w) - 20px));"
+    style="top: calc(var(--shell-top-h) + 8px); inset-inline-end: 10px; width: min(430px, calc(var(--vp-w) - 20px)); max-height: calc(100dvh - var(--shell-top-h) - 12px); overflow-y: auto;"
   >
     <div class="flex items-center justify-between gap-2 border-b border-[var(--c-line)] bg-[var(--c-strip)] px-3.5 py-2.5">
       <span class="font-heading text-[14px] font-bold text-[var(--c-text)]">مؤشرات أخرى</span>

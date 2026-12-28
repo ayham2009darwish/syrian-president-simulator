@@ -67,7 +67,7 @@ export const DEBT_EVENTS: EventCard[] = [
         effectRRI: 8,
         effectCorruption: 0,
         effectCompetence: 0,
-        customEffectAr: 'تفاقم الغضب الساحلي: +10 احتقان و+2 ساعات تقنين',
+        customEffectAr: 'تزداد مدة التقنين ساعتين في اللاذقية وطرطوس ويرتفع الاحتقان 10 نقاط في كلّ منهما',
         governorateEffects: [
           { governorateId: 'latakia', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'انقطاعات ممتدة (+10 احتقان)' },
           { governorateId: 'tartus', prri: 10, blackoutHoursDelta: 2, customSummaryAr: 'شلل جزئي بالمرفأ (+10 احتقان)' },
