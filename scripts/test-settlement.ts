@@ -88,3 +88,42 @@ const revoke = 'REPUDIATE_IRAN_FORMAL';
   draftStore.reset();
 }
 console.log('PASS creditor collateral and freeze, IMF timer, oil credit eligibility and pricing');
+
+{
+  const s = initial();
+  const martial = draft({ activePoliticalActions: ['MARTIAL_LAW'] });
+  const control = close(s);
+  const declared = close(s, martial);
+  assert.equal(control.macro.civicTrust - declared.macro.civicTrust, 12);
+  assert.equal(control.macro.nationalRRI - declared.macro.nationalRRI, 12);
+  for (const id of Object.keys(s.governorates)) {
+    assert.equal(control.governorates[id].prri - declared.governorates[id].prri, 12);
+  }
+  choose(declared, 'opt_absorb');
+  const kept = close(declared, martial);
+  const lifted = close(declared);
+  assert.equal(kept.macro.civicTrust, declared.macro.civicTrust - 4);
+  assert.equal(lifted.macro.civicTrust, declared.macro.civicTrust + 2);
+  assert.equal(lifted.macro.nationalRRI - kept.macro.nationalRRI, 6);
+  s.macro.nationalRRI = 89;
+  for (const gov of Object.values(s.governorates)) gov.prri = 89;
+  assert.ok(close(s).isGameOver);
+  assert.equal(close(s, martial).isGameOver, false);
+  s.flags.Martial_Law_Active = 1;
+  assert.equal(close(s, martial).macro.nationalRRI, 84);
+  assert.equal(close(s).macro.nationalRRI, 90);
+}
+{
+  const s = initial();
+  s.ministries = Object.fromEntries(Object.entries(s.ministries).reverse());
+  const control = close(s);
+  const seats = close(s, {activePoliticalActions: ['OPPOSITION_SEATS']});
+  assert.deepEqual(Object.values(seats.ministries).filter(m => m.isOpposition).map(m => m.id).sort(), ['economy', 'local_admin']);
+  for (const id of ['local_admin', 'economy']) {
+    assert.equal(seats.ministries[id].performance!.independence - control.ministries[id].performance!.independence, 5);
+  }
+  const admin = (g: GameState) => g.transactions!.find(t => t.category === 'administration')!.amount;
+  assert.equal(admin(seats) - admin(control), 1.8e9);
+  assert.equal(admin(close(choose(seats, 'opt_absorb'))) - admin(close(choose(control, 'opt_absorb'))), 1.8e9);
+}
+console.log('PASS martial activation, maintenance and lifting, independent appointments and cost');

@@ -1,3 +1,4 @@
+import { MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
 import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
@@ -189,7 +190,7 @@ export function simulateTurnTransitions(
   // Strategic projects executed this turn (feeds the growth-valve capacity gain).
   let projectsExecutedThisTurn = 0;
 
-  // Direct-to-national shocks (event options, the national half of martial law)
+  // Direct-to-national shocks from events
   // write macro.nationalRRI without touching PRRI. Phase 6 derives nationalRRI
   // as the governorate mean, which used to erase them before the turn's own
   // fail check. Capture the divergence up front (incoming index minus incoming
@@ -286,9 +287,8 @@ export function simulateTurnTransitions(
     } else if (actId === 'OPPOSITION_SEATS') {
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 18);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 4);
-      const minKeys = Object.keys(next.ministries);
-      if (minKeys.length > 0) {
-        next.ministries[minKeys[0]].isOpposition = true;
+      for (const id of OPPOSITION_PORTFOLIOS) {
+        if (next.ministries[id]) next.ministries[id].isOpposition = true;
       }
       next.enactedDecrees.push('OPPOSITION_SEATS');
     } else if (actId === 'REPUDIATE_IRAN_INFORMAL') {
@@ -348,19 +348,11 @@ export function simulateTurnTransitions(
       next.enactedDecrees.push('REPUDIATE_PARIS');
     } else if (actId === 'MARTIAL_LAW') {
       const wasActive = currentState.flags?.Martial_Law_Active === 1;
-      if (!wasActive) {
-        next.macro.nationalRRI = Math.max(0, next.macro.nationalRRI - 15);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 12);
-        Object.values(next.governorates).forEach((g) => {
-          g.prri = Math.max(0, g.prri - 12);
-        });
-      } else {
-        // Continuous martial law debuff: -4% civic trust per turn while suppressing unrest
-        next.macro.nationalRRI = Math.max(0, next.macro.nationalRRI - 8);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
-        Object.values(next.governorates).forEach((g) => {
-          g.prri = Math.max(0, g.prri - 6);
-        });
+      const terms = wasActive ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation;
+      next.macro.civicTrust = Math.max(0, next.macro.civicTrust - terms.trust);
+      // The national index is the mean of local unrest, with a floor per province.
+      for (const gov of Object.values(next.governorates)) {
+        gov.prri = Math.max(0, gov.prri - terms.relief);
       }
       next.flags.Martial_Law_Active = 1;
     }
@@ -369,7 +361,7 @@ export function simulateTurnTransitions(
   // If Martial Law was lifted this turn
   if (currentState.flags?.Martial_Law_Active === 1 && !directives.activePoliticalActions?.includes('MARTIAL_LAW')) {
     next.flags.Martial_Law_Active = 0;
-    next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
+    next.macro.civicTrust = Math.min(100, next.macro.civicTrust + MARTIAL_LAW.liftTrust);
   }
 
   // =========================================================================
@@ -879,8 +871,7 @@ export function simulateTurnTransitions(
   if (realWageDiff < -8) purchasingPowerDelta = +3;
   else if (realWageDiff > 12) purchasingPowerDelta = -3;
 
-  // Direct-to-national shocks (event effectRRI, the national half of martial
-  // law) write macro.nationalRRI without touching PRRI. Phase 6 derives
+  // Direct-to-national shocks (event effectRRI) write macro.nationalRRI without touching PRRI. Phase 6 derives
   // nationalRRI as the governorate mean, which used to erase them before the
   // turn's own fail check. Fold the shock into every governorate's PRRI once:
   // it then survives the recompute (and the fail check), and because the stored

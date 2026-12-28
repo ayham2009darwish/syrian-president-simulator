@@ -1,3 +1,5 @@
+import { MARTIAL_LAW } from '../../engine/governance';
+import { martialSummary, oppositionDecree } from '../panels/shared';
 import { builders, quoteContract, sectors } from '../../engine/development';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
 import { number, setTrade, taxKeys, tradeAction, usd } from '../sections/treasury/development-view';
@@ -89,7 +91,6 @@ const POLITICAL_ACTION_COST_LABELS: Record<string, { text: string; tone: ReviewV
   CABINET_HEARING: { text: '+8 رصيد', tone: 'pos' },
   UNITY_SPEECH: { text: '+4 رصيد', tone: 'pos' },
   OPPOSITION_SEATS: { text: '+18 رصيد', tone: 'pos' },
-  MARTIAL_LAW: { text: '-4% ثقة/دور', tone: 'neg' },
   REPUDIATE_IRAN_INFORMAL: { text: '+6 رصيد', tone: 'pos' },
   REPUDIATE_IRAN_FORMAL: { text: '+12 رصيد', tone: 'pos' },
   REPUDIATE_RUSSIA: { text: '+10 رصيد', tone: 'pos' },
@@ -457,12 +458,15 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   for (const actId of draft.activePoliticalActions ?? []) {
     if (REPUDIATION_ACTIONS.has(actId)) continue;
     const costInfo = POLITICAL_ACTION_COST_LABELS[actId];
+    const martial = game.flags?.Martial_Law_Active ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation;
     governanceItems.push({
       id: `decree_${actId}`,
       section: 'decrees',
       title: DECREE_TITLES_AR[actId] ?? actId,
-      costText: costInfo?.text,
-      costTone: costInfo?.tone ?? 'muted',
+      costText: actId === 'MARTIAL_LAW' ? `−${martial.trust} ثقة` : costInfo?.text,
+      costTone: actId === 'MARTIAL_LAW' ? 'neg' : costInfo?.tone ?? 'muted',
+      note: actId === 'MARTIAL_LAW' ? martialSummary :
+        actId === 'OPPOSITION_SEATS' ? oppositionDecree(game.ministries).descAr : undefined,
       cancelLabel: actId === 'MARTIAL_LAW' ? 'إنهاء' : 'إلغاء',
       onJump: () => jumpToOption(actId, 'decrees'),
       onCancel: () => draftStore.togglePoliticalAction(actId),

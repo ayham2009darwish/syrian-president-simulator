@@ -1,3 +1,4 @@
+import { oppositionPremiumSYP } from './governance';
 import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
 import { LOCAL_GRID } from './energy';
@@ -659,8 +660,7 @@ export function auditSemiannualBudget(
   // Ministry operational budgets
   let totalMinistryOpExSYP = 0;
   for (const m of Object.values(ministries)) {
-    const multiplier = m.isOpposition ? 1.15 : 1.0;
-    totalMinistryOpExSYP += m.allocatedBudgetSYP * multiplier;
+    totalMinistryOpExSYP += m.allocatedBudgetSYP + (m.isOpposition ? oppositionPremiumSYP(m.allocatedBudgetSYP) : 0);
   }
 
   // Expatriate Brain Gain Contracts

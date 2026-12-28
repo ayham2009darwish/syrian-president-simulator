@@ -1,7 +1,8 @@
 // Shared data + helpers for command panels (ported from MinistryDrawer, tabs removed).
 // Filter dimming follows the top-bar stat drill-down via selectedStatForOptions.
 
-import { IRAN_OIL_COUPON_USD } from '../../engine/constants';
+import { MARTIAL_LAW, oppositionTerms } from '../../engine/governance';
+import { BASELINE_MINISTRIES, IRAN_OIL_COUPON_USD } from '../../engine/constants';
 import type { GameState } from '../../engine/types';
 
 export type DecreeBehaviorType = 'ONE_TIME' | 'CONTINUOUS_TOGGLE' | 'PERIODIC';
@@ -46,6 +47,31 @@ export function iranRepudiation(couponUSD: number): PoliticalDecreeItem {
     icon: 'cross-mark',    effectsAr: [{ text: 'رصيد سياسي +12', tone: 'good', scope: 'national' }, { text: 'إسقاط القسط $' + couponUSD / 1e6 + 'M', tone: 'good', scope: 'national' }, { text: 'احتقان السويداء والحسكة ودير الزور +', tone: 'bad', scope: 'local' }]
   };
 }
+
+export function oppositionDecree(ministries: GameState['ministries']): PoliticalDecreeItem {
+  const { names, extraSYP } = oppositionTerms(ministries);
+  const costAr = `تشغيل إضافي ${extraSYP / 1e9} مليار ل.س كل دور`;
+  return {
+    id: 'OPPOSITION_SEATS',
+    titleAr: 'توسيع التشكيل الحكومي واستيعاب معارضة التكنوقراط',
+    descAr: `تعيين وزيرين مستقلين في ${names}. ${costAr} بدءاً من هذا الدور.`,
+    costAr,
+    gainAr: 'يرفع الاستقلال في الوزارتين ويمنح +18 رصيد سياسي و +4 ثقة شعبية',
+    category: 'POLITICAL',
+    behavior: 'ONE_TIME',
+    icon: 'vote',
+    effectsAr: [
+      { text: 'رصيد سياسي +18', tone: 'good', scope: 'national' },
+      { text: 'ثقة شعبية +4', tone: 'good', scope: 'national' },
+      { text: costAr, tone: 'bad', scope: 'national' },
+    ]
+  };
+}
+
+const { activation, upkeep, liftTrust } = MARTIAL_LAW;
+const martialCost = `الثقة −${activation.trust} عند التفعيل ثم −${upkeep.trust} كل دور`;
+const martialRelief = `احتقان كل محافظة −${activation.relief} عند التفعيل ثم −${upkeep.relief} كل دور`;
+export const martialSummary = `${martialCost}. ${martialRelief}. الاحتقان الوطني هو متوسط المحافظات. إنهاء الطوارئ يعيد ${liftTrust} ثقة.`;
 
 export const DECREES: PoliticalDecreeItem[] = [
   {
@@ -114,27 +140,20 @@ export const DECREES: PoliticalDecreeItem[] = [
 
     icon: 'megaphone',    effectsAr: [{ text: 'رصيد سياسي +4', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية +2', tone: 'good', scope: 'national' }, { text: 'احتقان المحافظات -4', tone: 'good', scope: 'national' }]
   },
-  {
-    id: 'OPPOSITION_SEATS',
-    titleAr: 'توسيع التشكيل الحكومي واستيعاب معارضة التكنوقراط',
-    descAr: 'تعيين وزيرين مستقلين في حقيبتي الشؤون الاجتماعية والصناعة لضمان إجماع أوسع.',
-    costAr: 'يستهلك تفاهمات سياسية محدودة',
-    gainAr: 'يمنح +18 رصيد سياسي و +4 ثقة شعبية بإشراك الكفاءات الوطنية',
-    category: 'POLITICAL',
-    behavior: 'ONE_TIME',
-
-    icon: 'vote',    effectsAr: [{ text: 'رصيد سياسي +18', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية +4', tone: 'good', scope: 'national' }]
-  },
+  oppositionDecree(BASELINE_MINISTRIES),
   {
     id: 'MARTIAL_LAW',
     titleAr: 'إعلان حالة الطوارئ والأحكام العرفية',
-    descAr: 'تجميد فوري لمؤشر الشغب والاحتجاجات وفرض منع التجوال في المناطق المشتعلة.',
-    costAr: 'ديبَف مستمر (-4% ثقة شعبية لكل دور)',
-    gainAr: 'تجميد الاحتجاجات وتخفيض حاسم للاحتقان (-15 وطني / -12 محلي)',
+    descAr: martialSummary,
+    costAr: martialCost,
+    gainAr: martialRelief,
     category: 'POLITICAL',
     behavior: 'CONTINUOUS_TOGGLE',
-
-    icon: 'cycle',    effectsAr: [{ text: 'احتقان وطني -15 / محلي -12', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية -4 كل دور', tone: 'bad', scope: 'national' }]
+    icon: 'cycle',
+    effectsAr: [
+      { text: martialCost, tone: 'bad', scope: 'national' },
+      { text: martialRelief, tone: 'good', scope: 'national' },
+    ]
   },
   {
     id: 'REPUDIATE_IRAN_INFORMAL',
