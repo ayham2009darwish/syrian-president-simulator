@@ -75,7 +75,10 @@ export function stopGuideTour(): void {
   }
   setTourRootFlag(false);
   active.set(false);
-  markSeen();
+  // The title guide is a preview. Neither the started nor the seen flag
+  // should silently turn an unstarted campaign into a saved game.
+  if (!get(uiStore).hasStartedGame) uiStore.setSettingsOpen(true);
+  else markSeen();
 }
 
 export function tourNext(): void {

@@ -37,6 +37,21 @@ const TOUR_KEY = 'president_guide_tour_v2';
 const STARTED_KEY = 'president_has_started_v1';
 
 
+type DisplayPreference = 'crtTube' | 'showMigrationArrows';
+function readDisplayPreference(key: DisplayPreference, fallback: boolean): boolean {
+  try {
+    const value = typeof window !== 'undefined' && window.localStorage?.getItem('president_' + key);
+    if (value === 'true' || value === 'false') return value === 'true';
+  } catch { /* use the default when storage is unavailable */ }
+  return fallback;
+}
+
+function saveDisplayPreference(key: DisplayPreference, value: boolean): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage?.setItem('president_' + key, String(value));
+  } catch { /* keep the in-memory preference */ }
+}
+
 function checkTourSeen(): boolean {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
@@ -87,8 +102,8 @@ function createUIStore() {
     activeCommandPanel: null,
     commandPanelPinned: false,
     isStatsSidebarOpen: false,
-    showMigrationArrows: true,
-    crtTube: false,
+    showMigrationArrows: readDisplayPreference('showMigrationArrows', true),
+    crtTube: readDisplayPreference('crtTube', false),
     dismissedAlertIds: [],
     isAlertsOpen: false,
   });
@@ -220,9 +235,11 @@ function createUIStore() {
       update((s) => (s.dismissedAlertIds.length ? { ...s, dismissedAlertIds: [] } : s));
     },
     setMigrationArrows: (show: boolean) => {
+      saveDisplayPreference('showMigrationArrows', show);
       update((s) => ({ ...s, showMigrationArrows: show }));
     },
     setCrtTube: (on: boolean) => {
+      saveDisplayPreference('crtTube', on);
       update((s) => ({ ...s, crtTube: on }));
     },
     /**
