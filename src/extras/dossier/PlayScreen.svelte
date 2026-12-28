@@ -115,32 +115,29 @@
 
   function handleWindowKeydown(e: KeyboardEvent): void {
     if (howToOpen || !card || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === 'ArrowRight') {
+    if (e.repeat && ['ArrowRight', 'ArrowLeft', 'Enter', ' '].includes(e.key)) {
+      // Prevent native Enter activation of the still-focused answer too.
       e.preventDefault();
-      if (kbdSide === 'right') {
-        onAnswer('right');
+      return;
+    }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (dragging) return;
+      const side = e.key === 'ArrowRight' ? 'right' : 'left';
+      const confirm = kbdSide === side && previewSide === side;
+      hoverSide = null;
+      if (confirm) {
+        onAnswer(side);
       } else {
-        kbdSide = 'right';
-        focusAnswerBtn('right');
+        kbdSide = side;
+        focusAnswerBtn(side);
         fx('select');
       }
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (kbdSide === 'left') {
-        onAnswer('left');
-      } else {
-        kbdSide = 'left';
-        focusAnswerBtn('left');
-        fx('select');
-      }
-    } else if (e.key === 'Enter' && kbdSide) {
-      const active = document.activeElement as HTMLElement | null;
-      const tag = active?.tagName;
-      const isOtherControl =
-        (tag === 'BUTTON' || tag === 'A') && active?.getAttribute('data-side') !== kbdSide;
-      if (!isOtherControl) {
+    } else if (e.key === 'Enter' && previewSide && !dragging) {
+      const active = document.activeElement;
+      if (!active?.matches('button:not([data-side]), a, input, select, textarea')) {
         e.preventDefault();
-        onAnswer(kbdSide);
+        onAnswer(previewSide);
       }
     } else if (e.key === 'Escape' && kbdSide) {
       e.preventDefault();
@@ -330,7 +327,7 @@
         onpointerleave={() => {
           if (hoverSide === 'right') hoverSide = null;
         }}
-        onfocus={() => (kbdSide = 'right')}
+        onfocus={() => { hoverSide = null; kbdSide = 'right'; }}
         onblur={() => {
           if (kbdSide === 'right') kbdSide = null;
         }}
@@ -351,7 +348,7 @@
         onpointerleave={() => {
           if (hoverSide === 'left') hoverSide = null;
         }}
-        onfocus={() => (kbdSide = 'left')}
+        onfocus={() => { hoverSide = null; kbdSide = 'left'; }}
         onblur={() => {
           if (kbdSide === 'left') kbdSide = null;
         }}

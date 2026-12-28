@@ -93,6 +93,10 @@
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
 
+      if (ev.type === 'pointercancel') {
+        if (mode === 'drag') onCancelSelection();
+        return;
+      }
       if (mode === 'drag') {
         onDragEnd(card, ev.clientX, ev.clientY);
       } else if (mode === 'idle') {

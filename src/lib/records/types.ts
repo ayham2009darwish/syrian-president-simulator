@@ -138,5 +138,5 @@ export interface RecordsStore {
   dismissToast: (id: string) => void;
   clearToasts: () => void;
   /** Re-read state from underlying storage. */
-  reload: () => void;
+  reload: (notifyNewUnlocks?: boolean) => void;
 }

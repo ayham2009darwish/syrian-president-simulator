@@ -62,6 +62,7 @@ export function applyDossierRecordsTransition(
   store: RecordsStore = dossierRecords,
   now = Date.now()
 ): void {
+  if (nextState.isGameOver && nextState.runMeta?.recorded) return;
   const meta = advanceDossierRunMeta(prevState, nextState, answeredCard, now);
   nextState.runMeta = meta;
 
@@ -79,8 +80,7 @@ export function applyDossierRecordsTransition(
   if (nextState.isGameOver && !meta.recorded) {
     const rec = buildDossierRunRecord(nextState, now);
     if (rec) {
-      store.addRun(rec);
-      meta.recorded = true;
+      meta.recorded = store.addRun(rec);
     }
   }
 }

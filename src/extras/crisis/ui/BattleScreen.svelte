@@ -303,6 +303,7 @@
         onPlayUntargeted={playUntargetedSelected}
         onCancelSelection={() => {
           fx('tap');
+          dragCard = null;
           selectedHandUid = null;
           redeployFromLane = null;
           hoveredTarget = null;

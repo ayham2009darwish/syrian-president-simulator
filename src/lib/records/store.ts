@@ -178,7 +178,8 @@ export function createRecordsStore(
   const countersStore = writable<Record<string, number>>(countersState);
   const toastQueueStore = writable<string[]>(queueState);
 
-  function reload(): void {
+  function reload(notifyNewUnlocks = false): void {
+    const previous = unlockedState;
     const st = getStore();
     unlockedState = sanitizeUnlockedMap(safeReadJson(st, achKey));
     runsState = sanitizeRunsList(safeReadJson(st, runsKey));
@@ -186,6 +187,11 @@ export function createRecordsStore(
     unlockedStore.set(unlockedState);
     runsStore.set(runsState);
     countersStore.set(countersState);
+    if (notifyNewUnlocks) {
+      const added = Object.keys(unlockedState).filter(id => !previous[id] && !queueState.includes(id));
+      queueState = [...queueState, ...added];
+      toastQueueStore.set(queueState);
+    }
   }
 
   function unlock(id: string, runId?: string): boolean {

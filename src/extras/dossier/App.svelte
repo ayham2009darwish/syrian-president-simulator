@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { withStorageLock } from '../../lib/stores/storage-lock';
+  import { DossierConflict, saveDecision } from './records/persistence';
   import type { RecordsTab } from '../../lib/records';
   import AchievementToast from '../../lib/records/ui/AchievementToast.svelte';
   import RecordsScreen from '../../lib/records/ui/RecordsScreen.svelte';
@@ -6,6 +8,7 @@
   import { DOSSIER_DECK } from './content';
   import { ENDINGS } from './content/endings';
   import {
+    SAVE_KEY,
     chooseAnswer,
     createGame,
     getCurrentCard,
@@ -17,16 +20,12 @@
   import PlayScreen from './PlayScreen.svelte';
   import {
     DOSSIER_ACHIEVEMENTS,
-    applyDossierRecordsTransition,
     attachFreshDossierRunMeta,
     dossierRecords,
-    hydrateLoadedDossierRunMeta,
   } from './records/store';
   import TitleScreen from './TitleScreen.svelte';
   import {
-    clearSavedDossier,
     loadSavedDossier,
-    saveDossier,
   } from './ui-helpers';
 
   type ScreenMode = 'title' | 'play' | 'ending';
@@ -49,69 +48,81 @@
     recordsOpen = true;
   }
 
-  function handleStartNew(): void {
+  let saving = $state(false);
+  let retry = $state<(() => void) | null>(null);
+  let conflict = $state(false);
+
+  function refreshRecords() {
+    dossierRecords.reload();
+    if (screen === 'title') savedState = loadSavedDossier();
+  }
+
+  async function attempt(action: () => Promise<void>) {
+    if (saving || howToOpen || recordsOpen) return;
+    saving = true;
+    retry = null;
+    try {
+      await action();
+    } catch (error) {
+      conflict = error instanceof DossierConflict;
+      retry = () => void attempt(action);
+    } finally {
+      saving = false;
+    }
+  }
+
+  function handleStartNew() {
+    void attempt(async () => {
+      await withStorageLock(SAVE_KEY, () => {
+        dossierRecords.reload();
+        const latest = loadSavedDossier();
+        if (latest && latest.runMeta?.runId !== savedState?.runMeta?.runId) throw new DossierConflict();
+        const fresh = attachFreshDossierRunMeta(createGame(DOSSIER_DECK));
+        localStorage.setItem(SAVE_KEY, JSON.stringify(fresh));
+        game = fresh;
+        savedState = cloneState(fresh);
+        screen = 'play';
+        fx('confirm');
+      });
+    });
+  }
+
+  function handleContinue() {
+    refreshRecords();
+    if (!savedState || !getCurrentCard(savedState, DOSSIER_DECK)) return;
     fx('confirm');
-    const fresh = attachFreshDossierRunMeta(createGame(DOSSIER_DECK));
-    game = fresh;
-    savedState = cloneState(fresh);
-    saveDossier(fresh);
+    game = cloneState(savedState);
     screen = 'play';
   }
 
-  function handleContinue(): void {
-    if (!savedState) {
-      handleStartNew();
-      return;
-    }
-    fx('confirm');
-    const resumed = cloneState(savedState);
-    if (!getCurrentCard(resumed, DOSSIER_DECK)) {
-      handleStartNew();
-      return;
-    }
-    hydrateLoadedDossierRunMeta(resumed, DOSSIER_DECK);
-    saveDossier(resumed);
-    savedState = cloneState(resumed);
-    game = resumed;
-    screen = 'play';
-  }
-
-  function handleAnswer(side: 'right' | 'left'): void {
-    const prevState = game;
-    const prevTurn = prevState.turn;
-    const answeredCard = getCurrentCard(prevState, DOSSIER_DECK);
-    const next = cloneState(prevState);
-    chooseAnswer(next, side, DOSSIER_DECK);
-    applyDossierRecordsTransition(prevState, next, answeredCard, dossierRecords);
-    game = next;
-
-    if (next.isGameOver) {
-      clearSavedDossier();
-      savedState = null;
-      const endDef = next.endingId ? ENDINGS[next.endingId] : null;
-      fx(endDef?.kind === 'collapse' ? 'bad' : 'endTurn');
-      screen = 'ending';
-      return;
-    }
-
-    saveDossier(next);
-    savedState = cloneState(next);
-    fx(next.turn > prevTurn ? 'endTurn' : 'confirm');
-  }
-
-  function handlePostpone(): void {
-    const next = cloneState(game);
-    const ok = postponeCard(next, DOSSIER_DECK);
-    if (!ok) {
-      fx('error');
-      return;
-    }
-    fx('cancel');
-    game = next;
-    saveDossier(next);
-    savedState = cloneState(next);
+  function decide(side: 'right' | 'left' | null) {
+    if (saving || retry || howToOpen || recordsOpen || screen !== 'play') return;
+    const previous = cloneState(game);
+    const card = getCurrentCard(previous, DOSSIER_DECK);
+    if (!card) return;
+    void attempt(async () => {
+      const next = cloneState(previous);
+      if (side) chooseAnswer(next, side, DOSSIER_DECK);
+      else if (!postponeCard(next, DOSSIER_DECK)) {
+        fx('error');
+        return;
+      }
+      await saveDecision(previous, next, side ? card : null);
+      game = next;
+      if (next.isGameOver) {
+        savedState = null;
+        const endDef = next.endingId ? ENDINGS[next.endingId] : null;
+        fx(endDef?.kind === 'collapse' ? 'bad' : 'endTurn');
+        screen = 'ending';
+      } else {
+        savedState = cloneState(next);
+        fx(!side ? 'cancel' : next.turn > previous.turn ? 'endTurn' : 'confirm');
+      }
+    });
   }
 </script>
+
+<svelte:window onfocus={refreshRecords} onstorage={refreshRecords} />
 
 <div class="x-frame bg-[var(--c-bg)] text-[var(--c-text)]">
   {#if screen === 'title'}
@@ -126,9 +137,9 @@
     <PlayScreen
       state={game}
       card={currentCard}
-      howToOpen={howToOpen || recordsOpen}
-      onAnswer={handleAnswer}
-      onPostpone={handlePostpone}
+      howToOpen={howToOpen || recordsOpen || !!retry}
+      onAnswer={decide}
+      onPostpone={() => decide(null)}
       onOpenHowTo={() => (howToOpen = true)}
     />
   {:else}
@@ -137,6 +148,18 @@
       onRestart={handleStartNew}
       onOpenRuns={() => openRecords('runs')}
     />
+  {/if}
+
+  {#if retry}
+    <div role="alert" class="fixed inset-x-2 top-2 z-[60] mx-auto max-w-lg border border-[var(--c-neg)] bg-[var(--c-panel)] p-4 text-center">
+      {#if conflict}
+        <p>تغيّر الحفظ في نافذة أخرى. أعد التحميل لفتح آخر نقطة محفوظة.</p>
+        <button class="btn-primary-chamfer mt-2 min-h-11 px-4" onclick={() => location.reload()}>إعادة التحميل</button>
+      {:else}
+        <p>تعذّر حفظ القرار وسجلّ الولاية. بقيت نقطة الحفظ السابقة. وفّر مساحة أو اسمح بالتخزين ثم أعد المحاولة.</p>
+        <button class="btn-primary-chamfer mt-2 min-h-11 px-4" onclick={retry}>إعادة المحاولة</button>
+      {/if}
+    </div>
   {/if}
 
   {#if howToOpen}
