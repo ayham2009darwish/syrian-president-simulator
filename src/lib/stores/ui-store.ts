@@ -1,4 +1,5 @@
 import { CAMPAIGN_KEY, LEGACY_GAME } from './save-migration';
+import { currentCampaign } from './campaign';
 import { writable } from 'svelte/store';
 
 export interface UIState {
@@ -75,7 +76,7 @@ function createUIStore() {
     isMinistryDrawerOpen: false,
     isProvincialDrawerOpen: false,
     isRestartModalOpen: false,
-    turnFlowStage: 'closed',
+    turnFlowStage: currentCampaign().game.activeEvents.length ? 'events' : 'closed',
     isSettingsOpen: !initialStarted,
     hasStartedGame: initialStarted,
     isAboutOpen: false,
@@ -114,6 +115,7 @@ function createUIStore() {
       }));
     },
     setTurnFlowStage: (stage: UIState['turnFlowStage']) => {
+      if (stage === 'review' && currentCampaign().game.activeEvents.length) stage = 'events';
       update((s) => ({ ...s, turnFlowStage: stage }));
     },
     setRestartModal: (open: boolean) => {
@@ -238,7 +240,7 @@ function createUIStore() {
         isMinistryDrawerOpen: false,
         isProvincialDrawerOpen: false,
         isRestartModalOpen: false,
-        turnFlowStage: 'closed',
+        turnFlowStage: currentCampaign().game.activeEvents.length ? 'events' : 'closed',
         isAboutOpen: false,
         isRecordsOpen: false,
         checklist: { decrees: false, province: false, endTurn: false },

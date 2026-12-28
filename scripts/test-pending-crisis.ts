@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { get } from 'svelte/store';
+import { gameStore } from '../src/lib/stores/game-store';
+import { uiStore } from '../src/lib/stores/ui-store';
+import { currentCampaign, decodeCampaign } from '../src/lib/stores/campaign';
+import { replayCampaign } from '../src/lib/stores/replay';
+import { getDefaultTurnDirectives } from '../src/lib/engine/turn-manager';
+
+gameStore.restart(500);
+gameStore.commitTurn(getDefaultTurnDirectives());
+const restored = decodeCampaign(JSON.stringify(currentCampaign()));
+assert.ok(restored.game.activeEvents.length);
+gameStore.restore(restored);
+uiStore.resetGameUi();
+uiStore.setTurnFlowStage('review');
+assert.equal(get(uiStore).turnFlowStage, 'events');
+const frozen = JSON.stringify(currentCampaign());
+gameStore.commitTurn(getDefaultTurnDirectives());
+assert.equal(JSON.stringify(currentCampaign()), frozen);
+const event = restored.game.activeEvents[0];
+gameStore.chooseEventOption(event.id, 'opt_absorb');
+assert.equal(get(gameStore).activeEvents.length, 0);
+gameStore.commitTurn(getDefaultTurnDirectives());
+assert.equal(replayCampaign(currentCampaign()).turnNumber, 3);

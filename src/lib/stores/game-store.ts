@@ -50,6 +50,9 @@ function createGameStore() {
       let prevState: GameState | null = null;
       let nextState: GameState | null = null;
       update((current) => {
+        // A map alert is still a mandatory decision, including after a reload.
+        // Keep this boundary identical to the replay verifier.
+        if (current.isGameOver || current.activeEvents.length) return current;
         prevState = current;
         const transitioned = executeTurnLifecycle(current, directives);
         applyMainRecordsTransition(current, transitioned, true);

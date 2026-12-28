@@ -101,6 +101,10 @@
       return;
     }
     if (get(gameStore).isGameOver) return;
+    if (get(gameStore).activeEvents.length) {
+      uiStore.setTurnFlowStage('events');
+      return;
+    }
     suppressFocusRestore = true;
     fx('endTurn');
     gameStore.commitTurn($draftStore);

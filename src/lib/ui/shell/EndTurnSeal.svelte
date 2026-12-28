@@ -50,11 +50,11 @@
   data-tour="end-turn"
   data-flow-open="review"
   onclick={endTurn}
-  disabled={gameOver}
+  disabled={gameOver || $gameStore.activeEvents.length > 0}
   aria-label={overBudget
     ? 'إنهاء الدور (تجاوز في الموازنة — راجع المسودة)'
     : 'إنهاء الدور والمصادقة على القرارات'}
-  title={gameOver
+  title={$gameStore.activeEvents.length ? 'احسم الأزمة المعلّقة قبل إنهاء الدور' : gameOver
     ? 'انتهت اللعبة'
     : overBudget
       ? 'تجاوز في الموازنة — انقر لمراجعة المسودة وتعديلها'
