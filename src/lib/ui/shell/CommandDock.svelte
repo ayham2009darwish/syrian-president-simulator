@@ -38,7 +38,7 @@
   let decreePending = $derived($draftStore.activePoliticalActions?.length ?? 0);
 
   let overBudget = $derived(
-    $budgetStore.remainingPC < 0 || $budgetStore.remainingUSD < 0
+    $budgetStore.overBudget
   );
   let emergencyAlert = $derived(
     $gameStore.macro.treasurySYP < 0 ||

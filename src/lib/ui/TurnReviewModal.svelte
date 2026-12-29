@@ -48,7 +48,7 @@
   let pendingCount = $derived(reviewGroups.reduce((sum, g) => sum + g.items.length, 0));
   let hasAnyActions = $derived(pendingCount > 0);
   let showQuietNextBlock = $derived(pendingCount <= 3);
-  let isOverBudget = $derived($budgetStore.remainingPC < 0 || $budgetStore.remainingUSD < 0);
+  let isOverBudget = $derived($budgetStore.overBudget);
 
   let initialPC = $derived(Math.round($budgetStore.initialPC));
   let afterPC = $derived(Math.round($projectedTurnStore.politicalCapital.projected));
@@ -496,6 +496,9 @@
                   <span>تجاوز سقف الموازنة — لا يمكن تثبيت الدور</span>
                 </div>
                 <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-[var(--c-text)]">
+                  {#each $budgetStore.blockingReasons as reason}
+                    <p class="text-[var(--c-neg)]">{reason}</p>
+                  {/each}
                   {#if $budgetStore.remainingPC < 0}
                     <span>
                       · الرصيد السياسي: عجز

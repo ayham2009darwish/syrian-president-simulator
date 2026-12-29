@@ -79,6 +79,7 @@ export interface FacilityTurnResult {
   /** Of which ring-fenced into the project bucket. */
   ringFencedUSD: number;
   linesAr: string[];
+  rejected: string[];
   acceptedSignatures: string[];
 }
 
@@ -91,6 +92,7 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
   let inflowUSD = 0;
   let ringFencedUSD = 0;
   const linesAr: string[] = [];
+  const rejected: string[] = [];
 
   // New signatures (refused outright when the condition is unmet or the state
   // cannot pay the political-capital price this turn).
@@ -99,15 +101,11 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
   for (const id of new Set(directives.signedFacilityIds ?? [])) {
     const def = getFacilityDef(id);
     if (!def) continue;
-    const fs = getFacilityState(state, id);
-    if (fs && fs.status !== 'AVAILABLE') continue;
     const check = canSignFacility(state, id, availablePC, directives);
-    if (!check.ok) {
-      linesAr.push(`${def.titleAr}: التوقيع مرفوض — ${check.reasonAr}`);
-      continue;
-    }
-    if (facilityBreached(state, directives, id)) {
-      linesAr.push(`${def.titleAr}: التوقيع مرفوض — الشرط غير مستوفٍ هذا الدور`);
+    if (!check.ok || facilityBreached(state, directives, id)) {
+      const reason = `${def.titleAr}: التوقيع مرفوض — ${check.reasonAr || 'الشرط غير مستوفٍ هذا الدور'}`;
+      rejected.push(reason);
+      linesAr.push(reason);
       continue;
     }
     acceptedSignatures.push(id);
@@ -139,15 +137,13 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
     );
   }
 
-  return { inflowUSD, ringFencedUSD, linesAr, acceptedSignatures };
+  return { inflowUSD, ringFencedUSD, linesAr, acceptedSignatures, rejected };
 }
 
 /** Has the player violated this facility's condition this turn? */
 export function facilityBreached(state: GameState, directives: TurnDirectives, id: string): boolean {
   const def = getFacilityDef(id);
   if (!def) return false;
-  if (id === 'facility_iran_reschedule') return !canSignFacility(state, id, Infinity, directives).ok &&
-    (getFacilityState(state, id)?.status ?? 'AVAILABLE') === 'AVAILABLE';
   const cond = def.condition;
   if (cond.kind === 'DIESEL_CRACKDOWN') {
     return directives.dieselSmuggling !== 'CRACKDOWN';

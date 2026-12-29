@@ -1,6 +1,10 @@
 import { PARIS_DEBT_USD, RUSSIA_DEBT_USD } from './constants';
 import type { GameState, TurnDirectives } from './types';
 
+export function repaymentLeverage(paidUSD: number, leverage: number): number {
+  return Math.max(0, Math.min(65 - leverage, Math.floor(paidUSD / 100_000_000) * 2));
+}
+
 export const PARIS_BLOCKED_LOAN_IDS = ['loan_imf_wb', 'loan_gulf_swf'];
 export function loanRestriction(state: GameState, directives: TurnDirectives, id: string): string {
   if (state.flags?.foreignLoanFreezeTurn === state.turnNumber)

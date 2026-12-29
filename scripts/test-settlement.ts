@@ -127,3 +127,118 @@ console.log('PASS creditor collateral and freeze, IMF timer, oil credit eligibil
   assert.equal(admin(close(choose(seats, 'opt_absorb'))) - admin(close(choose(control, 'opt_absorb'))), 1.8e9);
 }
 console.log('PASS martial activation, maintenance and lifting, independent appointments and cost');
+
+import { buildReviewGroups } from '../src/lib/ui/flow/review-items';
+import { carryForward } from '../src/lib/engine/directives';
+import { repaymentLeverage } from '../src/lib/engine/financing';
+const review = (s: GameState, d: TurnDirectives) => buildReviewGroups(s, d).flatMap(g => g.items);
+const charge = (s: GameState, category: string, currency = 'USD') => s.transactions!
+  .filter(t => t.category === category && t.account === (currency === 'USD' ? 'reservesUSD' : 'treasurySYP')).reduce((n, t) => n + t.amount, 0);
+const gulf = 'loan_gulf_swf', east = 'loan_eastern_credit';
+const commission = 'ANTI_CORRUPTION_COMMISSION', portal = 'PROPERTY_RESTITUTION_PORTAL';
+const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hearing = 'CABINET_HEARING';
+{
+  const open = draft({ activePoliticalActions: [commission, portal, council, sweep] });
+  const s = choose(close(initial(), open), 'opt_absorb');
+  assert.equal(s.macro.politicalCapital, 5);
+  const carried = carryForward(open);
+  assert.ok(calculateTurnBudget(s, carried).blockingReasons.some(reason => reason.includes('الحدود')));
+  for (const extra of [{ populistGrant: true }, { activePoliticalActions: [sweep, hearing] }, { activePoliticalActions: [hearing, sweep] }]) {
+    const d = { ...carried, ...extra };
+    const plan = calculateTurnBudget(s, d);
+    assert.equal(plan.overBudget, false);
+    assert.equal(plan.remainingPC, 1);
+    const n = close(s, d);
+    assert.equal(charge(n, 'sweep'), 15e6);
+    assert.equal(n.macro.politicalCapital, 1);
+    assert.equal(charge(n, 'allowance', 'SYP'), extra.populistGrant ? 7.5e9 : 0);
+    const control = close(s, { ...d, activePoliticalActions: d.activePoliticalActions.filter(a => a !== sweep) });
+    assert.equal(control.macro.systemicCorruption - n.macro.systemicCorruption, 4);
+  }
+}
+{
+  const s = choose(close(choose(close(initial()), 'opt_swap')), 'opt_oem_repair');
+  assert.equal(s.macro.politicalCapital, 35);
+  for (const action of ['FOREIGN_LIQUIDATION', 'SETTLEMENT_80_20'] as const) {
+    const ab = draft({ activePoliticalActions: [commission, portal],
+      oligarchDecisions: { syriatel_mtn: action, marota_city: 'NATIONALIZE_SOE' } });
+    const ba = { ...ab, oligarchDecisions: Object.fromEntries(Object.entries(ab.oligarchDecisions).reverse()) };
+    const n = close(s, ab);
+    assert.deepEqual(close(s, ba), n);
+    assert.equal(calculateTurnBudget(s, ab).remainingPC, n.macro.politicalCapital);
+    assert.equal(charge(n, 'assets'), action === 'FOREIGN_LIQUIDATION' ? 520e6 : 350e6);
+    assert.equal(charge(n, 'assets', 'SYP'), action === 'FOREIGN_LIQUIDATION' ? 0 : 40e9);
+    const short = { ...ab, oligarchDecisions: { syriatel_mtn: action } };
+    const b = calculateTurnBudget(s, short);
+    assert.equal(b.initialUSD, s.macro.reservesUSD);
+    assert.ok(b.overBudget);
+    assert.equal(charge(close(s, short), 'assets'), 0);
+  }
+  for (const asset of s.confiscatedAssets) {
+    assert.equal(charge(close(s, { oligarchDecisions: { [asset.id]: 'FOREIGN_LIQUIDATION' } }), 'assets'), asset.liquidationYieldUSD);
+  }
+}
+{
+  const s = choose(close(initial(26), { signedLoanIds: [loan, east] }), 'opt_absorb');
+  assert.equal(s.macro.politicalCapital, 15);
+  const queued = draft({ activePoliticalActions: [council], terminatedLoanIds: [east] });
+  assert.equal(calculateTurnBudget(s, queued).remainingPC, 7);
+  const request = { ...queued, signedLoanIds: [gulf], dollarAuctionUSD: 700e6 };
+  const b = calculateTurnBudget(s, request);
+  assert.ok(b.overBudget);
+  assert.equal(b.remainingUSD, s.macro.reservesUSD - 1085e6);
+  assert.equal(b.loanIds.length, 0);
+  assert.match(review(s, request).find(i => i.id === 'loan_' + gulf)!.costText!, /مرفوض/);
+  const control = { ...request, activePoliticalActions: [] };
+  assert.equal(calculateTurnBudget(s, control).overBudget, false);
+  assert.equal(charge(close(s, control), 'loan'), 400e6);
+}
+{
+  const s = choose(close(initial(917), { dollarAuctionUSD: 155e6 }), 'opt_absorb');
+  const aleppo = s.governorates.aleppo.strategicProject;
+  for (const funds of [{ signedFacilityIds: [imf] }, { signedLoanIds: [gulf] }, {}]) {
+    const d = draft({ ...funds, dieselSmuggling: 'CRACKDOWN', provincialProjects: [aleppo.id] });
+    const financed = Boolean(funds.signedFacilityIds || funds.signedLoanIds);
+    assert.equal(calculateTurnBudget(s, d).overBudget, !financed);
+    const n = close(s, d);
+    assert.equal(n.governorates.aleppo.strategicProject.isExecuted, financed);
+    assert.equal(charge(n, 'projects'), financed ? aleppo.costUSD : 0);
+    assert.equal(charge(n, 'projects', 'SYP'), financed ? aleppo.costSYP : 0);
+    assert.equal(charge(n, 'facilities'), funds.signedFacilityIds ? 200e6 : 0);
+  }
+}
+{
+  const s = choose(close(initial(917), { dollarAuctionUSD: 50e6, signedLoanIds: [loan] }), 'opt_absorb');
+  const baseline = draft({ gridCapExUSD: 50e6, importSurge: true, powerBoostGovId: 'hama',
+    provincialProjects: [s.governorates.idlib.strategicProject.id], golanBorderStance: 'UN_LIAISON' });
+  const hire = { ...baseline, expatriateBrainGainIncentive: true };
+  const n = close(s, hire);
+  assert.equal(n.lastTurnAudit!.expendedUSD - close(s, baseline).lastTurnAudit!.expendedUSD, 20e6);
+  while (n.activeEvents.length) choose(n);
+  for (const x of [n, close(n, carryForward(hire))]) {
+    const fees = x.transactions!.filter(t => t.category === 'experts');
+    assert.deepEqual(fees.map(f => f.amount), [20e6, 3.5e9]);
+    assert.ok(fees.every(f => f.recurring && f.balanceBefore - f.balanceAfter === f.amount));
+  }
+  const both = draft({ terminatedLoanIds: [loan, loan], extraDebtRepaymentUSD: 50e6 });
+  const b = calculateTurnBudget(s, both);
+  assert.equal(b.maxDebtRepaymentUSD, 0);
+  assert.equal(b.remainingUSD, s.macro.reservesUSD - 535e6);
+  assert.equal(charge(close(s, both), 'principal'), 0);
+  for (const [amount, gain] of [[50, 0], [100, 2], [150, 2]]) {
+    const paid = close(s, { extraDebtRepaymentUSD: amount * 1e6 });
+    assert.equal(paid.macro.sovereignLeverage - s.macro.sovereignLeverage, gain);
+    assert.equal(paid.lastTurnAudit!.repaymentLeverage, gain);
+  }
+  assert.equal(repaymentLeverage(150e6, 64), 1);
+  const poor = choose(close(initial(917), { dollarAuctionUSD: 155e6 }), 'opt_absorb');
+  assert.equal(charge(close(poor, { expatriateBrainGainIncentive: true }), 'experts'), 0);
+}
+{
+  const s = initial();
+  for (const dollarAuctionUSD of [50e6, 100e6, 200e6]) {
+    const auction = close(s, { dollarAuctionUSD });
+    assert.equal(auction.lastTurnAudit!.auctionAbsorbedSYP, s.macro.m2MoneySupplySYP - auction.macro.m2MoneySupplySYP);
+  }
+}
+console.log('PASS political order, asset proceeds, tranche funding, expert fees, buybacks, leverage and auction');

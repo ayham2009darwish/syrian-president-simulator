@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
-  import { draftStore, budgetStore } from '../../stores/draft-store';
+  import { draftStore, budgetStore, projectedAuditStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import ActionCard from '../kit/ActionCard.svelte';
   import ActionRow from '../kit/ActionRow.svelte';
@@ -122,7 +122,7 @@
   // ── Early principal repayment ─────────────────────────────────────────────
   let totalRemainingPrincipal = $derived(
     $gameStore.foreignLoans
-      .filter((l) => l.isSigned)
+      .filter((l) => l.isSigned && !$budgetStore.termination.terminatedIds.includes(l.id))
       .reduce((acc, l) => acc + (l.remainingPrincipalUSD ?? l.disbursementUSD), 0)
   );
   // The engine pays early repayment from reserves left after terminations and
@@ -130,11 +130,11 @@
   let maxRepayM = $derived(
     Math.max(0, Math.floor(($budgetStore.maxDebtRepaymentUSD ?? 0) / 1_000_000 / 5) * 5)
   );
-  let repayM = $derived(($draftStore.extraDebtRepaymentUSD ?? 0) / 1_000_000);
+  let repayM = $derived($budgetStore.repaymentUSD / 1_000_000);
 
   // Re-clamp a stored payment when reserves/commitments shrink it between edits.
   $effect(() => {
-    const maxUSD = $budgetStore.maxDebtRepaymentUSD;
+    const maxUSD = maxRepayM * 1_000_000;
     if (($draftStore.extraDebtRepaymentUSD ?? 0) > maxUSD) {
       draftStore.setField('extraDebtRepaymentUSD', maxUSD);
     }
@@ -276,7 +276,7 @@
         key: `q-loan-${loan.id}`,
         optionKey: 'loans',
         title: loan.titleAr,
-        cost: `+$${Math.round(loan.disbursementUSD / 1_000_000)}M`,
+        cost: $budgetStore.loanIds.includes(loan.id) ? `+$${Math.round(loan.disbursementUSD / 1_000_000)}M` : 'التوقيع مرفوض',
         onremove: () => draftStore.toggleLoan(loan.id),
       });
     }
@@ -745,7 +745,7 @@
           minLabel="$0M"
           maxLabel={`$${maxRepayM}M`}
           hint={totalRemainingPrincipal > 0
-            ? 'يُخصم من الاحتياطي ويُطفئ أعلى القروض فائدة أولاً (رافعة +2 لكل $100M)'
+            ? 'يُخصم من الاحتياطي ويُطفئ أعلى القروض فائدة أولاً (رافعة +2 لكل $100M كاملة، حتى سقف 65)'
             : 'لا توجد قروض خارجية موقّعة للسداد المبكر حالياً'}
           ariaLabel="سداد مبكر لأصل الدين بالمليون دولار"
           dimmed={!row.related}
@@ -754,7 +754,7 @@
           {#snippet chips()}
             {#if repayM > 0}
               <FxChip text={`−$${repayM}M احتياطي`} tone="bad" />
-              <FxChip text={`+${Math.floor((repayM / 100) * 2)} رافعة`} tone="good" />
+              <FxChip text={`+${$projectedAuditStore.repaymentLeverage ?? 0} رافعة`} tone="good" />
             {:else if totalRemainingPrincipal > 0}
               <FxChip text={`أصل الدين المتبقي $${(totalRemainingPrincipal / 1_000_000).toFixed(1)}M`} tone="neutral" />
             {/if}

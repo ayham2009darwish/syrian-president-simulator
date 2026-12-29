@@ -15,3 +15,19 @@ export function oppositionTerms(ministries: GameState['ministries']) {
     extraSYP: seats.reduce((sum, m) => sum + (m.isOpposition ? 0 : oppositionPremiumSYP(m.allocatedBudgetSYP)), 0),
   };
 }
+
+// Positive amounts spend capital. Earnings are settled before discretionary spending.
+export const POLITICAL_COST: Record<string, number> = {
+  ANTI_CORRUPTION_COMMISSION: 15,
+  PROPERTY_RESTITUTION_PORTAL: 10,
+  SMUGGLING_BORDER_SWEEP: 12,
+  TRIBAL_CUSTOMS_COUNCIL: 8,
+  CABINET_HEARING: -8,
+  UNITY_SPEECH: -4,
+  OPPOSITION_SEATS: -18,
+  MARTIAL_LAW: 0,
+  REPUDIATE_IRAN_INFORMAL: -6,
+  REPUDIATE_IRAN_FORMAL: -12,
+  REPUDIATE_RUSSIA: -10,
+  REPUDIATE_PARIS: -8,
+};

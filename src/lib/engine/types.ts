@@ -359,6 +359,8 @@ export interface RevenueAudit {
   mortgageDrainUSD: number;
   /** Voluntary principal repaid this turn. */
   debtRepaymentPaidUSD: number;
+  /** Gain on actual principal retired, after facilities and buybacks. */
+  repaymentLeverage?: number;
   /**
    * SYP actually withdrawn from the money supply by the dollar auction this turn
    * (the sterilized share of the SYP collected — never enters the treasury).

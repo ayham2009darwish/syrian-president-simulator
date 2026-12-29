@@ -19,7 +19,7 @@
 
   let pending = $derived(countPendingDraftActions($draftStore, $gameStore));
   let overBudget = $derived(
-    $budgetStore.remainingPC < 0 || $budgetStore.remainingUSD < 0
+    $budgetStore.overBudget
   );
   let gameOver = $derived($gameStore.isGameOver);
 

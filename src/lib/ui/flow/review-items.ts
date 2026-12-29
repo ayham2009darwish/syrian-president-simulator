@@ -14,7 +14,7 @@ import {
   getOligarchTerms,
 } from '../../engine/oligarch-helpers';
 import type { GameState, TurnDirectives } from '../../engine/types';
-import { draftStore } from '../../stores/draft-store';
+import { calculateTurnBudget, draftStore } from '../../stores/draft-store';
 import { gameStore } from '../../stores/game-store';
 import { uiStore } from '../../stores/ui-store';
 import { locateOption, openSection, type SectionId } from '../shell/section-nav';
@@ -123,6 +123,7 @@ function jumpToProvince(govId: string | null): void {
 }
 
 export function buildReviewGroups(game: GameState, draft: TurnDirectives): ReviewTrayGroup[] {
+  const budget = calculateTurnBudget(game, draft);
   const taxItems: ReviewTrayItem[] = [];
   const debtItems: ReviewTrayItem[] = [];
   const governanceItems: ReviewTrayItem[] = [];
@@ -366,29 +367,24 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         title: `فسخ سيادي: ${tloan.titleAr}`,
         costText: `-$${formatMillionUSD(remaining)}M`,
         costTone: 'neg',
+        note: 'يُضاف رصيد الفسخ بعد توقيع القروض الجديدة.',
         onJump: () => jumpToOption('loanTermination', 'emergency'),
         onCancel: () => draftStore.toggleLoanTermination(loanId),
       });
     }
   }
 
-  const parisRepudiated =
-    game.flags?.Debt_Repudiated_Paris === 1 ||
-    (draft.activePoliticalActions ?? []).includes('REPUDIATE_PARIS');
-
-  for (const loanId of draft.signedLoanIds ?? []) {
-    if (parisRepudiated && (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')) {
-      continue;
-    }
+  for (const loanId of new Set(draft.signedLoanIds ?? [])) {
+    const accepted = budget.loanIds.includes(loanId);
     const sloan = game.foreignLoans.find((l) => l.id === loanId);
     if (sloan && !sloan.isSigned) {
       debtItems.push({
         id: `loan_${loanId}`,
         section: 'emergency',
         title: `توقيع قرض خارجي: ${sloan.titleAr}`,
-        costText: `+$${formatMillionUSD(sloan.disbursementUSD)}M`,
-        costTone: 'pos',
-        note: sloan.politicalCapitalCost > 0 ? `-${sloan.politicalCapitalCost} رصيد · يبدأ السداد الدور التالي` : 'يبدأ سداد الفائدة من الدور التالي',
+        costText: accepted ? `+$${formatMillionUSD(sloan.disbursementUSD)}M` : 'التوقيع مرفوض',
+        costTone: accepted ? 'pos' : 'neg',
+        note: !accepted ? 'لا تُتاح قيمة القرض للإنفاق هذا الدور' : sloan.politicalCapitalCost > 0 ? `-${sloan.politicalCapitalCost} رصيد · يبدأ السداد الدور التالي` : 'يبدأ سداد الفائدة من الدور التالي',
         onJump: () => jumpToOption('loans', 'emergency'),
         onCancel: () => draftStore.toggleLoan(loanId),
       });
@@ -419,8 +415,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         id: `facility_${facilityId}`,
         section: 'emergency',
         title: `توقيع تسهيل مشروط: ${sdef.titleAr}`,
-        costText: firstAmt,
-        costTone: sdef.tranches.length > 0 ? 'pos' : 'accent',
+        costText: budget.facilityIds.includes(facilityId) ? firstAmt : 'التوقيع مرفوض',
+        costTone: !budget.facilityIds.includes(facilityId) ? 'neg' : sdef.tranches.length > 0 ? 'pos' : 'accent',
         note: `شرط: ${sdef.conditionAr}`,
         onJump: () => jumpToOption('facilities', 'emergency'),
         onCancel: () => draftStore.toggleFacility(facilityId),
@@ -428,12 +424,12 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     }
   }
 
-  if ((draft.extraDebtRepaymentUSD ?? 0) > 0) {
+  if (budget.repaymentUSD > 0) {
     debtItems.push({
       id: 'extraDebtRepaymentUSD',
       section: 'emergency',
       title: 'سداد مبكر لأصل الدين',
-      costText: `-$${formatMillionUSD(draft.extraDebtRepaymentUSD)}M`,
+      costText: `-$${formatMillionUSD(budget.repaymentUSD)}M`,
       costTone: 'neg',
       onJump: () => jumpToOption('extraDebtRepaymentUSD', 'emergency'),
       onCancel: () => draftStore.setField('extraDebtRepaymentUSD', 0),
@@ -523,6 +519,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     const asset = game.confiscatedAssets.find((a) => a.id === assetId);
     if (asset && asset.status === 'PENDING') {
       const terms = getOligarchTerms(asset);
+      const accepted = budget.political.oligarch.some(entry => entry.assetId === assetId);
       const actionLabel =
         action === 'SETTLEMENT_80_20'
           ? 'تسوية 80/20'
@@ -545,8 +542,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         id: `oligarch_${asset.id}`,
         section: 'decrees',
         title: `${asset.titleAr} — ${actionLabel}`,
-        costText,
-        costTone: 'pos',
+        costText: accepted ? costText : 'الرصيد السياسي غير كافٍ',
+        costTone: accepted ? 'pos' : 'neg',
         note: pcNote,
         onJump: () => jumpToOption('oligarchs', 'decrees'),
         onCancel: () => draftStore.removeOligarchDecision(asset.id),
