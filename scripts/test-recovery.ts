@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createInitialGameState } from '../src/lib/engine/baseline';
+import { SCORE_VERSION } from '../src/lib/engine/national-score';
 import { MAX_TURNS } from '../src/lib/engine/constants';
 import { canAffordEventOption } from '../src/lib/engine/events';
 import { executeTurnLifecycle, getDefaultTurnDirectives } from '../src/lib/engine/turn-manager';
@@ -55,12 +56,36 @@ for (const corrupt of [
   }
 }
 assert.throws(() => replayCampaign({ ...control, game: { ...control.game, isGameOver: true } }));
-const older = { ...control, engineVersion: PREVIOUS_RULES, draft, name: 'قديم', ironman: true };
+for (const [field, maximum] of [['integrationRemaining', 140_000], ['integratedThisTurn', 35_000]] as const) {
+  for (const count of [undefined, 0, maximum]) {
+    const valid = structuredClone(control);
+    Object.assign(valid.game.workforce!, { [field]: count });
+    assert.doesNotThrow(() => roundTrip(valid));
+  }
+  for (const count of [-1, 0.1, maximum + 1, '1', null]) {
+    const damaged = structuredClone(control);
+    Object.assign(damaged.game.workforce!, { [field]: count });
+    assert.throws(() => roundTrip(damaged), /ملف الحفظ/);
+  }
+}
+const older = { ...structuredClone(control), engineVersion: PREVIOUS_RULES, draft, name: 'قديم', ironman: true };
+Object.assign(older.game.scoreHistory!, { version: 2 });
+const oldRows = structuredClone(older.game.scoreHistory!.rows);
+for (const changes of [{ version: '2' }, { version: 99 }, { rows: [[0]] },
+  { rows: [[999, ...oldRows[0].slice(1)]] }, { rows: [...oldRows, ...oldRows] }]) {
+  const damaged = structuredClone(older);
+  Object.assign(damaged.game.scoreHistory!, changes);
+  assert.throws(() => roundTrip(damaged), /ملف الحفظ/);
+}
 const original = JSON.stringify(older);
 const fromOld = loadCampaign({ getItem: key => key === CAMPAIGN_KEY ? original : null,
   setItem: () => { throw new Error('Loading must never overwrite the source'); } });
 assert.equal(fromOld.engineVersion, RULES_VERSION);
 assert.equal(fromOld.name, older.name);
+assert.equal(fromOld.game.scoreHistory?.version, SCORE_VERSION);
+assert.deepEqual(fromOld.game.scoreHistory?.rows, oldRows);
+assert.deepEqual(fromOld.initial.scoreHistory, fromOld.game.scoreHistory);
+assert.notEqual(fromOld.game.scoreHistory, fromOld.initial.scoreHistory);
 assert.equal(fromOld.ironman, true);
 assert.equal(fromOld.initial.turnNumber, 2);
 assert.deepEqual(fromOld.decisions, []);

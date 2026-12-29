@@ -93,11 +93,17 @@ function validateExtensions(s: GameState) {
         row.balanceBefore + (incoming ? row.amount : -row.amount) === row.balanceAfter);
     }
   }
-  for (const value of [
-    (s.industry as { breadConsumed?: number } | undefined)?.breadConsumed,
-    (s.workforce as { integrationRemaining?: number } | undefined)?.integrationRemaining,
-    (s.workforce as { integratedThisTurn?: number } | undefined)?.integratedThisTurn,
-  ]) requireSave(value === undefined || (Number.isFinite(value) && value >= 0));
+  const bread = (s.industry as { breadConsumed?: number } | undefined)?.breadConsumed;
+  requireSave(bread === undefined || (Number.isFinite(bread) && bread >= 0));
+  if (s.workforce !== undefined) {
+    requireSave(record(s.workforce));
+    // The 2.1 format allows four batches of up to 35,000 people.
+    for (const [field, upper] of [['integrationRemaining', 140_000], ['integratedThisTurn', 35_000]] as const) {
+      const count = s.workforce[field];
+      requireSave(count === undefined ||
+        (typeof count === 'number' && Number.isInteger(count) && count >= 0 && count <= upper));
+    }
+  }
 
   requireSave(s.difficulty === undefined || Object.hasOwn(difficultyNames, s.difficulty));
   const industry = s.industry;
@@ -207,9 +213,12 @@ export function readGame(input: unknown, legacy = false, upgrading = legacy): Ga
   requireSave(state.enactedDecrees?.every(id => typeof id === 'string'));
   requireSave(state.facilities.every(record));
   if (state.scoreHistory !== undefined) {
+    const version: unknown = state.scoreHistory?.version;
+    requireSave(version === SCORE_VERSION || (upgrading && version === 2));
+    // Validate the complete history before upgrading its version. The recorded
+    // contributions are observations from prior turns and retain their values.
     requireSave(validScoreHistory(state.scoreHistory, state));
     if (upgrading) state.scoreHistory.version = SCORE_VERSION;
-    requireSave(state.scoreHistory.version === SCORE_VERSION);
   }
   if (state.runMeta) requireSave(record(state.runMeta));
   if (state.lastTurnAudit) requireSave(record(state.lastTurnAudit));
