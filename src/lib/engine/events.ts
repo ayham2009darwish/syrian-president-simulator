@@ -411,6 +411,9 @@ export function resolveEventOption(
   // is the negative costSYP handled above.
   if (optionId === 'opt_emergency_print' && option.costSYP < 0) {
     const printedSYP = -option.costSYP;
+    state.flags.beforeCrisisFX ??= state.macro.parallelRateSYP;
+    state.flags.beforeCrisisM2 ??= state.macro.m2MoneySupplySYP;
+    state.flags.crisisIssuance = (state.flags.crisisIssuance ?? 0) + printedSYP;
     state.macro.m2MoneySupplySYP += printedSYP;
     // Apply the same money-printing term the turn engine uses (m2Delta / post-
     // print M2), so the option's promised inflation cost actually reaches the

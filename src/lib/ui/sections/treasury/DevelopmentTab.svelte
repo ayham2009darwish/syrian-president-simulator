@@ -115,6 +115,7 @@
           <div class="line"><span>جودة التنفيذ</span><strong><bdi dir="ltr">{number(builder.quality * 100)}%</bdi></strong></div>
           <div class="line"><span>الصيانة بعد التشغيل</span><strong><bdi dir="ltr">{usd(Math.round(quote.value * .0075))}</bdi> كل دور</strong></div>
         </div>
+        {#if quote.support}<p>يشمل السعر دعم الإسمنت لأول عقد سكن مقبول فقط.</p>{/if}
         <p>قد يتأخر التسليم حتى ثلاثة أدوار بسبب الفساد أو نقص الإسمنت. يصبح العقد نهائياً عند اعتماد الدور.</p>
         {#if !affordable}
           <p class="danger">الرصيد المتاح لا يغطي العقد بعد الالتزامات الأخرى.</p>
@@ -179,7 +180,8 @@
         صيانة المنشآت
         <bdi dir="ltr">{usd(industry?.upkeepUSD ?? 0)}</bdi>
       </label>
-      <p>يقلّ مؤشر سلامة المنشأة العاملة 5.5 نقاط كل دور بلا صيانة.</p>
+      <p>بلا صيانة تتراجع السلامة ٥٫٥ نقاط كل دور، فتضعف خدمات المياه وبناء المساكن. عند توقف الإنتاج تبقى ٤٠٪ من الوظائف لدور ثم ٢٠٪، وتختفي في الثالث حتى استئناف العمل.</p>
+      <p>تُخصم دفعات الخبز الموزعة من المخزون مرة واحدة. التوزيع المتوقع هذا الدور <bdi dir="ltr">{industry?.breadConsumed ?? 0}</bdi> دفعة.</p>
       {#if industry}
         <h4>توقعات الدور لجميع المنشآت</h4>
         <dl class="metrics">
@@ -237,6 +239,7 @@
           <bdi dir="ltr">{taxes[key]}%</bdi>
         </label>
       {/each}
+      <p>تتدرج حوافز الإعفاء مع معدل الضريبة الإضافية المرجّح، وتنعدم عند تصفيرها.</p>
       <label>الإعفاء الضريبي
         <select value={taxes.allowance} onchange={e => setTaxes({ ...taxes, allowance: e.currentTarget.value as TaxPolicy['allowance'] })}>
           {#each Object.entries(allowances) as [id, label]}

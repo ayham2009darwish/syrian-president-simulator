@@ -27,12 +27,21 @@ export function setDifficulty(s: GameState, level: Difficulty) {
   for (const m of Object.values(s.ministries)) m.competence = cap(m.competence + adjustment);
 }
 
+function weightedRate(t: TaxPolicy) {
+  return .32 * cap(t.personal, 0, 20) + .4 * cap(t.consumption, 0, 20) +
+    .16 * cap(t.customs, 0, 20) + .12 * cap(t.property, 0, 20);
+}
+
+// An allowance has no effect until there is tax to waive.
+export function allowanceStrength(t: TaxPolicy) {
+  return t.allowance === 'none' ? 0 : Math.min(1, weightedRate(t) / 10);
+}
+
 export function additionalTax(s: GameState, d: TurnDirectives) {
   const t = d.taxes ?? taxDefaults;
   const taxBase = (s.economy?.nominalGDPUSD ?? 21.4e9) / 2 * s.macro.parallelRateSYP;
   const compliance = (s.macro.taxCompliancePct ?? 35) / 100 * (1 - s.macro.systemicCorruption / 150);
-  const average = .32 * cap(t.personal, 0, 20) + .4 * cap(t.consumption, 0, 20) +
-    .16 * cap(t.customs, 0, 20) + .12 * cap(t.property, 0, 20);
+  const average = weightedRate(t);
   return Math.round(taxBase * compliance * average / 100 * (t.allowance === 'none' ? 1 : .85)
     * (1 - (s.economy?.informalPct ?? 40) / 100));
 }

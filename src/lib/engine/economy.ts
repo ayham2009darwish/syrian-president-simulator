@@ -1,5 +1,6 @@
 import { specializations } from './demography';
-import { cap, taxDefaults } from './policy';
+import { BASELINE_MACRO } from './constants';
+import { allowanceStrength, cap, taxDefaults } from './policy';
 import type { GameState, TurnDirectives } from './types';
 
 const M = 1_000_000;
@@ -37,11 +38,12 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
   const govs = Object.values(s.governorates);
   const population = govs.reduce((n,g) => n + g.population, 0);
   const tax = d.taxes ?? taxDefaults;
+  const relief = allowanceStrength(tax);
   const load = (d.corporateTaxRate - 22) * .55 + (d.telecomExciseRate - 15) * .2 +
     (tax.personal + tax.consumption + tax.customs + tax.property) * .32;
   const administration = s.workforce?.capacity ?? 1;
   const informalPct = cap((prev?.informalPct ?? 40) + load * .12 +
-    (m.systemicCorruption - 40) / 65 - (tax.allowance === 'small' ? .75 : 0), 8, 85);
+    (m.systemicCorruption - 40) / 65 - (tax.allowance === 'small' ? .75 * relief : 0), 8, 85);
   const confidence = cap(40 + m.civicTrust * .45 + m.sovereignLeverage * .15 - m.systemicCorruption * .25
     - (prev?.inflationPct ?? 24.5) * .35 - load * .5);
   const loose = d.credit && d.credit !== 'balanced' && d.credit !== 'cautious';
@@ -53,26 +55,37 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
     depositsUSD * (loose ? .09 : d.credit === 'cautious' ? .025 : .05) * (1 - badLoanPct / 100)));
   const loansUSD = Math.round(outstanding * .94 + lending);
   const creditImpulse = (lending - 80 * M) / (180 * M);
+  const productiveJobs = assets.assets.reduce((n, asset) => n + (asset.output > 0 ? asset.employed : 0), 0);
   const growthSignal = cap(-1 + (m.dailyPowerHours - 6) / 5 + (confidence - 45) / 16 +
-    ((m.productiveCapacityPct ?? 20) - 20) / 24 + creditImpulse + assets.jobs / 4000 -
+    ((m.productiveCapacityPct ?? 20) - 20) / 24 + creditImpulse + productiveJobs / 4000 -
     load * .24 - (1 - administration) * 8 - badLoanPct / 20 - m.nationalRRI / 35, -14, 11);
-  const issuance = a.seignioragePrintedSYP / Math.max(1, before.macro.m2MoneySupplySYP);
-  const depreciation = m.parallelRateSYP / Math.max(1, before.macro.parallelRateSYP) - 1;
+  const issuance = (a.seignioragePrintedSYP + (s.flags.crisisIssuance ?? 0)) /
+    Math.max(1, s.flags.beforeCrisisM2 ?? before.macro.m2MoneySupplySYP);
+  const depreciation = m.parallelRateSYP / Math.max(1, s.flags.beforeCrisisFX ?? before.macro.parallelRateSYP) - 1;
+  delete s.flags.beforeCrisisFX;
+  delete s.flags.beforeCrisisM2;
+  delete s.flags.crisisIssuance;
   const producerInflationPct = cap(5 + 48 * depreciation + 20 * issuance - growthSignal * .5 +
     (24 - m.dailyPowerHours) * .22, -6, 160);
   const inflationPct = cap(.55 * (prev?.inflationPct ?? 24.5) + .45 * producerInflationPct + tax.consumption * .08, -6, 160);
   m.annualInflationPct = inflationPct;
   const priceIndex = (prev?.priceIndex ?? 1) * Math.sqrt(1 + inflationPct / 100);
+  // A CPI-indexed five-person basket is a scenario proxy for household prices.
+  m.monthlyFoodBasketSYP = Math.max(1, Math.round(BASELINE_MACRO.monthlyFoodBasketSYP * priceIndex));
   const realConsumptionBase = (prev?.consumptionUSD ?? 8.7 * B) / (prev?.priceIndex ?? 1);
   const consumptionUSD = Math.round(realConsumptionBase * Math.sqrt(1 + growthSignal / 100) * priceIndex);
   const foreignInvestmentUSD = Math.round(confidence * M + (s.relations?.deals.length ?? 0) * 12 * M);
   const projectCost = s.transactions?.filter(t => t.category === 'development' || t.category === 'projects' || t.category === 'grid')
     .reduce((n,t) => n + (t.source === t.account ? t.amount / (t.currency === 'SYP' ? m.parallelRateSYP : 1) : 0), 0) ?? 0;
-  const investmentUSD = Math.round((1.5 * B + lending + foreignInvestmentUSD + (tax.allowance === 'industry' ? 30 * M : 0)) * priceIndex + projectCost);
+  const investmentUSD = Math.round((1.5 * B + lending + foreignInvestmentUSD + (tax.allowance === 'industry' ? 30 * M * relief : 0)) * priceIndex + projectCost);
   const governmentUSD = Math.round((a.operatingExpendedSYP - a.overdraftInterestSYP) / Math.max(m.parallelRateSYP, 1));
-  const exportsUSD = Math.round((1.35 * B + assets.outputUSD * .4 + (tax.allowance === 'export' ? 45 * M : 0)
+  const exportsUSD = Math.round((1.35 * B + assets.outputUSD * .4 + (tax.allowance === 'export' ? 45 * M * relief : 0)
     + (s.relations?.deals.length ?? 0) * 15 * M) * priceIndex);
-  const essentialImports = Math.max(300 * M, 800 * M - (assets.inventory.bread ?? 0) * 50_000 + (24 - m.dailyPowerHours) * 3 * M);
+  const demand = 800 * M + (24 - m.dailyPowerHours) * 3 * M;
+  const supplied = Math.min(assets.inventory.bread ?? 0, Math.floor((demand - 300 * M) / 50_000));
+  assets.breadConsumed = supplied;
+  if (supplied) assets.inventory.bread -= supplied;
+  const essentialImports = demand - supplied * 50_000;
   const importsUSD = Math.round((essentialImports + .55 * B) * priceIndex + assets.importedUSD + projectCost * .35);
   const half = consumptionUSD + investmentUSD + governmentUSD + exportsUSD - importsUSD;
   const last = prev ? prev.consumptionUSD + prev.investmentUSD + prev.governmentUSD + prev.exportsUSD - prev.importsUSD : 10.7 * B;
@@ -89,7 +102,7 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
   const povertyPct = cap(85 - (employmentPct - 55) * 1.2 - Math.min(12,m.civilServiceWageSYP / m.parallelRateSYP / 6) + inflationPct * .25, 5, 95);
   const industryUSD = Math.round(realGDPUSD * (.075 + .006 * m.dailyPowerHours) + assets.outputUSD);
   const improvedLand = assets.assets.filter(a => a.progress === a.duration && a.sector === 'irrigation' && a.condition > .5).length;
-  const agricultureUSD = Math.round(realGDPUSD * (.15 + Math.min(.035, improvedLand * .002) + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 : 0)));
+  const agricultureUSD = Math.round(realGDPUSD * (.15 + Math.min(.035, improvedLand * .002) + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 * relief : 0)));
   const regions: Record<string, Region> = {};
   const localOutput = govs.map(g => assets.assets.reduce((n,a) =>
     n + (g.id === a.province ? a.output * 350_000 : 0), 0));
@@ -108,7 +121,8 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
     const old = prev?.regions[g.id];
     const share = weights[i] / Math.max(1,total);
     const active = assets.assets.filter(x => x.province === g.id && x.progress === x.duration && x.start < s.turnNumber);
-    const count = (sector: string) => active.filter(x => x.sector === sector).length;
+    // Flow benefits depend on repair condition. Homes already delivered persist.
+    const count = (sector: string) => active.reduce((n,x) => n + (x.sector === sector ? cap(x.condition,0,1) : 0),0);
     const housing = Math.round((old?.housing ?? g.population / 5.5) + count('homes') * 450 + (d.credit === 'housing' ? 150 : 0));
     const service = administration * (24 - g.dailyBlackoutHours) / 24;
     const education = cap((old?.education ?? 47) + .58 * service + count('university') - (1 - administration));

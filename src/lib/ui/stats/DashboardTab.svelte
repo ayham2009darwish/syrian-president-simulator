@@ -68,7 +68,7 @@
       item('تضخم أسعار المنتجين', economy.producerInflationPct)
     ]} />
     <LedgerBlock title="سوق العمل والخدمات" rows={[
-      item('البطالة', 100 - economy.employmentPct), item('تغطية راتب الموظف للسلّة الشهرية', economy.purchasingPower),
+      item('البطالة', 100 - economy.employmentPct), item('تغطية الراتب للسلّة الشهرية بعد التضخم', economy.purchasingPower),
       item('تنوّع الإنتاج', economy.diversification, 'نقطة'),
       item('الزيادة الطبيعية', economy.naturalIncrease, 'نسمة'), item('خريجون جدد', economy.graduates, 'شخص'),
       item('المشاركة في سوق العمل', economy.participationPct), item('التوظيف', economy.employmentPct),

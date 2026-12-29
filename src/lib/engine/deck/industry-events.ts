@@ -78,7 +78,7 @@ export const INDUSTRY_EVENTS: EventCard[] = [
         effectRRI: -3,
         effectCorruption: 2,
         effectCompetence: 0,
-        customEffectAr: 'دعم لمرة واحدة. تُراجع الفواتير بعد دورين.',
+        customEffectAr: 'خصم ٨٪ من السعر الأساسي لأول عقد سكن مقبول في هذا الدور أو التالي. تُراجع الفواتير بعد دورين.',
         governorateEffects: [{ governorateId: 'hama', prri: -5, reconstructionPercentagePoints: 3 }],
       }
     ]

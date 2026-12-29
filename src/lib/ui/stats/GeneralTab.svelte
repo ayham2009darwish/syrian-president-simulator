@@ -39,7 +39,7 @@
 
   let macroRows = $derived([
     { label: 'السعر الرسمي للدولار', value: formatNumber(macro.officialRateSYP), suffix: 'SP' },
-    { label: 'سلة الغذاء الشهرية', value: formatNumber(macro.monthlyFoodBasketSYP), suffix: 'SP' },
+    { label: 'سلة الغذاء الشهرية بمؤشر الأسعار', value: formatNumber(macro.monthlyFoodBasketSYP), suffix: 'SP' },
     { label: 'الراتب الاسمي للموظف', value: formatNumber(macro.civilServiceWageSYP), suffix: 'SP' },
     { label: 'التضخم السنوي', value: `${macro.annualInflationPct}%` },
     { label: 'قدرة المحطات التقليدية العاملة', value: formatNumber(macro.gridCapacityMW), suffix: 'م.و' },

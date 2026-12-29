@@ -50,10 +50,12 @@ export type Contract = { province: string; sector: Sector; builder: keyof typeof
 export interface Asset extends Contract {
   id: string; start: number; duration: number; progress: number; delays: number;
   priceUSD: number; condition: number; output: number; employed: number; profitUSD: number;
+  idleTurns?: number;
 }
 export interface Industry {
   assets: Asset[]; inventory: Record<string, number>; importedUSD: number; upkeepUSD: number;
   soldUSD: number; outputUSD: number; jobs: number; constructionIndex: number;
+  breadConsumed?: number;
 }
 
 export function industryState(): Industry {
@@ -67,10 +69,12 @@ export function quoteContract(state: GameState, order?: Contract) {
   if (state.industry?.assets.some(a => a.start === state.turnNumber && a.id !== 'muslimiyah')) return null;
   const type = sectors[order.sector];
   const builder = builders[order.builder];
-  const value = Math.round(type.costM * 1e6 * builder.price * (state.industry?.constructionIndex ?? 1));
+  const support = order.sector === 'homes' && (state.flags.cementSupportUntil ?? 0) >= state.turnNumber;
+  const index = 1 - Math.min(.18, (state.industry?.inventory.cement ?? 0) * .003);
+  const value = Math.round(type.costM * 1e6 * builder.price * (index - (support ? .08 : 0)));
   const costUSD = Math.round(value * builder.currency);
   const costSYP = Math.round((value - costUSD) * state.macro.parallelRateSYP);
-  return { costUSD, costSYP, value, duration: Math.max(2, type.turns + builder.duration) };
+  return { costUSD, costSYP, value, support, duration: Math.max(2, type.turns + builder.duration) };
 }
 
 function asset(order: Contract, turn: number, duration: number, priceUSD: number): Asset {
@@ -103,7 +107,11 @@ export function develop(state: GameState, d: TurnDirectives) {
   const quote = quoteContract(state, order);
   const accepted = quote && order && state.macro.reservesUSD >=
     quote.costUSD + Math.max(0, quote.costSYP - Math.max(0, state.macro.treasurySYP)) / Math.max(1, state.macro.parallelRateSYP);
-  if (accepted) industry.assets.push(asset(order, state.turnNumber, quote.duration, quote.value));
+  if (accepted) {
+    industry.assets.push(asset(order, state.turnNumber, quote.duration, quote.value));
+    if (quote.support) delete state.flags.cementSupportUntil;
+  }
+  if ((state.flags.cementSupportUntil ?? 0) < state.turnNumber) delete state.flags.cementSupportUntil;
   industry.importedUSD = industry.upkeepUSD = industry.outputUSD = industry.soldUSD = industry.jobs = 0;
   if (!industry.assets.length && !stock.cement) return { costUSD: 0, costSYP: 0 };
   for (const [material, supply] of Object.entries(domestic)) {
@@ -157,7 +165,11 @@ export function develop(state: GameState, d: TurnDirectives) {
     a.output = Math.min(capacity, ...needed.map(input => stock[input] ?? 0));
     for (const input of needed) stock[input] -= a.output;
     if (type.output) made[type.output] = (made[type.output] ?? 0) + a.output;
-    a.employed = Math.round(availableWorkers * clamp(.4 + a.output / 20));
+    // Keep a skeleton crew for one idle season. Retention falls away
+    // over the next two seasons. Restored production can hire again.
+    a.idleTurns = a.output > 0 ? 0 : Math.min(3, (a.idleTurns ?? 0) + 1);
+    const retained = a.idleTurns < 2 ? .4 : a.idleTurns === 2 ? .2 : 0;
+    a.employed = Math.round(availableWorkers * clamp(retained + a.output / 20));
     labour[gov.id] -= a.employed;
     industry.jobs += a.employed;
     const productionUSD = type.output ? a.output * 350_000 : 0;
@@ -168,7 +180,6 @@ export function develop(state: GameState, d: TurnDirectives) {
   }
   for (const [product, n] of Object.entries(made)) stock[product] = (stock[product] ?? 0) + n;
   // Existing projects include ordinary cement imports in their bid prices.
-  industry.constructionIndex = 1 - Math.min(.18, (stock.cement ?? 0) * .003) -
-    ((state.flags.cementSupportUntil ?? 0) >= state.turnNumber ? .08 : 0);
+  industry.constructionIndex = 1 - Math.min(.18, (stock.cement ?? 0) * .003);
   return { costUSD: accepted ? quote.costUSD : 0, costSYP: accepted ? quote.costSYP : 0 };
 }
