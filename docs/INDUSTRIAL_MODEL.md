@@ -47,7 +47,7 @@ A valid order names a governorate, sector and builder. One ordinary contract can
 | Joint | 1.10 | 0 | 0.95 | 60% |
 | Concession | 0.72 | +1 | 0.93 | 60% |
 
-Multiply base price by price factor and the stored construction index, initially 1. Round the total in dollars, round the USD portion, then convert the remainder at the parallel SYP/USD rate. The affordability check requires reserves to cover the USD portion and any shortfall against nonnegative treasury cash. The [budget](ECONOMIC_MODEL.md) posts the two currencies separately. A local mill at index 1 and 162 SYP/USD costs $4.2M and 1,263,600,000 SYP.
+Multiply base price by price factor and the stored construction index, initially 1. Round the total in dollars, round the USD portion, then convert the remainder at the parallel SYP/USD rate. After reserving the USD invoice and other commitments, including auctions, the draft must still cover the new SYP shortfall at the parallel rate. Coverage leaves the overdraft in the treasury and causes no extra dollar debit. Starting construction also requires liquidity before facility and asset receipts arrive. Only a started contract incurs invoices. Even an unsuccessful bid contributes to [institutional exposure](POLITICAL_MODEL.md). The [budget](ECONOMIC_MODEL.md) posts the two currencies separately. A local mill at index 1 and 162 SYP/USD costs $4.2M and 1,263,600,000 SYP.
 
 Construction takes at least two successful turns, counting the order turn. Each attempt uses up to four cement batches before the seeded delay draw, including failed attempts. With quality Q, corruption C in points, staffing fraction A cement consumed B and realistic difficulty indicator R, the probability is
 
