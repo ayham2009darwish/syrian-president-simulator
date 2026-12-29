@@ -8,6 +8,7 @@ export interface VersionInfo {
   hasUpdate: boolean;
   isChecking: boolean;
   lastChecked: number | null;
+  notice: string;
 }
 
 const initialVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.0.0-dev';
@@ -15,7 +16,7 @@ const initialCommit = typeof __COMMIT_HASH__ !== 'undefined' ? __COMMIT_HASH__ :
 const initialBuildTime = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : new Date().toISOString();
 
 function createVersionStore() {
-  const { subscribe, set, update } = writable<VersionInfo>({
+  const { subscribe, update } = writable<VersionInfo>({
     currentVersion: initialVersion,
     commitHash: initialCommit,
     buildTime: initialBuildTime,
@@ -23,6 +24,7 @@ function createVersionStore() {
     hasUpdate: false,
     isChecking: false,
     lastChecked: null,
+    notice: '',
   });
 
   let serviceWorkerUpdater: ((reloadPage?: boolean) => Promise<void>) | null = null;
@@ -43,6 +45,7 @@ function createVersionStore() {
     update((s) => ({
       ...s,
       hasUpdate: true,
+      notice: '',
       latestVersion: latestVersion ?? s.latestVersion,
     }));
   }
@@ -83,25 +86,17 @@ function createVersionStore() {
       if (requestId !== requestSequence) return false;
       const remoteVersion = data.version;
 
-      if (remoteVersion && remoteVersion !== initialVersion) {
-        requestServiceWorkerUpdate();
-        update((s) => ({
-          ...s,
-          isChecking: false,
-          hasUpdate: true,
-          latestVersion: remoteVersion,
-          lastChecked: Date.now(),
-        }));
-        return true;
-      } else {
-        update((s) => ({
-          ...s,
-          isChecking: false,
-          hasUpdate: serviceWorkerUpdateReady,
-          lastChecked: Date.now(),
-        }));
-        return serviceWorkerUpdateReady;
-      }
+      const changed = typeof remoteVersion === 'string' && remoteVersion !== initialVersion;
+      if (changed && !serviceWorkerUpdateReady) requestServiceWorkerUpdate();
+      // A newer manifest alone does not mean all replacement assets installed.
+      update((s) => ({
+        ...s,
+        isChecking: false,
+        hasUpdate: serviceWorkerUpdateReady,
+        latestVersion: changed ? remoteVersion : s.latestVersion,
+        lastChecked: Date.now(),
+      }));
+      return serviceWorkerUpdateReady;
     } catch {
       if (requestId === requestSequence) {
         update((s) => ({ ...s, isChecking: false, lastChecked: Date.now() }));
@@ -110,36 +105,37 @@ function createVersionStore() {
     }
   }
 
-  async function clearAllCachesAndReload(): Promise<void> {
-    try {
-      if ('caches' in window) {
-        const cacheNames = await window.caches.keys();
-        await Promise.all(cacheNames.map((name) => window.caches.delete(name)));
-      }
-      if ('serviceWorker' in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map((r) => r.unregister()));
-      }
-    } catch {
-      // Ignore cache clearing errors
-    }
-
-    // Force hard reload with timestamp query string
-    const url = new URL(window.location.href);
-    url.searchParams.set('_v', Date.now().toString());
-    window.location.href = url.toString();
+  let applying = false;
+  function showNotice(notice: string): void {
+    update(s => ({ ...s, notice }));
   }
 
   async function applyUpdate(): Promise<void> {
-    if (serviceWorkerUpdateReady && serviceWorkerUpdater) {
-      serviceWorkerUpdateReady = false;
-      const activated = await activateServiceWorkerUpdate();
-      if (activated) {
-        window.location.reload();
+    if (applying) return;
+    applying = true;
+    showNotice('جارٍ التحقّق من التحديث…');
+    try {
+      if (!navigator.onLine || !('serviceWorker' in navigator)) throw new Error();
+      const registration = await navigator.serviceWorker.getRegistration();
+      if (!registration || !serviceWorkerUpdater) throw new Error();
+      if (!registration.waiting) await registration.update();
+      // Workbox cleans its own obsolete precache entries after activation.
+      // Keep the installed version intact on network/installation failure.
+      if (!registration.waiting) {
+        serviceWorkerUpdateReady = false;
+        update(s => ({ ...s, hasUpdate: false }));
+        showNotice(registration.installing
+          ? 'يجري تنزيل التحديث. ستظهر رسالة عند اكتماله.'
+          : 'لا يتوفر تحديث جديد حالياً.');
         return;
       }
+      if (!await activateServiceWorkerUpdate()) throw new Error();
+      window.location.reload();
+    } catch {
+      showNotice('تعذّر التحديث. تحقّق من اتصال الإنترنت ثم أعد المحاولة. بقيت النسخة الحالية متاحة.');
+    } finally {
+      applying = false;
     }
-    await clearAllCachesAndReload();
   }
 
   async function activateServiceWorkerUpdate(): Promise<boolean> {
@@ -173,7 +169,7 @@ function createVersionStore() {
     subscribe,
     checkForUpdates,
     applyUpdate,
-    forceHardReload: clearAllCachesAndReload,
+    dismissNotice: () => showNotice(''),
     setServiceWorkerUpdater,
     notifyServiceWorkerUpdateReady,
   };

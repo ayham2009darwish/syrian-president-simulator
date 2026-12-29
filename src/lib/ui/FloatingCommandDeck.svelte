@@ -501,8 +501,8 @@
             <button
               type="button"
               onclick={updateGame}
-              aria-label="تحديث اللعبة — فرض إعادة التحميل"
-              title="تحديث اللعبة — فرض إعادة التحميل"
+              aria-label="التحقّق من تحديث اللعبة"
+              title="التحقّق من تحديث اللعبة"
               class="pressable num ms-auto flex min-h-10 items-center justify-center gap-1.5 px-2 text-[var(--flow-fs-xs)] font-medium {$versionStore.isChecking ? 'text-[var(--c-accent)]' : 'text-[var(--c-muted)] hover:text-[var(--c-text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
             >
               <span dir="ltr">{$versionStore.currentVersion}</span>
@@ -985,8 +985,8 @@
             <button
               type="button"
               onclick={updateGame}
-              aria-label="تحديث اللعبة — فرض إعادة التحميل"
-              title="تحديث اللعبة — فرض إعادة التحميل"
+              aria-label="التحقّق من تحديث اللعبة"
+              title="التحقّق من تحديث اللعبة"
               class="pressable num ms-auto flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2 text-[11.5px] font-medium {$versionStore.isChecking ? 'text-[var(--c-accent)]' : 'text-[var(--c-muted)] hover:text-[var(--c-text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
             >
               <span dir="ltr">{$versionStore.currentVersion}</span>
