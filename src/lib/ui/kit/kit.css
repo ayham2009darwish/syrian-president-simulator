@@ -122,19 +122,24 @@
 
 /* ── CostTag ──────────────────────────────────────────────────────────────── */
 .cost {
-  width: 40px;
+  /* Keep signed currency amounts intact without stretching the tag to the
+     height of a multi-line Arabic description. */
+  inline-size: max-content;
+  min-inline-size: 40px;
+  align-self: start;
+  white-space: nowrap;
   min-height: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.05;
+  line-height: 1.2;
   border: 1px solid var(--c-accent);
   color: var(--c-accent);
   background: transparent;
   border-radius: 0;
   flex: none;
-  padding: 2px 3px;
+  padding: 4px 6px;
 }
 .cost.tone-neg {
   border-color: var(--c-neg);
@@ -149,12 +154,13 @@
   color: var(--c-muted);
 }
 .cost b {
+  unicode-bidi: isolate;
   font-size: 16px;
   font-weight: 700;
   direction: ltr;
 }
 .cost small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 

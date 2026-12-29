@@ -84,6 +84,29 @@ def exercise(browser, label, options, landscape):
         page.locator("[data-panel-btn=tax]").first.tap()
         expect(page.get_by_role("dialog", name="الخزينة")).to_be_visible()
         btn("إغلاق اللوحة").tap()
+        stage = "mortgage amounts"
+        page.locator("[data-panel-btn=emergency]").first.tap()
+        btn("رهون سيادية").tap()
+        mortgages = page.locator("article[id^=mortgage_]")
+        expect(mortgages).to_have_count(2)
+        page.evaluate("document.fonts.ready")
+        mortgages.first.evaluate("el => el.scrollIntoView({block: 'start', behavior: 'instant'})")
+        geometry("mortgages")
+        # A document-wide scroll check misses a price spilling out of its box.
+        for card_id, amount in [("mortgage_tartus_port", "+$150M"), ("mortgage_khneifis_phosphate", "+$300M")]:
+            card = page.locator("#" + card_id)
+            expect(card.locator(".cost b")).to_have_text(amount)
+            expect(card.locator(".cost small")).to_have_text("دفعة واحدة")
+            expect(card.locator(".fx-chip.dn")).to_contain_text("كل دور")
+            expect(card.locator(".cost b")).to_have_css("direction", "ltr")
+            sizes = card.evaluate("""card => {
+                const rect = selector => card.querySelector(selector).getBoundingClientRect();
+                const box = rect('.cost'), copy = rect('.ct'), money = rect('.cost b');
+                return [card.getBoundingClientRect().left, box.left, money.left, money.right,
+                        box.right, copy.left, copy.right, card.getBoundingClientRect().right];
+            }""")
+            assert all(a <= b + 0.5 for a, b in zip(sizes, sizes[1:])), (label, amount, sizes)
+        btn("إغلاق اللوحة").tap()
         stage = "review"
         seal.tap()
         confirm = btn("تأكيد وإنهاء")

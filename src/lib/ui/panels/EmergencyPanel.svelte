@@ -700,7 +700,9 @@
       {:else if row.item === 'mortgages'}
         <CollapsibleGroup
           title="رهون سيادية"
-          summary={availableMortgages.length > 0 ? `${availableMortgages.length} أصول` : 'لا توجد متاحة'}
+          summary={availableMortgages.length === 2 ? 'أصلان متاحان'
+            : availableMortgages.length === 1 ? 'أصل واحد متاح'
+            : availableMortgages.length ? `${availableMortgages.length} أصول متاحة` : 'لا أصول متاحة'}
           bind:open={mortgagesGroupOpen}
           dimmed={!row.related}
         >
@@ -716,14 +718,14 @@
                 title={mort.titleAr}
                 description={mort.sovereigntyPenaltyAr}
                 cost={`+$${Math.round(mort.immediateCashUSD / 1_000_000)}M`}
-                costUnit="كاش"
+                costUnit="دفعة واحدة"
                 costTone="pos"
                 buttonLabel="عرض الرهن"
                 onclick={() => openModal('mortgage', mort.id)}
               >
                 {#snippet chips()}
-                  <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M / دور`} tone="bad" />
-                  <FxChip text={`امتياز ${mort.concessionDurationYears} سنة`} tone="neutral" />
+                  <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M كل دور`} tone="bad" />
+                  <FxChip text={`امتياز لمدة ${mort.concessionDurationYears} سنة`} tone="neutral" />
                 {/snippet}
               </ActionCard>
             {/each}
@@ -913,13 +915,13 @@
     {@const mort = modalMortgage()!}
     <div class="space-y-2">
       <p class="text-[12px] leading-relaxed text-[var(--c-text-2)]">
-        {mort.assetNameAr} — امتياز لـ {mort.concessionDurationYears} سنة
+        {mort.assetNameAr} — امتياز لمدة {mort.concessionDurationYears} سنة
       </p>
       <p class="text-[11.5px] leading-relaxed text-[var(--c-neg)]">{mort.sovereigntyPenaltyAr}</p>
       <div class="fx">
-        <FxChip text={`+$${mort.immediateCashUSD / 1_000_000}M`} tone="good" />
+        <FxChip text={`+$${mort.immediateCashUSD / 1_000_000}M دفعة واحدة`} tone="good" />
         <FxChip text={`−${FINANCING_COST.mortgageLeverage} استقلال سيادي و−${FINANCING_COST.mortgageTrust} ثقة شعبية فوراً`} tone="bad" />
-        <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M / دور`} tone="bad" />
+        <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M كل دور`} tone="bad" />
       </div>
     </div>
   {:else if modalFacility()}

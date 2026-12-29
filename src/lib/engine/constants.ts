@@ -1010,12 +1010,12 @@ export const BASELINE_SOVEREIGN_MORTGAGES: SovereignMortgageOption[] = [
     // and the sovereign penalty is the reputational cost of tearing up a deal
     // signed with a Gulf investor. Requires an existing DP World agreement.
     id: 'mortgage_tartus_port',
-    titleAr: 'تفاوض على استرداد امتياز مرفأ طرطوس مع المشغّل الدولي (DP World)',
-    assetNameAr: 'رصيف الحاويات 4 ومرافق مرفأ طرطوس التجارية',
+    titleAr: 'التفاوض مع موانئ دبي العالمية لاسترداد امتياز مرفأ طرطوس',
+    assetNameAr: 'رصيف الحاويات رقم ٤ ومرافق مرفأ طرطوس التجارية',
     concessionDurationYears: 30,
     immediateCashUSD: 150_000_000,
     turnRevenueLossUSD: 55_000_000,
-    sovereigntyPenaltyAr: 'خسارة ثقة المستثمر الخليجي ومخاطرة إلغاء صفقة امتياز موقّعة مع جهة دولية — حرمان الموازنة من الرسوم الجمركية الترانزيتية المباشرة',
+    sovereigntyPenaltyAr: 'قد يُلغى عقد الامتياز وتتراجع ثقة المستثمر الخليجي. وتفقد الخزينة إيرادات رسوم العبور.',
     isMortgaged: false,
   },
   {
@@ -1029,12 +1029,12 @@ export const BASELINE_SOVEREIGN_MORTGAGES: SovereignMortgageOption[] = [
     // Phosphate is now a state-operated asset, so it IS pledgeable — the one
     // strategic reserve the state genuinely still owns outright.
     id: 'mortgage_khneifis_phosphate',
-    titleAr: 'رهن حقوق استخراج الفوسفات في خنيفيس والشرقية (ملك دولة)',
+    titleAr: 'رهن حقوق استخراج الفوسفات في خنيفيس والشرقية',
     assetNameAr: 'مناجم الفوسفات المملوكة للدولة في بادية تدمر',
     concessionDurationYears: 30,
     immediateCashUSD: 300_000_000,
     turnRevenueLossUSD: 60_000_000,
-    sovereigntyPenaltyAr: 'رهن الاحتياطي التعديني الاستراتيجي وحرمان الدولة من عوائد التصدير الدولارية',
+    sovereigntyPenaltyAr: 'تفقد الدولة عائدات تصدير الفوسفات بالدولار طوال مدة الامتياز.',
     isMortgaged: false,
   },
 ];
