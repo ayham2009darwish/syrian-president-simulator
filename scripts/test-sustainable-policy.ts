@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { createInitialGameState } from '../src/lib/engine/baseline';
 import { projectCenturyOutcome } from '../src/lib/engine/century-engine';
+import { calculateTurnBudget } from '../src/lib/engine/budget';
+import { cabinetHearing } from '../src/lib/ui/panels/shared';
+import { decreePcCost } from '../src/lib/ui/decrees/decree-meta';
+import { buildReviewGroups } from '../src/lib/ui/flow/review-items';
 import { publicDebt } from '../src/lib/engine/public-debt';
 import { getDefaultTurnDirectives, simulateTurnTransitions, previewTurn } from '../src/lib/engine/turn-manager';
 import { runLegalGame, phoenixPolicy, survivalEventPicker } from './endings-legal-play';
@@ -29,7 +33,21 @@ const novel = simulateTurnTransitions(repeated, hearing);
 repeated.flags.lastCabinetHearing = 1;
 const consecutive = simulateTurnTransitions(repeated, hearing);
 assert.equal(novel.macro.civicTrust, consecutive.macro.civicTrust + 1);
-assert.equal(novel.macro.politicalCapital, consecutive.macro.politicalCapital);
+assert.equal(novel.macro.politicalCapital, consecutive.macro.politicalCapital + 6);
+for (const seats of [false, true]) for (const commission of [false, true]) {
+  const s = structuredClone(repeated);
+  s.enactedDecrees = [...(seats ? ['OPPOSITION_SEATS'] : []), ...(commission ? ['ANTI_CORRUPTION_COMMISSION'] : [])];
+  const gain = 2 + 3 * (Number(seats) + Number(commission));
+  const balance = s.macro.politicalCapital + gain;
+  assert.equal(calculateTurnBudget(s, hearing).remainingPC, balance);
+  assert.equal(simulateTurnTransitions(s, hearing).macro.politicalCapital, balance);
+  assert.equal(decreePcCost('CABINET_HEARING', s), -gain);
+  assert.ok(cabinetHearing(s).effectsAr[0].text.includes('+' + gain));
+  const item = buildReviewGroups(s, hearing).flatMap(group => group.items).find(i => i.id === 'decree_CABINET_HEARING');
+  assert.equal(item?.costText, '+' + gain + ' رصيد');
+}
+repeated.turnNumber++;
+assert.equal(decreePcCost('CABINET_HEARING', repeated), -8);
 
 for (const pct of [20, 120, 400]) {
   const close = runLegalGame(606, s => ({ ...phoenixPolicy(s), wageRecurring: true, wageBumpPercent: pct }),

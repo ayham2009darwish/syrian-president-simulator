@@ -16,13 +16,24 @@ export function oppositionTerms(ministries: GameState['ministries']) {
   };
 }
 
+// Repeated hearings are more credible under institutions already in office.
+// Use the opening state so rearranging this turn's decrees cannot change funding.
+export function hearingTerms(state?: GameState) {
+  const repeated = !!state && state.flags.lastCabinetHearing === state.turnNumber - 1;
+  const oversight = ['OPPOSITION_SEATS', 'ANTI_CORRUPTION_COMMISSION']
+    .filter(id => state?.enactedDecrees?.includes(id)).length;
+  return repeated
+    ? { pc: 2 + 3 * oversight, trust: 2, competence: 1, relief: 1 }
+    : { pc: 8, trust: 3, competence: 2, relief: 2 };
+}
+
 // Positive amounts spend capital. Earnings are settled before discretionary spending.
 export const POLITICAL_COST: Record<string, number> = {
   ANTI_CORRUPTION_COMMISSION: 15,
   PROPERTY_RESTITUTION_PORTAL: 10,
   SMUGGLING_BORDER_SWEEP: 12,
   TRIBAL_CUSTOMS_COUNCIL: 8,
-  CABINET_HEARING: -8,
+  CABINET_HEARING: -hearingTerms().pc,
   UNITY_SPEECH: -4,
   OPPOSITION_SEATS: -18,
   MARTIAL_LAW: 0,

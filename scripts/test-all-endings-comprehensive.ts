@@ -503,6 +503,8 @@ try {
         d.foodSubsidyLevel = 'GENEROUS';
         d.southernPolicy = 'HISTORIC_ACCORD';
         d.activePoliticalActions = ['CABINET_HEARING'];
+        // Fund the four-point mediation commitment through independent oversight.
+        if (state.turnNumber === 1) d.activePoliticalActions.push('OPPOSITION_SEATS', 'ANTI_CORRUPTION_COMMISSION');
         d.nassibTransitFeeUSD = 700;
         d.remittanceCaptureSpread = 15;
         fitGridCapEx(state, d, 25, 25_000_000);

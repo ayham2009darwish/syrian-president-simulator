@@ -1,4 +1,4 @@
-import { MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
+import { hearingTerms, MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
 import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
@@ -239,14 +239,14 @@ export function simulateTurnTransitions(
       }
       next.enactedDecrees.push('TRIBAL_CUSTOMS_COUNCIL');
     } else if (actId === 'CABINET_HEARING') {
-      const repeated = currentState.flags.lastCabinetHearing === currentState.turnNumber - 1;
+      const hearing = hearingTerms(currentState);
       next.flags.lastCabinetHearing = currentState.turnNumber;
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + (repeated ? 2 : 3));
+      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + hearing.trust);
       Object.values(next.ministries).forEach((m) => {
-        m.competence = Math.min(100, m.competence + (repeated ? 1 : 2));
+        m.competence = Math.min(100, m.competence + hearing.competence);
       });
       Object.values(next.governorates).forEach((g) => {
-        g.prri = Math.max(0, g.prri - (repeated ? 1 : 2));
+        g.prri = Math.max(0, g.prri - hearing.relief);
       });
     } else if (actId === 'UNITY_SPEECH') {
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);

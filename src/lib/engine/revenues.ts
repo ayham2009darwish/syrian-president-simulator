@@ -1,4 +1,4 @@
-import { POLITICAL_COST, oppositionPremiumSYP } from './governance';
+import { hearingTerms, POLITICAL_COST, oppositionPremiumSYP } from './governance';
 import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
 import { LOCAL_GRID } from './energy';
@@ -89,7 +89,8 @@ export function resolvePoliticalPlan(state: GameState, directives: TurnDirective
   }
   const earnings = (patronage.populistGrant ? 8 : 0) + (patronage.charityFund ? 3 : 0) +
     (patronage.importSurge ? 6 : 0) + assets.reduce((n, a) => n + a.earnedPC, 0) +
-    actions.reduce((n, id) => n + Math.max(0, -POLITICAL_COST[id]), 0);
+    actions.reduce((n, id) => n + (id === 'CABINET_HEARING'
+      ? hearingTerms(state).pc : Math.max(0, -POLITICAL_COST[id])), 0);
   let pc = Math.min(200, state.macro.politicalCapital + earnings);
   let requestedBalance = pc;
   function spend(amount: number) {

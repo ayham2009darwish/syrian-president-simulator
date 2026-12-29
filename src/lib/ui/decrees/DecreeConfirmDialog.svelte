@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gameStore } from '../../stores/game-store';
   import CardDialog from './CardDialog.svelte';
   import FxChip from '../kit/FxChip.svelte';
   import { allEffectChips, decreePcCost, decreeTypeLabel } from './decree-meta';
@@ -24,7 +25,7 @@
     onclose,
   }: Props = $props();
 
-  let costPC = $derived(decree ? decreePcCost(decree.id) : 0);
+  let costPC = $derived(decree ? decreePcCost(decree.id, $gameStore) : 0);
   let canAfford = $derived(isActive || costPC <= remainingPC);
   let chips = $derived(decree ? allEffectChips(decree) : []);
   let confirmLabel = $derived(

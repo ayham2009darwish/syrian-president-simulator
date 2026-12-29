@@ -3,6 +3,8 @@
 // this file only adds grouping, badges, short labels and number formatting so
 // both the decrees panel and the emergency panel speak one card language.
 
+import { hearingTerms } from '../../engine/governance';
+import type { GameState } from '../../engine/types';
 import {
   DECREE_PC_COSTS,
   formatBillion,
@@ -176,7 +178,8 @@ export function allEffectChips(dec: PoliticalDecreeItem): EffectChipData[] {
   }));
 }
 
-export function decreePcCost(id: string): number {
+export function decreePcCost(id: string, state?: GameState): number {
+  if (id === 'CABINET_HEARING') return -hearingTerms(state).pc;
   return DECREE_PC_COSTS[id] ?? 0;
 }
 

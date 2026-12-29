@@ -1,7 +1,7 @@
 // Shared data + helpers for command panels (ported from MinistryDrawer, tabs removed).
 // Filter dimming follows the top-bar stat drill-down via selectedStatForOptions.
 
-import { MARTIAL_LAW, oppositionTerms } from '../../engine/governance';
+import { hearingTerms, MARTIAL_LAW, oppositionTerms } from '../../engine/governance';
 import { BASELINE_MINISTRIES, IRAN_OIL_COUPON_USD } from '../../engine/constants';
 import type { GameState } from '../../engine/types';
 
@@ -60,6 +60,24 @@ const martialCost = `الثقة −${activation.trust} عند التفعيل ث�
 const martialRelief = `احتقان كل محافظة −${activation.relief} عند التفعيل ثم −${upkeep.relief} كل دور`;
 export const martialSummary = `${martialCost}. ${martialRelief}. الاحتقان الوطني هو متوسط المحافظات. إنهاء الطوارئ يعيد ${liftTrust} ثقة.`;
 
+export function cabinetHearing(state?: GameState): PoliticalDecreeItem {
+  const h = hearingTerms(state);
+  return {
+    id: 'CABINET_HEARING',
+    titleAr: 'جلسة مساءلة حكومية علنية ونشر الذمة المالية',
+    descAr: 'تمنح الجلسة ٨ نقاط سياسية بعد دور بلا جلسات. عند التكرار تمنح نقطتين، وتضيف كل من لجنة مكافحة الفساد ومشاركة المعارضة ٣ نقاط إن كانت قائمة منذ الدور السابق.',
+    costAr: 'دون كلفة سياسية',
+    gainAr: `رصيد سياسي +${h.pc}، ثقة +${h.trust}، كفاءة +${h.competence}، احتقان −${h.relief}`,
+    category: 'POLITICAL', behavior: 'PERIODIC', icon: 'podium',
+    effectsAr: [
+      { text: `رصيد سياسي +${h.pc}`, tone: 'good', scope: 'national' },
+      { text: `ثقة شعبية +${h.trust}`, tone: 'good', scope: 'national' },
+      { text: `كفاءة الوزارات +${h.competence}`, tone: 'good', scope: 'national' },
+      { text: `احتقان المحافظات −${h.relief}`, tone: 'good', scope: 'national' },
+    ],
+  };
+}
+
 export const DECREES: PoliticalDecreeItem[] = [
   {
     id: 'ANTI_CORRUPTION_COMMISSION',
@@ -105,17 +123,7 @@ export const DECREES: PoliticalDecreeItem[] = [
 
     icon: 'camping-tent',    effectsAr: [{ text: 'غضب عشائري بدير الزور -25', tone: 'good', scope: 'local' }, { text: 'احتقان دير الزور -10', tone: 'good', scope: 'local' }]
   },
-  {
-    id: 'CABINET_HEARING',
-    titleAr: 'جلسة مساءلة حكومية علنية ونشر الذمة المالية',
-    descAr: 'جلسة علنية. عند تكرارها في دورين متتاليين تصبح المكاسب +2 للثقة و+1 للكفاءة وينخفض الاحتقان نقطة واحدة.',
-    costAr: 'صفر رصيد سياسي (مجاني)',
-    gainAr: 'يرفع الرصيد السياسي (+8) والثقة الشعبية (حتى +3) وكفاءة الوزارات (حتى +2)',
-    category: 'POLITICAL',
-    behavior: 'PERIODIC',
-
-    icon: 'podium',    effectsAr: [{ text: 'رصيد سياسي +8', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية حتى +3', tone: 'good', scope: 'national' }, { text: 'كفاءة الوزارات حتى +2', tone: 'good', scope: 'national' }, { text: 'احتقان المحافظات حتى -2', tone: 'good', scope: 'national' }]
-  },
+  cabinetHearing(),
   {
     id: 'UNITY_SPEECH',
     titleAr: 'خطاب المصالحة الوطنية والعهد المدني الشامل',

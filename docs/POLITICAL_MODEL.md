@@ -18,7 +18,7 @@ Each adjustment point changes initial reserves by 2% of baseline. Realistic also
 
 ## Institutional review
 
-The one-time anti-corruption commission costs 15 PC, reduces corruption by eight, adds five trust and cuts provincial unrest by three. A repeatable cabinet hearing adds eight PC, three trust and two competence per ministry, reducing unrest by two. A border sweep costs 12 PC, cuts corruption by four and yields $15M. Land monetization yields $120M and 8B SYP per turn at a cost of eight trust, five more unrest and potentially fewer [returns](DEMOGRAPHIC_MODEL.md).
+The one-time anti-corruption commission costs 15 PC, reduces corruption by eight, adds five trust and cuts provincial unrest by three. A cabinet hearing adds eight PC, three trust and two competence per ministry, reducing unrest by two. Consecutive hearings grant two PC plus three each for the previously established anti-corruption commission and opposition appointments. They also grant two trust, one competence and one point of unrest relief. Newly approved reforms count from the next turn. Skipping a turn restores the full effect. A border sweep costs 12 PC, cuts corruption by four and yields $15M. Land monetization yields $120M and 8B SYP per turn at a cost of eight trust, five more unrest and potentially fewer [returns](DEMOGRAPHIC_MODEL.md).
 
 [Review](../src/lib/engine/policy.ts) follows budget settlement. Let W be the monthly SYP wage divided by the monthly basket, bounded to 0–1. B is zero without a construction request, 0.5 for joint and 1.5 otherwise, even if a bid fails. O counts the standing commission, a hearing this turn and retraining this turn. With current corruption C,
 

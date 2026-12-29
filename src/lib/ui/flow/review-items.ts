@@ -1,6 +1,6 @@
 import { activeFacilityLocks } from '../../engine/facilities';
 import { FINANCING_COST } from '../../engine/financing';
-import { MARTIAL_LAW } from '../../engine/governance';
+import { hearingTerms, MARTIAL_LAW } from '../../engine/governance';
 import { martialSummary, oppositionDecree } from '../panels/shared';
 import { builders, quoteContract, sectors } from '../../engine/development';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
@@ -91,7 +91,6 @@ const POLITICAL_ACTION_COST_LABELS: Record<string, { text: string; tone: ReviewV
   PROPERTY_RESTITUTION_PORTAL: { text: '-10 رصيد', tone: 'accent' },
   SMUGGLING_BORDER_SWEEP: { text: '-12 رصيد', tone: 'accent' },
   TRIBAL_CUSTOMS_COUNCIL: { text: '-8 رصيد', tone: 'accent' },
-  CABINET_HEARING: { text: '+8 رصيد', tone: 'pos' },
   UNITY_SPEECH: { text: '+4 رصيد', tone: 'pos' },
   OPPOSITION_SEATS: { text: '+18 رصيد', tone: 'pos' },
   REPUDIATE_IRAN_INFORMAL: { text: '+6 رصيد', tone: 'pos' },
@@ -460,7 +459,9 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   // ── 3. الحكم (decrees) ─────────────────────────────────────────────────────
   for (const actId of draft.activePoliticalActions ?? []) {
     if (REPUDIATION_ACTIONS.has(actId)) continue;
-    const costInfo = POLITICAL_ACTION_COST_LABELS[actId];
+    const costInfo = actId === 'CABINET_HEARING'
+      ? { text: `+${hearingTerms(game).pc} رصيد`, tone: 'pos' as const }
+      : POLITICAL_ACTION_COST_LABELS[actId];
     const martial = game.flags?.Martial_Law_Active ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation;
     governanceItems.push({
       id: `decree_${actId}`,

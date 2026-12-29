@@ -25,7 +25,7 @@
     type DecreeCategoryId,
   } from '../../decrees/decree-meta';
   import {
-    DECREES, oppositionDecree,
+    DECREES, cabinetHearing, oppositionDecree,
     pcShortageText,
     type PoliticalDecreeItem,
   } from '../../panels/shared';
@@ -41,7 +41,8 @@
    */
   let governanceDecrees = $derived(DECREES.filter(
     (d) => !d.id.startsWith('REPUDIATE_') && d.id !== 'MARTIAL_LAW'
-  ).map(d => d.id === 'OPPOSITION_SEATS' ? oppositionDecree($gameStore.ministries) : d));
+  ).map(d => d.id === 'OPPOSITION_SEATS' ? oppositionDecree($gameStore.ministries)
+    : d.id === 'CABINET_HEARING' ? cabinetHearing($gameStore) : d));
 
   let selectedStat = $derived($uiStore.selectedStatForOptions);
   let activeCategory = $state<'all' | DecreeCategoryId>('all');
@@ -89,7 +90,7 @@
   }
 
   function canAfford(id: string): boolean {
-    return isActive(id) || decreePcCost(id) <= $budgetStore.remainingPC;
+    return isActive(id) || decreePcCost(id, $gameStore) <= $budgetStore.remainingPC;
   }
 
   function cardState(dec: PoliticalDecreeItem): DecreeCardState {
@@ -156,7 +157,7 @@
 
   function confirmModal(): void {
     if (modalDecree) {
-      const costPC = decreePcCost(modalDecree.id);
+      const costPC = decreePcCost(modalDecree.id, $gameStore);
       const active = isActive(modalDecree.id);
       if (active || costPC <= $budgetStore.remainingPC) {
         fx(active ? 'cancel' : 'confirm');
@@ -215,7 +216,7 @@
               {@const cat = decreeCategoryOf(dec)}
               {@const state = cardState(dec)}
               {@const locked = state === 'locked'}
-              {@const pcCost = decreePcCost(dec.id)}
+              {@const pcCost = decreePcCost(dec.id, $gameStore)}
               {@const costMeta = costDisplay(pcCost)}
               {@const expanded = Boolean(expandedIds[dec.id])}
               {@const lockReason = locked ? pcShortageText(pcCost, $budgetStore.remainingPC) : ''}
@@ -262,7 +263,7 @@
           <div data-decree-id={dec.id} data-state="queued">
             <DoneRow
               title={dec.titleAr}
-              cost={doneCostText(decreePcCost(dec.id))}
+              cost={doneCostText(decreePcCost(dec.id, $gameStore))}
               removable={true}
               removeLabel="إزالة"
               dimmed={Boolean(selectedStat) && !related}
@@ -284,7 +285,7 @@
           <div data-decree-id={dec.id} data-state="enacted">
             <DoneRow
               title={dec.titleAr}
-              cost={doneCostText(decreePcCost(dec.id))}
+              cost={doneCostText(decreePcCost(dec.id, $gameStore))}
               removable={false}
               statusLabel="نافذ"
               dimmed={Boolean(selectedStat) && !related}
