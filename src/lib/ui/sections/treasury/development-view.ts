@@ -1,4 +1,4 @@
-import { taxDefaults, taxLabels, type Partner, type TaxPolicy } from '../../../engine/policy';
+import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, partners, type TradeSettlement, taxDefaults, taxLabels, type Partner, type TaxPolicy } from '../../../engine/policy';
 import type { GameState } from '../../../engine/types';
 import { draftStore } from '../../../stores/draft-store';
 
@@ -37,4 +37,13 @@ export function usd(amount: number) {
   const magnitude = abs >= 1e9 ? 1e9 : abs >= 1e6 ? 1e6 : abs >= 1e3 ? 1e3 : 1;
   const unit = magnitude === 1e9 ? 'B' : magnitude === 1e6 ? 'M' : magnitude === 1e3 ? 'K' : '';
   return (amount < 0 ? '−' : '') + '$' + number(abs / magnitude) + unit;
+}
+
+export function tradeWarning(settlement?: TradeSettlement): string {
+  if (!settlement?.suspended.length) return '';
+  const reasons = settlement.reasons.map(reason => reason === 'leverage'
+    ? `الاستقلال السيادي ${settlement.leverage} دون ${TRADE_LEVERAGE_MIN}`
+    : `الجمارك ${settlement.customs}% فوق ${TRADE_CUSTOMS_MAX}%`);
+  const names = settlement.suspended.map(id => partners[id]).join('، ');
+  return `${reasons.join(' و')} عند التسوية. يُحجب عائد ${names} (${usd(settlement.withheldUSD)}) وتنخفض الثقة 8 نقاط لكل شريك.`;
 }

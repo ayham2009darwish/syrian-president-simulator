@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
-  import { draftStore, budgetStore } from '../../stores/draft-store';
+  import { calculateTurnBudget, draftStore, budgetStore, projectedAuditStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import ActionCard from '../kit/ActionCard.svelte';
   import ActionRow from '../kit/ActionRow.svelte';
@@ -26,6 +26,7 @@
   } from '../decrees/decree-meta';
   import {
     DECREES,
+    iranRepudiation,
     pcShortageText,
     type PoliticalDecreeItem,
   } from './shared';
@@ -36,7 +37,9 @@
     FacilityState,
   } from '../../engine/types';
   import { CONCESSIONAL_FACILITIES } from '../../engine/constants';
-  import { canSignFacility, getFacilityState } from '../../engine/facilities';
+  import { tradeWarning } from '../sections/treasury/development-view';
+  import { FINANCING_COST, loanRestriction, PARIS_BLOCKED_LOAN_IDS } from '../../engine/financing';
+  import { canSignFacility, getFacilityState, iranCouponUSD } from '../../engine/facilities';
 
   let selectedStat = $derived($uiStore.selectedStatForOptions);
   let modalSel: { kind: 'loan' | 'mortgage' | 'facility'; id: string } | null = $state(null);
@@ -55,27 +58,16 @@
     return selectedStat ? !isSectionOptionRelated(selectedStat, key) : false;
   }
 
-  const PARIS_BLOCKED_LOAN_IDS = ['loan_imf_wb', 'loan_gulf_swf'] as const;
-  const PARIS_LOAN_LOCK_REASON = 'مغلق بسبب التنصل من الديون الباريسية';
-
-  let parisRepudiated = $derived(
-    $gameStore.flags?.Debt_Repudiated_Paris === 1 ||
-      ($draftStore.activePoliticalActions ?? []).includes('REPUDIATE_PARIS')
-  );
-
-  function isLoanBlockedByParis(loanId: string): boolean {
-    return (
-      parisRepudiated &&
-      (PARIS_BLOCKED_LOAN_IDS as readonly string[]).includes(loanId)
-    );
+  function restriction(id: string) {
+    return loanRestriction($gameStore, $draftStore, id);
   }
 
   function isLoanLocked(loan: ForeignLoanPackage): boolean {
-    return isLoanBlockedByParis(loan.id) || $budgetStore.remainingPC < loan.politicalCapitalCost;
+    return !!restriction(loan.id) || $budgetStore.remainingPC < loan.politicalCapitalCost;
   }
 
   function loanLockReason(loan: ForeignLoanPackage): string {
-    if (isLoanBlockedByParis(loan.id)) return PARIS_LOAN_LOCK_REASON;
+    if (restriction(loan.id)) return restriction(loan.id);
     if ($budgetStore.remainingPC < loan.politicalCapitalCost) {
       return pcShortageText(loan.politicalCapitalCost, $budgetStore.remainingPC);
     }
@@ -85,9 +77,8 @@
   // If Paris repudiation becomes active (e.g. queued this turn), drop any
   // already-queued Western/Gulf credit lines via the store's toggle function.
   $effect(() => {
-    if (!parisRepudiated) return;
     for (const loanId of $draftStore.signedLoanIds ?? []) {
-      if ((PARIS_BLOCKED_LOAN_IDS as readonly string[]).includes(loanId)) {
+      if (restriction(loanId)) {
         draftStore.toggleLoan(loanId);
       }
     }
@@ -98,7 +89,7 @@
     $gameStore.foreignLoans.filter(
       (loan) =>
         !loan.isSigned &&
-        (!$draftStore.signedLoanIds.includes(loan.id) || isLoanBlockedByParis(loan.id))
+        (!$draftStore.signedLoanIds.includes(loan.id) || restriction(loan.id))
     )
   );
   let sortedLoans = $derived(
@@ -117,8 +108,8 @@
   let sortedFacilities = $derived(
     [...availableFacilities].sort(
       (a, b) =>
-        Number(!canSignFacility($gameStore, a.id, $budgetStore.remainingPC).ok) -
-        Number(!canSignFacility($gameStore, b.id, $budgetStore.remainingPC).ok)
+        Number(!canSignFacility($gameStore, a.id, $budgetStore.remainingPC, $draftStore).ok) -
+        Number(!canSignFacility($gameStore, b.id, $budgetStore.remainingPC, $draftStore).ok)
     )
   );
 
@@ -132,7 +123,7 @@
   // ── Early principal repayment ─────────────────────────────────────────────
   let totalRemainingPrincipal = $derived(
     $gameStore.foreignLoans
-      .filter((l) => l.isSigned)
+      .filter((l) => l.isSigned && !$budgetStore.termination.terminatedIds.includes(l.id))
       .reduce((acc, l) => acc + (l.remainingPrincipalUSD ?? l.disbursementUSD), 0)
   );
   // The engine pays early repayment from reserves left after terminations and
@@ -140,11 +131,11 @@
   let maxRepayM = $derived(
     Math.max(0, Math.floor(($budgetStore.maxDebtRepaymentUSD ?? 0) / 1_000_000 / 5) * 5)
   );
-  let repayM = $derived(($draftStore.extraDebtRepaymentUSD ?? 0) / 1_000_000);
+  let repayM = $derived($budgetStore.repaymentUSD / 1_000_000);
 
   // Re-clamp a stored payment when reserves/commitments shrink it between edits.
   $effect(() => {
-    const maxUSD = $budgetStore.maxDebtRepaymentUSD;
+    const maxUSD = maxRepayM * 1_000_000;
     if (($draftStore.extraDebtRepaymentUSD ?? 0) > maxUSD) {
       draftStore.setField('extraDebtRepaymentUSD', maxUSD);
     }
@@ -172,6 +163,7 @@
   // ── Debt repudiation (4 REPUDIATE_* decrees) ──────────────────────────────
   let sovereignDecrees = $derived(
     DECREES.filter((d) => decreeCategoryOf(d).id === 'sovereignty')
+      .map(d => d.id === 'REPUDIATE_IRAN_FORMAL' ? iranRepudiation(iranCouponUSD($gameStore)) : d)
   );
 
   function isDecreeEnacted(id: string): boolean {
@@ -222,7 +214,7 @@
         if (k === 'facilities') {
           return availableFacilities.length === 0 ||
             availableFacilities.some(
-              (f) => canSignFacility($gameStore, f.id, $budgetStore.remainingPC).ok
+              (f) => canSignFacility($gameStore, f.id, $budgetStore.remainingPC, $draftStore).ok
             )
             ? 0
             : 1;
@@ -278,14 +270,14 @@
     const items: DoneEntry[] = [];
 
     for (const loanId of $draftStore.signedLoanIds ?? []) {
-      if (isLoanBlockedByParis(loanId)) continue;
+      if (restriction(loanId)) continue;
       const loan = $gameStore.foreignLoans.find((l) => l.id === loanId);
       if (!loan || loan.isSigned) continue;
       items.push({
         key: `q-loan-${loan.id}`,
         optionKey: 'loans',
         title: loan.titleAr,
-        cost: `+$${Math.round(loan.disbursementUSD / 1_000_000)}M`,
+        cost: $budgetStore.loanIds.includes(loan.id) ? `+$${Math.round(loan.disbursementUSD / 1_000_000)}M` : 'التوقيع مرفوض',
         onremove: () => draftStore.toggleLoan(loan.id),
       });
     }
@@ -410,7 +402,7 @@
 
   // ── Loan / mortgage / facility confirmation dialog ────────────────────────
   function openModal(kind: 'loan' | 'mortgage' | 'facility', id: string): void {
-    if (kind === 'loan' && isLoanBlockedByParis(id)) {
+    if (kind === 'loan' && restriction(id)) {
       fx('error');
       return;
     }
@@ -461,8 +453,14 @@
   let modalFacilityCheck = $derived.by(() => {
     const fac = modalFacility();
     return fac
-      ? canSignFacility($gameStore, fac.id, $budgetStore.remainingPC)
+      ? canSignFacility($gameStore, fac.id, $budgetStore.remainingPC, $draftStore)
       : { ok: false, reasonAr: '' };
+  });
+  let modalTradeWarning = $derived.by(() => {
+    if (!modalSel || modalSel.kind === 'facility' || !$gameStore.relations?.deals.length) return '';
+    const field = modalSel.kind === 'loan' ? 'signedLoanIds' : 'executedMortgageIds';
+    const candidate = { ...$draftStore, [field]: [...$draftStore[field], modalSel.id] };
+    return tradeWarning(calculateTurnBudget($gameStore, candidate).tradeSettlement);
   });
   let modalConfirmOk = $derived.by(() => {
     if (modalSel?.kind === 'loan') {
@@ -470,7 +468,7 @@
       return Boolean(
         loan &&
           !loan.isSigned &&
-          !isLoanBlockedByParis(loan.id) &&
+          !restriction(loan.id) &&
           (modalLoanIsSelected || modalLoanCanAfford)
       );
     }
@@ -487,7 +485,7 @@
     if (modalSel?.kind === 'loan') {
       const loan = modalLoan();
       if (!loan) return 'تأكيد التوقيع';
-      if (isLoanBlockedByParis(loan.id)) return PARIS_LOAN_LOCK_REASON;
+      if (restriction(loan.id)) return restriction(loan.id);
       if (modalLoanIsSelected) return 'إلغاء الاعتماد';
       if (!modalLoanCanAfford) return `رصيد غير كافٍ (${loan.politicalCapitalCost})`;
       return 'تأكيد التوقيع';
@@ -509,7 +507,7 @@
   function confirmModal(): void {
     const loan = modalLoan();
     if (loan && !loan.isSigned) {
-      if (isLoanBlockedByParis(loan.id)) {
+      if (restriction(loan.id)) {
         fx('error');
         modalSel = null;
         return;
@@ -535,7 +533,7 @@
       const st = facilityStatus(fac.id);
       const selected = $draftStore.signedFacilityIds.includes(fac.id);
       if (!st || st.status === 'AVAILABLE') {
-        const check = canSignFacility($gameStore, fac.id, $budgetStore.remainingPC);
+        const check = canSignFacility($gameStore, fac.id, $budgetStore.remainingPC, $draftStore);
         if (selected || check.ok) {
           fx(selected ? 'cancel' : 'confirm');
           draftStore.toggleFacility(fac.id);
@@ -650,7 +648,7 @@
             </div>
           {:else}
             {#each sortedFacilities as fac (fac.id)}
-              {@const check = canSignFacility($gameStore, fac.id, $budgetStore.remainingPC)}
+              {@const check = canSignFacility($gameStore, fac.id, $budgetStore.remainingPC, $draftStore)}
               {@const totalM = fac.tranches.reduce((a, t) => a + t.amountUSD, 0) / 1_000_000}
               {@const detailOpen = Boolean(expandedFacilityDetails[fac.id])}
               <div class="flex flex-col">
@@ -754,7 +752,7 @@
           minLabel="$0M"
           maxLabel={`$${maxRepayM}M`}
           hint={totalRemainingPrincipal > 0
-            ? 'يُخصم من الاحتياطي ويُطفئ أعلى القروض فائدة أولاً (رافعة +2 لكل $100M)'
+            ? 'يُخصم من الاحتياطي ويُطفئ أعلى القروض فائدة أولاً (رافعة +2 لكل $100M كاملة، حتى سقف 65)'
             : 'لا توجد قروض خارجية موقّعة للسداد المبكر حالياً'}
           ariaLabel="سداد مبكر لأصل الدين بالمليون دولار"
           dimmed={!row.related}
@@ -763,7 +761,7 @@
           {#snippet chips()}
             {#if repayM > 0}
               <FxChip text={`−$${repayM}M احتياطي`} tone="bad" />
-              <FxChip text={`+${Math.floor((repayM / 100) * 2)} رافعة`} tone="good" />
+              <FxChip text={`+${$projectedAuditStore.repaymentLeverage ?? 0} رافعة`} tone="good" />
             {:else if totalRemainingPrincipal > 0}
               <FxChip text={`أصل الدين المتبقي $${(totalRemainingPrincipal / 1_000_000).toFixed(1)}M`} tone="neutral" />
             {/if}
@@ -892,6 +890,9 @@
   onconfirm={confirmModal}
   onclose={closeModal}
 >
+  {#if modalTradeWarning}
+    <p role="status" class="text-[12px] leading-relaxed text-[var(--c-neg)]">{modalTradeWarning}</p>
+  {/if}
   {#if modalLoan()}
     {@const loan = modalLoan()!}
     <div class="space-y-2">
@@ -905,6 +906,7 @@
           tone="neutral"
         />
         <FxChip text={`−${loan.politicalCapitalCost} رصيد سياسي`} tone="bad" />
+        <FxChip text={`−${FINANCING_COST.loanLeverage} استقلال سيادي فوراً`} tone="bad" />
       </div>
     </div>
   {:else if modalMortgage()}
@@ -916,6 +918,7 @@
       <p class="text-[11.5px] leading-relaxed text-[var(--c-neg)]">{mort.sovereigntyPenaltyAr}</p>
       <div class="fx">
         <FxChip text={`+$${mort.immediateCashUSD / 1_000_000}M`} tone="good" />
+        <FxChip text={`−${FINANCING_COST.mortgageLeverage} استقلال سيادي و−${FINANCING_COST.mortgageTrust} ثقة شعبية فوراً`} tone="bad" />
         <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M / دور`} tone="bad" />
       </div>
     </div>
@@ -978,6 +981,9 @@
     {@const costPC = decreePcCost(repudiateModal.id)}
     <div class="space-y-3">
       <p class="text-[12px] leading-relaxed text-[var(--c-text-2)]">{repudiateModal.descAr}</p>
+      {#if repudiateModal.id === 'REPUDIATE_IRAN_FORMAL' && $draftStore.signedFacilityIds.includes('facility_iran_reschedule')}
+        <p class="text-[var(--c-neg)]">سيُلغي الشطب طلب إعادة الجدولة المدرج لهذا الدور.</p>
+      {/if}
       <div class="fx">
         {#each allEffectChips(repudiateModal) as chip, i (chip.text + i)}
           <FxChip text={chip.text} tone={chip.tone} />

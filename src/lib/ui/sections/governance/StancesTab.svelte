@@ -4,6 +4,7 @@
   import { gameStore } from '../../../stores/game-store';
   import { draftStore, budgetStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
+  import { MARTIAL_LAW } from '../../../engine/governance';
   import { activeFacilityLocks } from '../../../engine/facilities';
   import type { TurnDirectives } from '../../../engine/types';
   import ActionRow from '../../kit/ActionRow.svelte';
@@ -87,7 +88,7 @@
     }
   }
 
-  let dieselLocks = $derived(activeFacilityLocks($gameStore));
+  let dieselLocks = $derived(activeFacilityLocks($gameStore, $draftStore));
   let dieselLock = $derived(dieselLocks.dieselLocked);
   let dieselLockNote = $derived(
     dieselLocks.dieselLocked
@@ -173,6 +174,7 @@
 
   // ── 4. Martial Law toggle (moved from DecreesPanel) ───────────────────────
   const martialDecree = DECREES.find((d) => d.id === 'MARTIAL_LAW') as PoliticalDecreeItem;
+  let martialTerms = $derived($gameStore.flags?.Martial_Law_Active ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation);
   let martialConfirmOpen = $state(false);
   let martialActive = $derived($draftStore.activePoliticalActions.includes('MARTIAL_LAW'));
   let martialCostPC = decreePcCost('MARTIAL_LAW');
@@ -369,7 +371,7 @@
           <ActionRow
             title={martialDecree.titleAr}
             description={martialDecree.descAr}
-            cost="−4% ثقة/دور"
+            cost={`−${martialTerms.trust} ثقة هذا الدور`}
             costTone="neg"
             buttonLabel={martialActive ? 'إنهاء الطوارئ' : 'تفعيل'}
             buttonVariant="danger"
@@ -380,13 +382,13 @@
             onclick={handleMartialClick}
           >
             {#snippet chips()}
-              <FxChip text="احتقان وطني -15 / محلي -12" tone="good" />
-              <FxChip text="ثقة شعبية -4 كل دور" tone="bad" />
+              <FxChip text={`احتقان كل محافظة −${martialTerms.relief}`} tone="good" />
+              <FxChip text={`ثقة شعبية −${martialTerms.trust}`} tone="bad" />
             {/snippet}
             {#snippet meta()}
               {#if martialActive}
                 <p class="mt-1.5 border border-[var(--c-neg)] bg-[var(--c-ev-bg)] px-2 py-1 text-[11px] font-bold leading-snug text-[var(--c-neg)]">
-                  تحذير: حالة الطوارئ فعّالة — خصم مستمر −4% ثقة شعبية لكل دور.
+                  الطوارئ مدرجة. تُخصم {martialTerms.trust} نقاط ثقة هذا الدور.
                 </p>
               {/if}
             {/snippet}

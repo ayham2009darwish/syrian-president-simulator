@@ -25,6 +25,11 @@ const SCRIPTED_EVENT_IDS = new Set([
   'event_suwayda_accord_spoiler',
 ]);
 
+function availableCollateral(state: GameState) {
+  return state.sovereignMortgages?.find((m) => m.id === 'mortgage_khneifis_phosphate' && !m.isMortgaged) ??
+    state.sovereignMortgages?.find((m) => !m.isMortgaged);
+}
+
 /**
  * Authored non-currency gates. `EventOption` only carries a human-readable
  * `requirementsDescriptionAr`, so without a predicate the gates that name an
@@ -35,6 +40,12 @@ const OPTION_REQUIREMENTS: Record<
   string,
   { isMet: (state: GameState) => boolean; describeAr: (state: GameState) => string }
 > = {
+  opt_asset_mortgage: {
+    isMet: (state) => state.macro.sovereignDebtUSD > 0 && Boolean(availableCollateral(state)),
+    describeAr: (state) => state.macro.sovereignDebtUSD > 0
+      ? 'لا يوجد أصل غير مرهون يمكن تقديمه للدائنين'
+      : 'لا يوجد دين سيادي قائم لتسويته',
+  },
   opt_swap: {
     isMet: (state) => (state.macro.sovereignLeverage ?? 0) >= 30,
     describeAr: (state) =>
@@ -392,14 +403,15 @@ export function resolveEventOption(
   if (optionId === 'opt_token_payment') {
     state.macro.sovereignDebtUSD = Math.max(0, state.macro.sovereignDebtUSD - 90_000_000);
   }
+  if (optionId === 'opt_sovereign_defiance') {
+    state.flags.foreignLoanFreezeTurn = state.turnNumber;
+  }
   if (optionId === 'opt_asset_mortgage') {
     // The concession replaces a cash repayment: pledge the phosphate mines
     // (the asset named by the option's own Homs governorate effect) and
     // extinguish debt worth the concession's own valuation. The recurring
     // revenue loss is already applied by the mortgage ledger in revenues.ts.
-    const mortgage =
-      state.sovereignMortgages?.find((m) => m.id === 'mortgage_khneifis_phosphate' && !m.isMortgaged) ??
-      state.sovereignMortgages?.find((m) => !m.isMortgaged);
+    const mortgage = availableCollateral(state);
     if (mortgage) {
       mortgage.isMortgaged = true;
       state.macro.sovereignDebtUSD = Math.max(0, state.macro.sovereignDebtUSD - mortgage.immediateCashUSD);

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../../stores/game-store';
-  import { draftStore, projectedTurnStore } from '../../../stores/draft-store';
+  import { draftStore, projectedTurnStore, projectedAuditStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
   import GameIcon from '../../GameIcon.svelte';
   import { fx } from '../../fx/feedback';
@@ -77,11 +77,7 @@
   });
 
   let auctionM = $derived($draftStore.dollarAuctionUSD / 1_000_000);
-  let auctionSypB = $derived(
-    Number(
-      ((auctionM * 1_000_000 * ($gameStore.macro.parallelRateSYP * 0.95)) / 1_000_000_000).toFixed(2)
-    )
-  );
+  let auctionSypB = $derived(($projectedAuditStore.auctionAbsorbedSYP / 1e9).toFixed(3));
   let auctionReliefPct = $derived(Math.min(25, Math.round((auctionM / 10) * 1.5)));
 
   let displayRows = $derived(
@@ -229,7 +225,7 @@
           {#snippet explainer()}
             {auctionM === 0
               ? 'الحالة المحايدة ($0M): صون احتياطي النقد الأجنبي بالكامل من الاستنزاف. يترك سعر الصرف الموازي يتحدد وفق قوى العرض والطلب لتجنب هدر الدولارات في معارك تثبيت غير مجدية.'
-              : `ضخ $${auctionM}M في السوق الموازي لامتصاص نحو ${auctionSypB}B SP وتثبيت سعر الصرف وكبح جماح التضخم، على حساب رصيد احتياطي النقد الأجنبي.`}
+              : `ضخ $${auctionM}M في السوق الموازي يسحب ${auctionSypB} مليار ل.س من الكتلة النقدية وفق توقعات التدقيق. يُسحب 40% من حصيلة المزاد بسعر التسوية، مع مراعاة الحد الأدنى للكتلة النقدية.`}
           {/snippet}
         </Lever>
       {/if}

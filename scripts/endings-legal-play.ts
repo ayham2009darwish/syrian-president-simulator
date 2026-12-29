@@ -1,5 +1,5 @@
 import { carryForward } from '../src/lib/engine/directives';
-import { quoteContract } from '../src/lib/engine/development';
+import { loanRestriction } from '../src/lib/engine/financing';
 import { allowances, creditNames, partners } from '../src/lib/engine/policy';
 /**
  * Player-Legal Play Driver & UI Limits Validator for Endings Regression Tests
@@ -129,7 +129,7 @@ export const UI_LIMITS_TABLE = {
         'Math.max(0, Math.floor((budget.maxDebtRepaymentUSD ?? 0) / 1_000_000 / 5) * 5) * 1_000_000 via calculateTurnBudget',
       step: 5_000_000,
       disabledWhen: 'signedPrincipal === 0 || maxRepayM === 0',
-      source: 'src/lib/ui/panels/EmergencyPanel.svelte:95-104,689-692,701',
+      source: 'src/lib/ui/panels/EmergencyPanel.svelte:123-141,743-760',
     },
   },
   legacyNoUiFields: {
@@ -179,10 +179,10 @@ export const UI_LIMITS_TABLE = {
       source: 'src/lib/ui/sections/governance/AssetsTab.svelte:28-49',
     },
     imfDieselLock: {
-      helper: 'activeFacilityLocks(state).dieselLocked || signedFacilityIds.includes("facility_imf_stabilization")',
+      helper: 'activeFacilityLocks(state, directives).dieselLocked',
       requiredDieselSmuggling: 'CRACKDOWN',
       source:
-        'src/lib/ui/sections/governance/StancesTab.svelte:86-92; src/lib/stores/draft-store.ts:417-426; src/lib/ui/panels/EmergencyPanel.svelte:492-494',
+        'src/lib/ui/sections/governance/StancesTab.svelte:86-97; src/lib/stores/draft-store.ts:60-78; src/lib/engine/facilities.ts:61-76',
     },
     decreesAndActions: {
       validIds: DECREES.map((d) => d.id),
@@ -208,16 +208,16 @@ export const UI_LIMITS_TABLE = {
     },
     loansAndFacilities: {
       signedLoanIds:
-        '!loan.isSigned && remainingPCWithout >= loan.politicalCapitalCost && !(parisRepudiated && (id === "loan_imf_wb" || id === "loan_gulf_swf"))',
-      signedFacilityIds: 'canSignFacility(state, id, remainingPCWithout).ok && !facilityBreached(state, directives, id)',
+        '!loan.isSigned && !loanRestriction(state, directives, id) && budget.loanIds.includes(id)',
+      signedFacilityIds: 'canSignFacility(state, id, remainingPCWithout, directives).ok && budget.facilityIds.includes(id)',
       executedMortgageIds: 'mort && !mort.isMortgaged',
-      terminatedLoanIds: 'loan.isSigned && remaining > 0 && remainingUSDWithout >= remaining',
+      terminatedLoanIds: 'loan.isSigned && remaining > 0 && budget.termination.terminatedIds.includes(id)',
       source:
-        'src/lib/ui/panels/EmergencyPanel.svelte:59-132,404-496,720; src/lib/stores/draft-store.ts:69-79,180-191; src/lib/engine/turn-manager.ts:552-558',
+        'src/lib/ui/panels/EmergencyPanel.svelte:59-144,431-546,785; src/lib/engine/budget.ts:65-149',
     },
     endTurnBudgetGuard: {
-      condition: 'budget.remainingPC >= 0 && budget.remainingUSD >= 0 via calculateTurnBudget',
-      source: 'src/lib/ui/TurnReviewModal.svelte:49,101-105',
+      condition: '!budget.overBudget via calculateTurnBudget (includes construction coverage and rejected financing)',
+      source: 'src/lib/ui/TurnReviewModal.svelte:51,98-106; src/lib/engine/budget.ts',
     },
   },
 } as const;
@@ -248,11 +248,8 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   const errors: string[] = [];
   const L = UI_LIMITS_TABLE;
 
-  if (d.construction) {
-    const quote = quoteContract(state, d.construction);
-    const budget = calculateTurnBudget(state, {...d, construction: undefined});
-    if (!quote || !budget.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)) errors.push('invalid or unaffordable contract');
-  }
+  const budget = calculateTurnBudget(state, d);
+  if (!budget.constructionCovered) errors.push('invalid or unaffordable contract');
   if (d.taxes && (![d.taxes.personal, d.taxes.customs, d.taxes.property, d.taxes.consumption]
     .every(value => isStepAligned(value, 0, 20, 1)) || !Object.hasOwn(allowances, d.taxes.allowance))) errors.push('tax policy');
   if (d.credit && !Object.hasOwn(creditNames, d.credit)) errors.push('credit policy');
@@ -334,8 +331,7 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   }
 
   // 5. IMF diesel conditionality lock
-  const imfSigningNow = (d.signedFacilityIds ?? []).includes('facility_imf_stabilization');
-  if ((activeFacilityLocks(state).dieselLocked || imfSigningNow) && d.dieselSmuggling !== 'CRACKDOWN') {
+  if (activeFacilityLocks(state, d).dieselLocked && d.dieselSmuggling !== 'CRACKDOWN') {
     errors.push(`dieselSmuggling=${String(d.dieselSmuggling)} violates IMF CRACKDOWN lock`);
   }
 
@@ -459,8 +455,6 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   if (hasDuplicates(signedLoans)) {
     errors.push(`signedLoanIds contains duplicates: ${signedLoans.join(',')}`);
   }
-  const parisRepudiated =
-    state.flags?.Debt_Repudiated_Paris === 1 || actions.includes('REPUDIATE_PARIS');
   for (const loanId of signedLoans) {
     const loan = state.foreignLoans.find((l) => l.id === loanId);
     if (!loan) {
@@ -471,16 +465,9 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
       errors.push(`signedLoanIds[${loanId}] already signed`);
       continue;
     }
-    if (parisRepudiated && (loanId === 'loan_imf_wb' || loanId === 'loan_gulf_swf')) {
-      errors.push(`signedLoanIds[${loanId}] unavailable after Paris Club repudiation`);
-      continue;
-    }
-    const bWithout = calculateTurnBudget(state, {
-      ...d,
-      signedLoanIds: signedLoans.filter((id) => id !== loanId),
-    });
-    if (bWithout.remainingPC < loan.politicalCapitalCost) {
-      errors.push(`signedLoanIds[${loanId}] requires ${loan.politicalCapitalCost} PC (available ${bWithout.remainingPC})`);
+    const restriction = loanRestriction(state, d, loanId);
+    if (restriction || !budget.loanIds.includes(loanId)) {
+      errors.push(`signedLoanIds[${loanId}] blocked: ${restriction || 'insufficient political capital at signing'}`);
     }
   }
 
@@ -493,10 +480,10 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
       ...d,
       signedFacilityIds: signedFacs.filter((id) => id !== facId),
     });
-    const check = canSignFacility(state, facId, bWithout.remainingPC);
+    const check = canSignFacility(state, facId, bWithout.remainingPC, d);
     if (!check.ok) {
       errors.push(`signedFacilityIds[${facId}] blocked: ${check.reasonAr}`);
-    } else if (facilityBreached(state, d, facId)) {
+    } else if (facilityBreached(state, d, facId) || !budget.facilityIds.includes(facId)) {
       errors.push(`signedFacilityIds[${facId}] breached on signing turn`);
     }
   }
@@ -529,21 +516,21 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
       ...d,
       terminatedLoanIds: termLoans.filter((id) => id !== loanId),
     });
-    if (remaining <= 0 || bWithout.remainingUSD < remaining) {
+    if (remaining <= 0 || bWithout.remainingUSD < remaining || !budget.termination.terminatedIds.includes(loanId)) {
       errors.push(`terminatedLoanIds[${loanId}] unaffordable (remaining=${remaining}, available=${bWithout.remainingUSD})`);
     }
   }
 
   // 11. End-turn budget guard & early debt repayment slider (TurnReviewModal & EmergencyPanel)
-  const budget = calculateTurnBudget(state, d);
-  if (budget.remainingPC < 0 || budget.remainingUSD < 0) {
+  if (budget.overBudget) {
     errors.push(
-      `TurnReview over-budget guard failed (remainingPC=${budget.remainingPC}, remainingUSD=$${(budget.remainingUSD / 1e6).toFixed(1)}M)`
+      `TurnReview over-budget guard failed (remainingPC=${budget.remainingPC}, remainingUSD=$${(budget.remainingUSD / 1e6).toFixed(1)}M)`,
+      ...budget.blockingReasons
     );
   }
 
   const signedPrincipalUSD = state.foreignLoans
-    .filter((l) => l.isSigned)
+    .filter((l) => l.isSigned && !budget.termination.terminatedIds.includes(l.id))
     .reduce((acc, l) => acc + (l.remainingPrincipalUSD ?? l.disbursementUSD), 0);
   const maxRepayM = Math.max(
     0,

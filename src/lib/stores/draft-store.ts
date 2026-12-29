@@ -1,322 +1,15 @@
 import { carryForward } from '../engine/directives';
-import { updateRelations } from '../engine/policy';
-import { quoteContract } from '../engine/development';
-import { LOCAL_GRID } from '../engine/energy';
 import { currentCampaign, saveDraft } from './campaign';
-import { SOUTHERN_TERMS } from '../engine/southern-accord';
-import { quoteDemining } from '../engine/spatial';
-import { writable, derived } from 'svelte/store';
+import { get, writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState } from '../engine/types';
 import {
   getDefaultTurnDirectives,
   previewTurn,
 } from '../engine/turn-manager';
 import { gameStore } from './game-store';
-import {
-  getOligarchTerms,
-  getOligarchSettlementPCCost,
-  getOligarchLiquidationPCCost,
-  getOligarchNationalizePCEarned,
-} from '../engine/oligarch-helpers';
-import {
-  POPULIST_GRANT_COST_SYP,
-  CHARITY_FUND_COST_SYP,
-  IMPORT_SURGE_COST_USD,
-  LOAN_TERMINATION_PC_EARNED,
-} from '../engine/revenues';
-import {
-  getFacilityDef,
-  activeFacilityLocks,
-  computeFacilityTurn,
-  facilityBreached,
-} from '../engine/facilities';
-import { requestedLoans } from '../engine/financing';
-import { BASELINE_MACRO } from '../engine/constants';
-
-export interface TurnBudget {
-  initialPC: number;
-  initialUSD: number;
-  initialSYP: number;
-
-  committedPC: number;
-  committedUSD: number;
-  committedSYP: number;
-
-  remainingPC: number;
-  /** Signed: negative means the draft over-commits reserves (over-budget). */
-  remainingUSD: number;
-  remainingSYP: number;
-
-  /** Seigniorage the player plans to print this turn (financing, not spending). */
-  financingSYP: number;
-
-  /** Largest voluntary early repayment the engine can actually pay this turn. */
-  maxDebtRepaymentUSD: number;
-  /** Ring-fenced grant dollars still available for further project USD costs. */
-  grantAvailableUSD: number;
-
-  usdNeededToCoverSYP: (costSYP: number) => number;
-  canAffordWithFxCoverage: (costUSD: number, costSYP: number) => boolean;
-  isCoveredByFX: (costUSD: number, costSYP: number) => boolean;
-}
-
-export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives): TurnBudget {
-  const initialPC = gameState.macro.politicalCapital;
-  const initialSYP = gameState.macro.treasurySYP;
-
-  // Same-turn hard-currency inflows the engine credits BEFORE it spends
-  // (Phase 2 loan/mortgage/oligarch cash, plus general facility tranches that
-  // reach reserves through the audit). Without these the UI blocked perfectly
-  // affordable plans — e.g. signing the IMF loan and then funding a project.
-  let sameTurnInflowUSD = 0;
-
-  // Reserve each eligible contract once. The PC guard below still rejects
-  // an overcommitted draft before the engine reaches financing.
-  const loanRequests = requestedLoans(gameState, draft);
-  for (const loan of loanRequests) sameTurnInflowUSD += loan.disbursementUSD;
-
-  // Emergency mortgages not yet executed.
-  for (const mortgageId of new Set(draft.executedMortgageIds ?? [])) {
-    const mort = gameState.sovereignMortgages?.find((m) => m.id === mortgageId);
-    if (mort && !mort.isMortgaged) sameTurnInflowUSD += mort.immediateCashUSD;
-  }
-
-  // Oligarch settlements / liquidations credit reserves in PHASE 1.
-  if (draft.oligarchDecisions) {
-    for (const [assetId, action] of Object.entries(draft.oligarchDecisions)) {
-      const asset = gameState.confiscatedAssets.find((a) => a.id === assetId);
-      if (!asset || asset.status !== 'PENDING') continue;
-      const terms = getOligarchTerms(asset);
-      if (action === 'SETTLEMENT_80_20') sameTurnInflowUSD += terms.settlementUSD;
-      else if (action === 'FOREIGN_LIQUIDATION') sameTurnInflowUSD += terms.liquidationUSD;
-    }
-  }
-
-  // Concessional facilities: general tranches reach reserves; the ring-fenced
-  // share is project-only money and does not inflate cash. New ring-fenced
-  // tranches land AFTER project execution (applyFacilityTurn runs post-audit),
-  // so only the already-banked bucket can fund projects this turn.
-  const facilityTurn = computeFacilityTurn(gameState, draft);
-  sameTurnInflowUSD += Math.max(0, facilityTurn.inflowUSD - facilityTurn.ringFencedUSD);
-  let grantAvailableUSD = gameState.macro.grantBucketUSD ?? 0;
-
-  const initialUSD = gameState.macro.reservesUSD + sameTurnInflowUSD;
-
-  let committedPC = 0;
-  let committedUSD = 0;
-  let committedSYP = 0;
-
-  // 1. Provincial Projects (ring-fenced grant dollars pay the USD leg first)
-  for (const projId of new Set(draft.provincialProjects ?? [])) {
-    for (const gov of Object.values(gameState.governorates)) {
-      if (gov.strategicProject?.id === projId && !gov.strategicProject.isExecuted) {
-        committedPC += gov.strategicProject.costPoliticalCapital;
-        const grantCover = Math.min(grantAvailableUSD, gov.strategicProject.costUSD);
-        grantAvailableUSD -= grantCover;
-        committedUSD += gov.strategicProject.costUSD - grantCover;
-        committedSYP += gov.strategicProject.costSYP;
-        break;
-      }
-    }
-  }
-
-  // 2. Demining Priority
-  if (draft.deminingPriorityId) {
-    const gov = gameState.governorates[draft.deminingPriorityId];
-    if (gov) {
-      const quote = quoteDemining(gov, draft.provincialProjects);
-      committedUSD += quote.costUSD;
-      committedSYP += quote.costSYP;
-    }
-  }
-
-  // 3. Power Supply Boost
-  if (draft.powerBoostGovId) {
-    const gov = gameState.governorates[draft.powerBoostGovId];
-    if (gov && Object.hasOwn(gameState.governorates, draft.powerBoostGovId)) {
-      committedUSD += LOCAL_GRID.costUSD;
-      committedSYP += LOCAL_GRID.costSYP;
-    }
-  }
-
-  // 4. Decrees and Political Actions
-  for (const actId of draft.activePoliticalActions || []) {
-    if (gameState.enactedDecrees?.includes(actId)) continue;
-    if (actId === 'ANTI_CORRUPTION_COMMISSION') committedPC += 15;
-    else if (actId === 'PROPERTY_RESTITUTION_PORTAL') committedPC += 10;
-    else if (actId === 'SMUGGLING_BORDER_SWEEP') committedPC += 12;
-    else if (actId === 'TRIBAL_CUSTOMS_COUNCIL') committedPC += 8;
-    else if (actId === 'CABINET_HEARING') committedPC -= 8;
-    else if (actId === 'UNITY_SPEECH') committedPC -= 4;
-    else if (actId === 'OPPOSITION_SEATS') committedPC -= 18;
-    else if (actId === 'REPUDIATE_IRAN_INFORMAL') committedPC -= 6;
-    else if (actId === 'REPUDIATE_IRAN_FORMAL') committedPC -= 12;
-    else if (actId === 'REPUDIATE_RUSSIA') committedPC -= 10;
-    else if (actId === 'REPUDIATE_PARIS') committedPC -= 8;
-  }
-
-  // 4b. Historic Accord upkeep (shuttle diplomacy; falls back to vouchers if broke)
-  if (draft.southernPolicy === 'HISTORIC_ACCORD') {
-    committedPC += SOUTHERN_TERMS.upkeepPC;
-  }
-
-  // 5. Oligarch Decisions
-  if (draft.oligarchDecisions) {
-    for (const [assetId, action] of Object.entries(draft.oligarchDecisions)) {
-      const asset = gameState.confiscatedAssets.find((a) => a.id === assetId);
-      if (asset && asset.status === 'PENDING') {
-        if (action === 'SETTLEMENT_80_20') committedPC += getOligarchSettlementPCCost(asset.valuationUSD);
-        else if (action === 'FOREIGN_LIQUIDATION') committedPC += getOligarchLiquidationPCCost(asset.valuationUSD);
-        else if (action === 'NATIONALIZE_SOE') committedPC -= getOligarchNationalizePCEarned(asset.valuationUSD);
-      }
-    }
-  }
-
-  // 6. Foreign Loans (Political Capital commitments)
-  for (const loan of loanRequests) committedPC += loan.politicalCapitalCost;
-
-  // 6b. Concessional facilities (Political Capital commitments)
-  // A facility whose condition is already breached this turn is refused by
-  // applyFacilityTurn, so it must not reserve PC in the budget either.
-  if (draft.signedFacilityIds && draft.signedFacilityIds.length > 0) {
-    for (const facilityId of new Set(draft.signedFacilityIds)) {
-      const def = getFacilityDef(facilityId);
-      const existing = gameState.facilities?.find((f) => f.id === facilityId);
-      if (def && (!existing || existing.status === 'AVAILABLE')) {
-        if (facilityBreached(gameState, draft, facilityId)) continue;
-        committedPC += def.politicalCapitalCost;
-      }
-    }
-  }
-
-  // 7. Expatriate Brain-Gain
-  if (draft.expatriateBrainGainIncentive) {
-    committedUSD += 20_000_000;
-    committedSYP += 3_500_000_000;
-  }
-
-  // 7b. Populist patronage (SYP/FX spent to buy political capital)
-  if (draft.populistGrant) {
-    committedSYP += POPULIST_GRANT_COST_SYP;
-    committedPC -= 8;
-  }
-  if (draft.charityFundActive) {
-    committedSYP += CHARITY_FUND_COST_SYP;
-    committedPC -= 3;
-  }
-  if (draft.importSurge) {
-    committedUSD += IMPORT_SURGE_COST_USD;
-    committedPC -= 6;
-  }
-  if (draft.terminatedLoanIds && draft.terminatedLoanIds.length > 0) {
-    let availUSD = Math.max(0, initialUSD);
-    for (const id of draft.terminatedLoanIds) {
-      const loan = gameState.foreignLoans.find((l) => l.id === id);
-      if (!loan || !loan.isSigned) continue;
-      const remaining = loan.remainingPrincipalUSD ?? loan.disbursementUSD;
-      if (remaining <= 0 || availUSD < remaining) continue;
-      committedUSD += remaining;
-      committedPC -= LOAN_TERMINATION_PC_EARNED;
-      availUSD -= remaining;
-    }
-  }
-
-  // 8. Grid CapEx
-  committedUSD += draft.gridCapExUSD || 0;
-
-  // 8b. UNDOF liaison mission
-  if (draft.golanBorderStance === 'UN_LIAISON') {
-    committedUSD += 8_000_000;
-  }
-
-  // 8c. Golan armored deployment (audit's golanDrainSYP)
-  if (draft.golanBorderStance === 'DEPLOY_ARMOR') {
-    committedSYP += 9_000_000_000;
-  }
-
-  // The quotation may only mutate the cloned foreign-relations ledger.
-  const snapshot = { ...gameState, relations: structuredClone(gameState.relations) };
-  committedUSD += updateRelations(snapshot, draft).feeUSD;
-  const contract = quoteContract(gameState, draft.construction);
-  committedUSD += contract?.costUSD ?? 0;
-  committedSYP += contract?.costSYP ?? 0;
-  // 9. Central Bank Dollar Auction
-  committedUSD += draft.dollarAuctionUSD || 0;
-
-  // 9b. Voluntary early debt repayment. The engine pays it from reserves left
-  // after terminations and other outlays, so clamp the commitment to the same
-  // envelope; the panel reads maxDebtRepaymentUSD back for its slider.
-  const signedPrincipalUSD = gameState.foreignLoans
-    .filter((l) => l.isSigned)
-    .reduce((sum, l) => sum + (l.remainingPrincipalUSD ?? l.disbursementUSD), 0);
-  const maxDebtRepaymentUSD = Math.max(
-    0,
-    Math.min(signedPrincipalUSD, initialUSD - committedUSD)
-  );
-  committedUSD += Math.min(Math.max(0, draft.extraDebtRepaymentUSD ?? 0), maxDebtRepaymentUSD);
-
-  // Kept signed for validation (over-budget must be detectable); only the
-  // display layer clamps these to zero.
-  //
-  // Money printing is FINANCING, not spending: the engine credits it to the
-  // treasury in the same audit (`netSYPDelta = captured + printed - expended`),
-  // so it reduces the projected SYP shortfall shown in the envelope. It never
-  // enters `committedSYP` (that would double-count it as an outlay) and it
-  // cannot relax the PC/USD over-budget guard.
-  //
-  // Affordability is different: Phase 0/1 resolve project, demining, power and
-  // patronage commitments against the OPENING treasury (`canAffordDirectiveCost`)
-  // before the audit ever credits the print. `usdNeededToCoverSYP` must keep
-  // mirroring that gate, or the UI would promise a project the commit rejects;
-  // hence it reads `unfundedSYP`, not `remainingSYP`.
-  const financingSYP = Math.max(0, draft.moneyPrintingSYP ?? 0);
-
-  const remainingPC = Math.min(200, initialPC - committedPC);
-  const remainingUSD = initialUSD - committedUSD;
-  const remainingSYP = initialSYP + financingSYP - committedSYP;
-  const unfundedSYP = initialSYP - committedSYP;
-
-  const parallelRate = Math.max(
-    1,
-    gameState.macro.parallelRateSYP || BASELINE_MACRO.parallelRateSYP
-  );
-
-  const usdNeededToCoverSYP = (costSYP: number): number => {
-    // Mirrors canAffordDirectiveCost: only the new cost needs FX backing,
-    // not the accumulated overdraft — and not the planned print, which lands
-    // after the commitment gate.
-    const sypShortfall = Math.max(0, costSYP - Math.max(0, unfundedSYP));
-    return sypShortfall / parallelRate;
-  };
-
-  const canAffordWithFxCoverage = (costUSD: number, costSYP: number): boolean => {
-    const extraUSD = usdNeededToCoverSYP(costSYP);
-    return remainingUSD >= (costUSD + extraUSD);
-  };
-
-  const isCoveredByFX = (costUSD: number, costSYP: number): boolean => {
-    return costSYP > remainingSYP && canAffordWithFxCoverage(costUSD, costSYP);
-  };
-
-  return {
-    initialPC,
-    initialUSD,
-    initialSYP,
-    committedPC,
-    committedUSD,
-    committedSYP,
-    remainingPC,
-    remainingUSD,
-    remainingSYP,
-    financingSYP,
-    maxDebtRepaymentUSD,
-    grantAvailableUSD,
-    usdNeededToCoverSYP,
-    canAffordWithFxCoverage,
-    isCoveredByFX,
-  };
-}
-
+import { activeFacilityLocks } from '../engine/facilities';
+import { calculateTurnBudget } from '../engine/budget';
+export { calculateTurnBudget, type TurnBudget } from '../engine/budget';
 
 /**
  * Normalise a parsed draft payload: backfill new fields, then drop every
@@ -356,7 +49,7 @@ function createDraftStore() {
       value: TurnDirectives[K]
     ): { applied: boolean; blockedAr?: string } => {
       if (field === 'dieselSmuggling' && value !== 'CRACKDOWN' && game) {
-        const locks = activeFacilityLocks(game);
+        const locks = activeFacilityLocks(game, get({ subscribe }));
         if (locks.dieselLocked) {
           update((d) => ({ ...d, dieselSmuggling: 'CRACKDOWN' }));
           return {
@@ -380,7 +73,11 @@ function createDraftStore() {
         const nextActions = exists
           ? d.activePoliticalActions.filter((a) => a !== action)
           : [...d.activePoliticalActions, action];
-        return { ...d, activePoliticalActions: nextActions };
+        return {
+          ...d, activePoliticalActions: nextActions,
+          signedFacilityIds: nextActions.includes('REPUDIATE_IRAN_FORMAL')
+            ? d.signedFacilityIds.filter(id => id !== 'facility_iran_reschedule') : d.signedFacilityIds,
+        };
       });
     },
     toggleProvincialProject: (projectId: string) => {
@@ -444,6 +141,7 @@ function createDraftStore() {
     },
     toggleFacility: (facilityId: string) => {
       update((d) => {
+        if (facilityId === 'facility_iran_reschedule' && d.activePoliticalActions.includes('REPUDIATE_IRAN_FORMAL')) return d;
         const current = d.signedFacilityIds || [];
         const exists = current.includes(facilityId);
         const next = exists
@@ -467,6 +165,7 @@ const previewStore = derived(
   ([$game, $draft]) => previewTurn($game, $draft)
 );
 
+export const projectedAuditStore = derived(previewStore, ($preview) => $preview.audit);
 export const previewRangesStore = derived(previewStore, ($preview) => $preview.ranges);
 export const staffingPreview = derived(previewStore, ($preview) => $preview.staffing);
 export const industryPreview = derived(previewStore, ($preview) => $preview.industry);

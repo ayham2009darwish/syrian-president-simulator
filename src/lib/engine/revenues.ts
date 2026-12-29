@@ -1,3 +1,4 @@
+import { POLITICAL_COST, oppositionPremiumSYP } from './governance';
 import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
 import { LOCAL_GRID } from './energy';
@@ -15,8 +16,8 @@ import type {
   PatronageExecution,
 } from './types';
 import { acceptedLoans, legacyDebtCouponUSD } from './financing';
-import { IRAN_OIL_COUPON_USD, GROWTH_TUNING } from './constants';
-import { computeFacilityTurn, getFacilityDef } from './facilities';
+import { GROWTH_TUNING } from './constants';
+import { computeFacilityTurn, getFacilityDef, iranCouponUSD } from './facilities';
 import { computeAuctionAbsorbedSYP, canAffordDirectiveCost } from './currency';
 import {
   getOligarchTerms,
@@ -60,61 +61,50 @@ export function allocateLoanTermination(
 }
 
 /**
- * Resolves which oligarch decisions Phase 1 will actually settle, replaying its
- * PC gates in the same order. Pure: the commit applies this plan, the rehearsal
- * preview audits it, and the audit books its cash — one decision, one charge.
+ * Cash-backed patronage, decrees and asset decisions share a political budget.
+ * A later buyback cannot finance any of them. Use the asset catalogue order,
+ * never the insertion order of the draft, to settle competing instructions.
  */
-export function resolveOligarchExecution(
-  state: GameState,
-  directives: TurnDirectives
-): OligarchExecution[] {
-  const executed: OligarchExecution[] = [];
-  let pc = state.macro.politicalCapital;
-  for (const [assetId, action] of Object.entries(directives.oligarchDecisions ?? {})) {
-    const asset = state.confiscatedAssets?.find((a) => a.id === assetId);
-    if (!asset || asset.status !== 'PENDING') continue;
+export function resolvePoliticalPlan(state: GameState, directives: TurnDirectives) {
+  const patronage = resolvePatronageExecution(state, directives);
+  const actions = [...new Set(directives.activePoliticalActions ?? [])].filter(id =>
+    Object.hasOwn(POLITICAL_COST, id) && !state.enactedDecrees?.includes(id));
+  const assets: OligarchExecution[] = [];
+  for (const asset of state.confiscatedAssets ?? []) {
+    const action = directives.oligarchDecisions?.[asset.id];
+    if (!action || asset.status !== 'PENDING') continue;
     const terms = getOligarchTerms(asset);
-    if (action === 'SETTLEMENT_80_20') {
-      const costPC = getOligarchSettlementPCCost(asset.valuationUSD);
-      if (pc < costPC) continue;
-      pc -= costPC;
-      executed.push({
-        assetId,
-        action,
-        costPC,
-        earnedPC: 0,
-        settlementUSD: terms.settlementUSD,
-        settlementSYP: terms.settlementSYP,
-        liquidationUSD: 0,
-      });
-    } else if (action === 'FOREIGN_LIQUIDATION') {
-      const costPC = getOligarchLiquidationPCCost(asset.valuationUSD);
-      if (pc < costPC) continue;
-      pc -= costPC;
-      executed.push({
-        assetId,
-        action,
-        costPC,
-        earnedPC: 0,
-        settlementUSD: 0,
-        settlementSYP: 0,
-        liquidationUSD: terms.liquidationUSD,
-      });
-    } else if (action === 'NATIONALIZE_SOE') {
-      const earnedPC = getOligarchNationalizePCEarned(asset.valuationUSD);
-      pc = Math.min(200, pc + earnedPC);
-      executed.push({
-        assetId,
-        action,
-        costPC: 0,
-        earnedPC,
-        settlementUSD: 0,
-        settlementSYP: 0,
-        liquidationUSD: 0,
-      });
-    }
+    const sale = action === 'FOREIGN_LIQUIDATION';
+    const settlement = action === 'SETTLEMENT_80_20';
+    if (!sale && !settlement && action !== 'NATIONALIZE_SOE') continue;
+    assets.push({
+      assetId: asset.id, action,
+      costPC: sale ? getOligarchLiquidationPCCost(asset.valuationUSD)
+        : settlement ? getOligarchSettlementPCCost(asset.valuationUSD) : 0,
+      earnedPC: action === 'NATIONALIZE_SOE' ? getOligarchNationalizePCEarned(asset.valuationUSD) : 0,
+      settlementUSD: settlement ? terms.settlementUSD : 0,
+      settlementSYP: settlement ? terms.settlementSYP : 0,
+      liquidationUSD: sale ? terms.liquidationUSD : 0,
+    });
   }
-  return executed;
+  const earnings = (patronage.populistGrant ? 8 : 0) + (patronage.charityFund ? 3 : 0) +
+    (patronage.importSurge ? 6 : 0) + assets.reduce((n, a) => n + a.earnedPC, 0) +
+    actions.reduce((n, id) => n + Math.max(0, -POLITICAL_COST[id]), 0);
+  let pc = Math.min(200, state.macro.politicalCapital + earnings);
+  let requestedBalance = pc;
+  function spend(amount: number) {
+    requestedBalance -= amount;
+    if (amount > pc) return false;
+    pc -= amount;
+    return true;
+  }
+  const acceptedActions = actions.filter(id => spend(Math.max(0, POLITICAL_COST[id])));
+  const oligarch = assets.filter(a => spend(a.costPC));
+  return { patronage, acceptedActions, oligarch, pc, requestedBalance };
+}
+
+export function resolveOligarchExecution(state: GameState, directives: TurnDirectives) {
+  return resolvePoliticalPlan(state, directives).oligarch;
 }
 
 /**
@@ -493,10 +483,7 @@ export function auditSemiannualBudget(
   // where applyFacilityTurn persists the same override before this audit.
   // It must also honour the facility's PC gate: a drafted reschedule that
   // Phase 5 will refuse must not discount the coupon here.
-  let iranOilCouponUSD =
-    (macro.iranOilDebtUSD ?? 0) > 0
-      ? (macro.iranCouponOverrideUSD ?? IRAN_OIL_COUPON_USD)
-      : 0;
+  let iranOilCouponUSD = iranCouponUSD(state);
   const rescheduleDef = getFacilityDef('facility_iran_reschedule');
   const rescheduleWillSign = facilityTurn.acceptedSignatures.includes('facility_iran_reschedule');
   if ((macro.iranOilDebtUSD ?? 0) > 0 && rescheduleDef && rescheduleWillSign) {
@@ -577,6 +564,7 @@ export function auditSemiannualBudget(
     ['principal', debtRepaymentPaidUSD, false, 'extraDebtRepaymentUSD'],
     ['clearance', emergencyDeminingUSD, false, directives.deminingPriorityId ?? undefined],
     ['power', powerBoostUSD, false, directives.powerBoostGovId ?? undefined],
+    ['experts', execution.patronage.brainGain ? 20_000_000 : 0, true, 'expatriateBrainGainIncentive'],
     ['imports', importSurgeUSD, false, 'importSurge'], ['liaison', liaisonMissionUSD, true, 'golanBorderStance'],
     ['auction', directives.dollarAuctionUSD ?? 0, false, 'dollarAuctionUSD'],
     ['projects', provincialProjectsCostUSD - grantCoverUSD, false, projectIds],
@@ -665,8 +653,7 @@ export function auditSemiannualBudget(
   // Ministry operational budgets
   let totalMinistryOpExSYP = 0;
   for (const m of Object.values(ministries)) {
-    const multiplier = m.isOpposition ? 1.15 : 1.0;
-    totalMinistryOpExSYP += m.allocatedBudgetSYP * multiplier;
+    totalMinistryOpExSYP += m.allocatedBudgetSYP + (m.isOpposition ? oppositionPremiumSYP(m.allocatedBudgetSYP) : 0);
   }
 
   // Expatriate Brain Gain Contracts
@@ -749,6 +736,7 @@ export function auditSemiannualBudget(
   }
 
   return {
+    tradeSettlement: agreements.settlement,
     grossCapturedUSD,
     discretionaryCapturedUSD,
     expendedUSD,

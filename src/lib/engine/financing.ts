@@ -1,13 +1,31 @@
 import { PARIS_DEBT_USD, RUSSIA_DEBT_USD } from './constants';
 import type { GameState, TurnDirectives } from './types';
 
-/** Distinct available contracts in player order, before reserving political capital. */
-export function requestedLoans(state: GameState, directives: TurnDirectives) {
+export const FINANCING_COST = {
+  loanLeverage: 8,
+  mortgageLeverage: 14,
+  mortgageTrust: 5,
+  parisLeverage: 8,
+} as const;
+
+export function repaymentLeverage(paidUSD: number, leverage: number): number {
+  return Math.max(0, Math.min(65 - leverage, Math.floor(paidUSD / 100_000_000) * 2));
+}
+
+export const PARIS_BLOCKED_LOAN_IDS = ['loan_imf_wb', 'loan_gulf_swf'];
+export function loanRestriction(state: GameState, directives: TurnDirectives, id: string): string {
+  if (state.flags?.foreignLoanFreezeTurn === state.turnNumber)
+    return 'تجمّدت القروض الخارجية حتى الدور التالي بسبب رفض التسوية مع الدائنين';
   const parisClosed = state.flags?.Debt_Repudiated_Paris === 1 ||
     directives.activePoliticalActions?.includes('REPUDIATE_PARIS');
+  return parisClosed && PARIS_BLOCKED_LOAN_IDS.includes(id) ? 'مغلق بسبب التنصل من الديون الباريسية' : '';
+}
+
+/** Distinct available contracts in player order, before reserving political capital. */
+export function requestedLoans(state: GameState, directives: TurnDirectives) {
   const requests = [];
   for (const id of new Set(directives.signedLoanIds ?? [])) {
-    if (parisClosed && (id === 'loan_imf_wb' || id === 'loan_gulf_swf')) continue;
+    if (loanRestriction(state, directives, id)) continue;
     const loan = state.foreignLoans?.find((candidate) => candidate.id === id);
     if (loan && !loan.isSigned) requests.push(loan);
   }

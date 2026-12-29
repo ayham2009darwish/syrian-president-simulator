@@ -4,7 +4,7 @@ import type { TurnDirectives } from './types';
  * Decrees whose effect is a standing state (continuous toggle) or a per-turn
  * action the player can re-issue each turn. Everything else is a one-time
  * intent that must not survive a reload or a committed turn looking pre-set.
- * Engine mirror: `ONE_TIME_DECREES` in turn-manager PHASE 0.
+ * The political plan also excludes already enacted decrees.
  */
 export const PERSISTENT_POLITICAL_ACTIONS = [
   'MARTIAL_LAW',

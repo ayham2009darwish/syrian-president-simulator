@@ -1,3 +1,4 @@
+import { MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
 import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
@@ -12,16 +13,12 @@ import type {
   ProjectedStat,
   ProjectedTurnSummary,
 } from './types';
-import { acceptedLoans } from './financing';
+import { FINANCING_COST, repaymentLeverage } from './financing';
+import { calculateTurnBudget } from './budget';
 import { auditSemiannualBudget } from './revenues';
 import {
-  allocateLoanTermination,
-  POPULIST_GRANT_COST_SYP,
-  CHARITY_FUND_COST_SYP,
-  IMPORT_SURGE_COST_USD,
   LOAN_TERMINATION_PC_EARNED,
   LOAN_TERMINATION_LEVERAGE_EARNED,
-  resolveOligarchExecution,
   resolveProvincialExecution,
   resolveEffectiveAuctionUSD,
   restateAuditReservesDelta,
@@ -189,7 +186,7 @@ export function simulateTurnTransitions(
   // Strategic projects executed this turn (feeds the growth-valve capacity gain).
   let projectsExecutedThisTurn = 0;
 
-  // Direct-to-national shocks (event options, the national half of martial law)
+  // Direct-to-national shocks from events
   // write macro.nationalRRI without touching PRRI. Phase 6 derives nationalRRI
   // as the governorate mean, which used to erase them before the turn's own
   // fail check. Capture the divergence up front (incoming index minus incoming
@@ -208,67 +205,40 @@ export function simulateTurnTransitions(
   // PHASE 0: SPECIAL DECREES & POLITICAL ACTIONS
   // =========================================================================
   next.enactedDecrees = next.enactedDecrees ? [...next.enactedDecrees] : [];
-  const ONE_TIME_DECREES = [
-    'ANTI_CORRUPTION_COMMISSION',
-    'PROPERTY_RESTITUTION_PORTAL',
-    'TRIBAL_CUSTOMS_COUNCIL',
-    'UNITY_SPEECH',
-    'OPPOSITION_SEATS',
-    'REPUDIATE_IRAN_INFORMAL',
-    'REPUDIATE_IRAN_FORMAL',
-    'REPUDIATE_RUSSIA',
-    'REPUDIATE_PARIS',
-  ];
-
-  for (const actId of directives.activePoliticalActions || []) {
-    // If it is a one-time decree and already enacted, skip it
-    if (ONE_TIME_DECREES.includes(actId) && next.enactedDecrees.includes(actId)) {
-      continue;
-    }
-
+  const budget = calculateTurnBudget(currentState, directives);
+  const { political } = budget;
+  next.macro.politicalCapital = political.pc;
+  for (const actId of political.acceptedActions) {
     if (actId === 'ANTI_CORRUPTION_COMMISSION') {
-      if (next.macro.politicalCapital >= 15) {
-        next.macro.systemicCorruption = Math.max(0, next.macro.systemicCorruption - 8);
-        next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 15);
-        next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 5);
-        Object.values(next.governorates).forEach((g) => {
-          g.prri = Math.max(0, g.prri - 3);
-        });
-        next.enactedDecrees.push('ANTI_CORRUPTION_COMMISSION');
-      }
+      next.macro.systemicCorruption = Math.max(0, next.macro.systemicCorruption - 8);
+      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 5);
+      Object.values(next.governorates).forEach((g) => {
+        g.prri = Math.max(0, g.prri - 3);
+      });
+      next.enactedDecrees.push('ANTI_CORRUPTION_COMMISSION');
     } else if (actId === 'PROPERTY_RESTITUTION_PORTAL') {
-      if (next.macro.politicalCapital >= 10) {
-        next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 10);
-        next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 4);
-        if (next.governorates['homs']) next.governorates['homs'].prri = Math.max(0, next.governorates['homs'].prri - 8);
-        if (next.governorates['rif_dimashq']) next.governorates['rif_dimashq'].prri = Math.max(0, next.governorates['rif_dimashq'].prri - 6);
-        next.enactedDecrees.push('PROPERTY_RESTITUTION_PORTAL');
-      }
+      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 4);
+      if (next.governorates['homs']) next.governorates['homs'].prri = Math.max(0, next.governorates['homs'].prri - 8);
+      if (next.governorates['rif_dimashq']) next.governorates['rif_dimashq'].prri = Math.max(0, next.governorates['rif_dimashq'].prri - 6);
+      next.enactedDecrees.push('PROPERTY_RESTITUTION_PORTAL');
     } else if (actId === 'SMUGGLING_BORDER_SWEEP') {
-      if (next.macro.politicalCapital >= 12) {
-        next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 12);
-        next.macro.systemicCorruption = Math.max(0, next.macro.systemicCorruption - 4);
-        next.macro.reservesUSD += 15_000_000;
-        journal.capture(next.macro, 'reservesUSD', 'sweep', actId);
-      }
+      next.macro.systemicCorruption = Math.max(0, next.macro.systemicCorruption - 4);
+      next.macro.reservesUSD += 15_000_000;
+      journal.capture(next.macro, 'reservesUSD', 'sweep', actId);
     } else if (actId === 'TRIBAL_CUSTOMS_COUNCIL') {
-      if (next.macro.politicalCapital >= 8) {
-        next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - 8);
-        if (next.governorates['deir_ez_zor']) {
-          // The `|| 50` fallback used to invent a starting value on saves that
-          // predated the field, silently turning a pristine governorate into
-          // "50 tribal rage". deir_ez_zor now carries a real baseline in
-          // constants.ts, and old saves are backfilled on load.
-          next.governorates['deir_ez_zor'].tribalRageIndex = Math.max(
-            0,
-            (next.governorates['deir_ez_zor'].tribalRageIndex ?? DEIR_EZ_ZOR_BASELINE_TRIBAL_RAGE) - 25
-          );
-          next.governorates['deir_ez_zor'].prri = Math.max(0, next.governorates['deir_ez_zor'].prri - 10);
-        }
-        next.enactedDecrees.push('TRIBAL_CUSTOMS_COUNCIL');
+      if (next.governorates['deir_ez_zor']) {
+        // The `|| 50` fallback used to invent a starting value on saves that
+        // predated the field, silently turning a pristine governorate into
+        // "50 tribal rage". deir_ez_zor now carries a real baseline in
+        // constants.ts, and old saves are backfilled on load.
+        next.governorates['deir_ez_zor'].tribalRageIndex = Math.max(
+          0,
+          (next.governorates['deir_ez_zor'].tribalRageIndex ?? DEIR_EZ_ZOR_BASELINE_TRIBAL_RAGE) - 25
+        );
+        next.governorates['deir_ez_zor'].prri = Math.max(0, next.governorates['deir_ez_zor'].prri - 10);
       }
+      next.enactedDecrees.push('TRIBAL_CUSTOMS_COUNCIL');
     } else if (actId === 'CABINET_HEARING') {
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 8);
       const repeated = currentState.flags.lastCabinetHearing === currentState.turnNumber - 1;
       next.flags.lastCabinetHearing = currentState.turnNumber;
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + (repeated ? 2 : 3));
@@ -279,31 +249,26 @@ export function simulateTurnTransitions(
         g.prri = Math.max(0, g.prri - (repeated ? 1 : 2));
       });
     } else if (actId === 'UNITY_SPEECH') {
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 4);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
       Object.values(next.governorates).forEach((g) => {
         g.prri = Math.max(0, g.prri - 4);
       });
       next.enactedDecrees.push('UNITY_SPEECH');
     } else if (actId === 'OPPOSITION_SEATS') {
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 18);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 4);
-      const minKeys = Object.keys(next.ministries);
-      if (minKeys.length > 0) {
-        next.ministries[minKeys[0]].isOpposition = true;
+      for (const id of OPPOSITION_PORTFOLIOS) {
+        if (next.ministries[id]) next.ministries[id].isOpposition = true;
       }
       next.enactedDecrees.push('OPPOSITION_SEATS');
     } else if (actId === 'REPUDIATE_IRAN_INFORMAL') {
       // Free ticket: Tehran's $30B undocumented claim is declared odious fiction.
       // No ledger exists, so nothing is voided — pure narrative PC.
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 6);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
       next.flags.Debt_Repudiated_Iran_Informal = 1;
       next.enactedDecrees.push('REPUDIATE_IRAN_INFORMAL');
     } else if (actId === 'REPUDIATE_IRAN_FORMAL') {
       // Void the $7B oil-credit side ledger (coupon drain stops next audit).
       // Blowback is eastern/southern disruption risk only — no investment lock.
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 12);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 3);
       next.macro.iranOilDebtUSD = 0;
       journal.capture(next.macro, 'iranOilDebtUSD', 'repudiation', actId);
@@ -324,7 +289,6 @@ export function simulateTurnTransitions(
     } else if (actId === 'REPUDIATE_RUSSIA') {
       // Void $1.5B of recognized debt (real threshold relief).
       // Blowback is coastal disruption risk only (base networks, Alawite anxiety).
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 10);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
       next.macro.sovereignDebtUSD = Math.max(0, next.macro.sovereignDebtUSD - 1_500_000_000);
       journal.capture(next.macro, 'sovereignDebtUSD', 'repudiation', actId);
@@ -341,28 +305,19 @@ export function simulateTurnTransitions(
       // Void $4.0B of recognized debt. No unrest — the price is financial:
       // Western/Gulf loan windows shut (gated in PHASE 2), leverage -8,
       // and technocrat panic costs civic trust.
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 8);
       next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
-      next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
+      next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.parisLeverage);
       next.macro.sovereignDebtUSD = Math.max(0, next.macro.sovereignDebtUSD - 4_600_000_000);
       journal.capture(next.macro, 'sovereignDebtUSD', 'repudiation', actId);
       next.flags.Debt_Repudiated_Paris = 1;
       next.enactedDecrees.push('REPUDIATE_PARIS');
     } else if (actId === 'MARTIAL_LAW') {
       const wasActive = currentState.flags?.Martial_Law_Active === 1;
-      if (!wasActive) {
-        next.macro.nationalRRI = Math.max(0, next.macro.nationalRRI - 15);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 12);
-        Object.values(next.governorates).forEach((g) => {
-          g.prri = Math.max(0, g.prri - 12);
-        });
-      } else {
-        // Continuous martial law debuff: -4% civic trust per turn while suppressing unrest
-        next.macro.nationalRRI = Math.max(0, next.macro.nationalRRI - 8);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
-        Object.values(next.governorates).forEach((g) => {
-          g.prri = Math.max(0, g.prri - 6);
-        });
+      const terms = wasActive ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation;
+      next.macro.civicTrust = Math.max(0, next.macro.civicTrust - terms.trust);
+      // The national index is the mean of local unrest, with a floor per province.
+      for (const gov of Object.values(next.governorates)) {
+        gov.prri = Math.max(0, gov.prri - terms.relief);
       }
       next.flags.Martial_Law_Active = 1;
     }
@@ -371,7 +326,7 @@ export function simulateTurnTransitions(
   // If Martial Law was lifted this turn
   if (currentState.flags?.Martial_Law_Active === 1 && !directives.activePoliticalActions?.includes('MARTIAL_LAW')) {
     next.flags.Martial_Law_Active = 0;
-    next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
+    next.macro.civicTrust = Math.min(100, next.macro.civicTrust + MARTIAL_LAW.liftTrust);
   }
 
   // =========================================================================
@@ -379,61 +334,27 @@ export function simulateTurnTransitions(
   // =========================================================================
   // Applied flags feed the Phase 6 provincial relief below (nationalRRI is
   // derived from governorates there, so relief must land per-governorate).
-  let grantApplied = false;
-  let charityApplied = false;
-  let surgeApplied = false;
+  const { populistGrant: grantApplied, charityFund: charityApplied, importSurge: surgeApplied } = political.patronage;
+  if (grantApplied) next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
+  if (charityApplied) next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 1);
+  if (surgeApplied) next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
 
-  // 1. One-shot populist wage/grant bonus (750B SYP -> +8 PC)
-  if (directives.populistGrant) {
-    if (canAffordDirectiveCost(next.macro.reservesUSD, next.macro.treasurySYP, 0, POPULIST_GRANT_COST_SYP, next.macro.parallelRateSYP)) {
-      grantApplied = true;
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 8);
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
-    }
-  }
-
-  // 2. Persistent sovereign charity fund (250B SYP/turn -> +3 PC/turn)
-  if (directives.charityFundActive) {
-    if (canAffordDirectiveCost(next.macro.reservesUSD, next.macro.treasurySYP, 0, CHARITY_FUND_COST_SYP, next.macro.parallelRateSYP)) {
-      charityApplied = true;
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 3);
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 1);
-    }
-  }
-
-  // 3. One-shot emergency food/fuel import surge ($40M -> +6 PC, blackout relief)
-  if (directives.importSurge) {
-    if (next.macro.reservesUSD >= IMPORT_SURGE_COST_USD) {
-      surgeApplied = true;
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 6);
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
-    }
-  }
-
-  // =========================================================================
-  // PHASE 1: OLIGARCH ASSET DECISIONS & PROPERTY RESTITUTION
-  // =========================================================================
-  // Resolve once, from the pre-Phase-1 state, then apply exactly that plan.
-  // Cash is NOT credited here: the audit books the settlement / fire-sale
-  // amounts from the same plan (single path, receipted, preview-identical).
-  const oligarchPlan = resolveOligarchExecution(next, directives);
+  // PHASE 1: the audit posts the accepted asset cash once.
+  const oligarchPlan = political.oligarch;
   for (const entry of oligarchPlan) {
     const asset = next.confiscatedAssets.find((a) => a.id === entry.assetId);
     if (!asset) continue;
     if (entry.action === 'SETTLEMENT_80_20') {
       asset.status = 'SETTLED';
-      next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - entry.costPC);
       next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 2);
     } else if (entry.action === 'NATIONALIZE_SOE') {
       asset.status = 'NATIONALIZED';
       next.macro.civilServiceHeadcount =
         (next.macro.civilServiceHeadcount ?? BASELINE_CIVIL_SERVICE_HEADCOUNT) + 8000;
       next.macro.systemicCorruption = Math.min(100, next.macro.systemicCorruption + 5);
-      next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + entry.earnedPC);
     } else if (entry.action === 'FOREIGN_LIQUIDATION') {
       asset.status = 'LIQUIDATED';
       next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
-      next.macro.politicalCapital = Math.max(0, next.macro.politicalCapital - entry.costPC);
     }
   }
 
@@ -451,13 +372,14 @@ export function simulateTurnTransitions(
   // PHASE 2: FOREIGN DEBT, SOVEREIGN LOANS & EMERGENCY MORTGAGES
   // =========================================================================
   // The only disbursement path. Phase 5 must not credit rejected requests.
-  for (const loan of acceptedLoans(next, directives)) {
+  for (const id of budget.loanIds) {
+    const loan = next.foreignLoans.find(l => l.id === id)!;
     loan.isSigned = true;
     loan.signedTurn = next.turnNumber;
     loan.remainingPrincipalUSD = loan.disbursementUSD;
     next.macro.reservesUSD += loan.disbursementUSD;
     next.macro.sovereignDebtUSD = (next.macro.sovereignDebtUSD ?? 6_100_000_000) + loan.disbursementUSD;
-    next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
+    next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.loanLeverage);
     next.macro.politicalCapital -= loan.politicalCapitalCost;
     journal.capture(next.macro, 'reservesUSD', 'loan', loan.id);
     journal.capture(next.macro, 'sovereignDebtUSD', 'loan', loan.id);
@@ -470,8 +392,8 @@ export function simulateTurnTransitions(
         mort.isMortgaged = true;
         next.macro.reservesUSD += mort.immediateCashUSD;
         journal.capture(next.macro, 'reservesUSD', 'mortgage', mort.id);
-        next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 14);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 5);
+        next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.mortgageLeverage);
+        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - FINANCING_COST.mortgageTrust);
       }
     }
   }
@@ -553,7 +475,11 @@ export function simulateTurnTransitions(
   // Resolve what will actually execute, from the pre-Phase-4 state, and hand
   // the same plan to Phase 4 and to the audit. An action rejected here (no PC,
   // not affordable, below the action threshold) is neither applied nor billed.
-  const provincialPlan = resolveProvincialExecution(next, directives);
+  // Eligible general tranches and accepted asset sales guarantee provincial
+  // invoices. Only the audit posts these credits, once, to free reserves.
+  const provincialPlan = resolveProvincialExecution({
+    ...next, macro: { ...next.macro, reservesUSD: budget.initialUSD },
+  }, directives);
   // Grant-bucket cover: ring-fenced Gulf dollars pay project USD costs first.
   // Refunded to reserves before the reserve clamp (the audit books the full cost).
   let grantCoverUSD = 0;
@@ -660,8 +586,14 @@ export function simulateTurnTransitions(
         `selling $${affordableAuctionUSD.toLocaleString()} of $${next.macro.reservesUSD.toLocaleString()} on hand.`
     );
   }
-  const effectiveDirectives =
-    affordableAuctionUSD === requestedAuctionUSD ? directives : { ...directives, dollarAuctionUSD: affordableAuctionUSD };
+  const effectiveDirectives = {
+    ...directives,
+    dollarAuctionUSD: affordableAuctionUSD,
+    extraDebtRepaymentUSD: budget.repaymentUSD,
+    terminatedLoanIds: budget.termination.terminatedIds,
+    // Failed bids retain their procurement exposure in institutionalReview.
+    construction: budget.constructionFunded ? directives.construction : undefined,
+  };
 
   const audit = auditSemiannualBudget(next, effectiveDirectives, {
     oligarch: oligarchPlan,
@@ -687,8 +619,7 @@ export function simulateTurnTransitions(
   // (same allocation as the audit preview). Each buyback earns +6 PC and +4
   // sovereignty leverage — the "no-austerity pledge" made flesh.
   const SOVEREIGN_LEVERAGE_CAP = 65;
-  const DEBT_REPAY_LEVERAGE_PER_100M = 2;
-  const termination = allocateLoanTermination(next, directives);
+  const termination = budget.termination;
   if (termination.totalPaidUSD > 0 && next.foreignLoans) {
     for (const id of termination.terminatedIds) {
       const loan = next.foreignLoans.find((l) => l.id === id);
@@ -715,9 +646,7 @@ export function simulateTurnTransitions(
     const live = next.foreignLoans.filter(
       (l) => l.isSigned && (l.remainingPrincipalUSD ?? l.disbursementUSD) > 0
     );
-    const totalRemaining = live.reduce((acc, l) => acc + (l.remainingPrincipalUSD ?? l.disbursementUSD), 0);
-    const reservesAfterTermination = Math.max(0, next.macro.reservesUSD - termination.totalPaidUSD);
-    let toPay = Math.max(0, Math.min(directives.extraDebtRepaymentUSD ?? 0, reservesAfterTermination, totalRemaining));
+    let toPay = audit.debtRepaymentPaidUSD;
     live.sort((a, b) => b.interestRatePct - a.interestRatePct);
     let principalRetiredUSD = 0;
     for (const loan of live) {
@@ -730,23 +659,9 @@ export function simulateTurnTransitions(
       principalRetiredUSD += pay;
       toPay -= pay;
     }
-    // The leverage award is driven by the principal actually retired in the loop
-    // above. The previous expression re-derived the amount with
-    // `Math.min(directive, reserves, totalRemaining) - toPay`; because the loop
-    // always drains `toPay` to exactly 0 that subtraction was dead, and it read
-    // `next.macro.reservesUSD` rather than `reservesAfterTermination`. It happened
-    // to be equivalent (reservesAfterTermination = originalReserves +
-    // liveRemaining, so the reserve clamp can never bind tighter than
-    // totalRemaining), but it duplicated the clamp instead of reporting the
-    // figure the loop had just computed.
-    const paid = principalRetiredUSD;
-    if (paid > 0) {
-      next.macro.sovereignLeverage = Math.min(
-        SOVEREIGN_LEVERAGE_CAP,
-        (next.macro.sovereignLeverage ?? SOVEREIGN_LEVERAGE_CAP) +
-          Math.floor(paid / 100_000_000) * DEBT_REPAY_LEVERAGE_PER_100M
-      );
-    }
+    const earned = repaymentLeverage(principalRetiredUSD, next.macro.sovereignLeverage);
+    next.macro.sovereignLeverage += earned;
+    audit.repaymentLeverage = earned;
   }
 
   // Apply the audit's USD delta and refund the grant-covered share of project
@@ -878,8 +793,7 @@ export function simulateTurnTransitions(
   if (realWageDiff < -8) purchasingPowerDelta = +3;
   else if (realWageDiff > 12) purchasingPowerDelta = -3;
 
-  // Direct-to-national shocks (event effectRRI, the national half of martial
-  // law) write macro.nationalRRI without touching PRRI. Phase 6 derives
+  // Direct-to-national shocks (event effectRRI) write macro.nationalRRI without touching PRRI. Phase 6 derives
   // nationalRRI as the governorate mean, which used to erase them before the
   // turn's own fail check. Fold the shock into every governorate's PRRI once:
   // it then survives the recompute (and the fail check), and because the stored

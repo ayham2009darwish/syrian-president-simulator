@@ -25,7 +25,7 @@
     type DecreeCategoryId,
   } from '../../decrees/decree-meta';
   import {
-    DECREES,
+    DECREES, oppositionDecree,
     pcShortageText,
     type PoliticalDecreeItem,
   } from '../../panels/shared';
@@ -39,9 +39,9 @@
    * - Excludes REPUDIATE_* (moved to الدَّين)
    * - Excludes MARTIAL_LAW (moved to الحكم › المواقف)
    */
-  const GOVERNANCE_DECREES: PoliticalDecreeItem[] = DECREES.filter(
+  let governanceDecrees = $derived(DECREES.filter(
     (d) => !d.id.startsWith('REPUDIATE_') && d.id !== 'MARTIAL_LAW'
-  );
+  ).map(d => d.id === 'OPPOSITION_SEATS' ? oppositionDecree($gameStore.ministries) : d));
 
   let selectedStat = $derived($uiStore.selectedStatForOptions);
   let activeCategory = $state<'all' | DecreeCategoryId>('all');
@@ -53,14 +53,14 @@
   // ── Category filter strip items (only categories that have decrees here) ───
   let categoryCounts = $derived.by<Record<'all' | DecreeCategoryId, number>>(() => {
     const counts: Record<'all' | DecreeCategoryId, number> = {
-      all: GOVERNANCE_DECREES.length,
+      all: governanceDecrees.length,
       reform: 0,
       reconcile: 0,
       security: 0,
       economy: 0,
       sovereignty: 0,
     };
-    for (const dec of GOVERNANCE_DECREES) {
+    for (const dec of governanceDecrees) {
       counts[decreeCategoryOf(dec).id] += 1;
     }
     return counts;
@@ -104,7 +104,7 @@
     return decreeCategoryOf(dec).id === activeCategory;
   }
 
-  let filteredDecrees = $derived(GOVERNANCE_DECREES.filter(matchesCategory));
+  let filteredDecrees = $derived(governanceDecrees.filter(matchesCategory));
 
   let actionableDecrees = $derived(
     filteredDecrees.filter((d) => !isEnacted(d.id) && !isActive(d.id))

@@ -1,5 +1,5 @@
 import type { Economy, Observation } from './economy';
-import type { ExternalRelations, Partner, TaxPolicy, Credit } from './policy';
+import type { ExternalRelations, TradeSettlement, Partner, TaxPolicy, Credit } from './policy';
 export type Season = 'H1_HARVEST' | 'H2_WINTER';
 
 export type UnrestTier = 'CALM' | 'TENSE' | 'RIOT' | 'REVOLT';
@@ -342,6 +342,7 @@ export interface TurnExecutionPlan {
 }
 
 export interface RevenueAudit {
+  tradeSettlement?: TradeSettlement;
   grossCapturedUSD: number;
   discretionaryCapturedUSD: number;
   expendedUSD: number;
@@ -361,6 +362,8 @@ export interface RevenueAudit {
   mortgageDrainUSD: number;
   /** Voluntary principal repaid this turn. */
   debtRepaymentPaidUSD: number;
+  /** Gain on actual principal retired, after facilities and buybacks. */
+  repaymentLeverage?: number;
   /**
    * SYP actually withdrawn from the money supply by the dollar auction this turn
    * (the sterilized share of the SYP collected — never enters the treasury).

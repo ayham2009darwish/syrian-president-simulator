@@ -1,5 +1,5 @@
 import type { FacilityState, GameState, TurnDirectives } from './types';
-import { CONCESSIONAL_FACILITIES } from './constants';
+import { CONCESSIONAL_FACILITIES, IRAN_OIL_COUPON_USD } from './constants';
 
 /**
  * Concessional facilities (IMF / Gulf grant / Iran reschedule): cheap money
@@ -26,17 +26,28 @@ function ensureFacilityState(state: GameState, id: string): FacilityState {
   return fs;
 }
 
+export function iranCouponUSD(state: GameState): number {
+  return state.macro.iranOilDebtUSD > 0 ? state.macro.iranCouponOverrideUSD ?? IRAN_OIL_COUPON_USD : 0;
+}
+
 /** Can this facility be signed right now (PC + entry conditions)? */
 export function canSignFacility(
   state: GameState,
   id: string,
-  remainingPC: number
+  remainingPC: number,
+  draft?: TurnDirectives
 ): { ok: boolean; reasonAr: string } {
   const def = getFacilityDef(id);
   if (!def) return { ok: false, reasonAr: 'تسهيل غير معروف' };
   const fs = getFacilityState(state, id);
   if (fs && fs.status !== 'AVAILABLE')
     return { ok: false, reasonAr: 'تم التوقيع مسبقاً' };
+  if (id === 'facility_iran_reschedule') {
+    if (draft?.activePoliticalActions.includes('REPUDIATE_IRAN_FORMAL'))
+      return { ok: false, reasonAr: 'ألغِ قرار شطب الائتمان النفطي الإيراني قبل إعادة الجدولة' };
+    if (!(state.macro.iranOilDebtUSD > 0))
+      return { ok: false, reasonAr: 'لا يوجد دين نفطي إيراني قائم لإعادة جدولته' };
+  }
   if (remainingPC < def.politicalCapitalCost)
     return { ok: false, reasonAr: `رصيد غير كافٍ (${def.politicalCapitalCost})` };
   if (id === 'facility_gulf_reconstruction_grant' && state.macro.systemicCorruption >= 50)
@@ -45,21 +56,21 @@ export function canSignFacility(
 }
 
 /** Active conditionality locks (drives draft enforcement + UI badges). */
-export function activeFacilityLocks(state: GameState): {
+export function activeFacilityLocks(state: GameState, draft?: TurnDirectives): {
   dieselLocked: boolean;
   dieselTurnsLeft: number;
 } {
-  let dieselLocked = false;
-  let dieselTurnsLeft = 0;
+  const condition = getFacilityDef('facility_imf_stabilization')?.condition;
+  let dieselTurnsLeft = draft?.signedFacilityIds?.includes('facility_imf_stabilization') &&
+    condition?.kind === 'DIESEL_CRACKDOWN' ? condition.turns : 0;
   for (const fs of state.facilities ?? []) {
-    if (fs.status !== 'ACTIVE') continue;
+    if (fs.status !== 'ACTIVE' && fs.status !== 'COMPLETED') continue;
     const def = getFacilityDef(fs.id);
     if (def?.condition.kind === 'DIESEL_CRACKDOWN' && fs.conditionTurnsLeft > 0) {
-      dieselLocked = true;
       dieselTurnsLeft = Math.max(dieselTurnsLeft, fs.conditionTurnsLeft);
     }
   }
-  return { dieselLocked, dieselTurnsLeft };
+  return { dieselLocked: dieselTurnsLeft > 0, dieselTurnsLeft };
 }
 
 export interface FacilityTurnResult {
@@ -68,6 +79,7 @@ export interface FacilityTurnResult {
   /** Of which ring-fenced into the project bucket. */
   ringFencedUSD: number;
   linesAr: string[];
+  rejected: string[];
   acceptedSignatures: string[];
 }
 
@@ -80,6 +92,7 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
   let inflowUSD = 0;
   let ringFencedUSD = 0;
   const linesAr: string[] = [];
+  const rejected: string[] = [];
 
   // New signatures (refused outright when the condition is unmet or the state
   // cannot pay the political-capital price this turn).
@@ -88,14 +101,11 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
   for (const id of new Set(directives.signedFacilityIds ?? [])) {
     const def = getFacilityDef(id);
     if (!def) continue;
-    const fs = getFacilityState(state, id);
-    if (fs && fs.status !== 'AVAILABLE') continue;
-    if (availablePC < def.politicalCapitalCost) {
-      linesAr.push(`${def.titleAr}: التوقيع مرفوض — رصيد سياسي غير كافٍ`);
-      continue;
-    }
-    if (facilityBreached(state, directives, id)) {
-      linesAr.push(`${def.titleAr}: التوقيع مرفوض — الشرط غير مستوفٍ هذا الدور`);
+    const check = canSignFacility(state, id, availablePC, directives);
+    if (!check.ok || facilityBreached(state, directives, id)) {
+      const reason = `${def.titleAr}: التوقيع مرفوض — ${check.reasonAr || 'الشرط غير مستوفٍ هذا الدور'}`;
+      rejected.push(reason);
+      linesAr.push(reason);
       continue;
     }
     acceptedSignatures.push(id);
@@ -127,7 +137,7 @@ export function computeFacilityTurn(state: GameState, directives: TurnDirectives
     );
   }
 
-  return { inflowUSD, ringFencedUSD, linesAr, acceptedSignatures };
+  return { inflowUSD, ringFencedUSD, linesAr, acceptedSignatures, rejected };
 }
 
 /** Has the player violated this facility's condition this turn? */

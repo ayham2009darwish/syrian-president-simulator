@@ -1,15 +1,15 @@
 <script lang="ts">
   import { builders, quoteContract, sectors, type Contract, type Sector } from '../../../engine/development';
-  import { allowances, creditNames, partners, taxDefaults, taxLabels, type Credit, type Partner, type TaxPolicy } from '../../../engine/policy';
+  import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, allowances, creditNames, partners, taxDefaults, taxLabels, type Credit, type Partner, type TaxPolicy } from '../../../engine/policy';
   import {
     calculateTurnBudget, draftStore, economyPreview, industryPreview,
-    projectedTransactionsStore, projectedTurnStore, relationsPreview,
+    projectedAuditStore, projectedTransactionsStore, projectedTurnStore, relationsPreview,
   } from '../../../stores/draft-store';
   import { gameStore } from '../../../stores/game-store';
   import { uiStore } from '../../../stores/ui-store';
   import GameIcon from '../../GameIcon.svelte';
   import { sectionNav } from '../../shell/section-nav';
-  import { materialNames, number, setTaxes, setTrade, taxKeys, tradeAction, usd } from './development-view';
+  import { materialNames, number, setTaxes, setTrade, taxKeys, tradeAction, tradeWarning, usd } from './development-view';
 
   const pages = [
     ['construction', 'التعاقد', 'brick-wall'],
@@ -31,8 +31,8 @@
   let builder = $derived(builders[order.builder]);
   let province = $derived(game.governorates[order.province]);
   let quote = $derived(quoteContract(game, order));
-  let available = $derived(calculateTurnBudget(game, { ...draft, construction: undefined }));
-  let affordable = $derived(quote && available.canAffordWithFxCoverage(quote.costUSD, quote.costSYP));
+  let candidate = $derived(calculateTurnBudget(game, { ...draft, construction: order }));
+  let affordable = $derived(candidate.constructionCovered);
   let queued = $derived(pending && pending.sector === order.sector &&
     pending.builder === order.builder && pending.province === order.province);
   let industry = $derived($industryPreview);
@@ -50,7 +50,9 @@
   let tradeBudget = $derived(calculateTurnBudget(game, {
     ...draft, partner, terminateDeal: !!agreement,
   }));
-  let leverage = $derived($projectedTurnStore.sovereignLeverage.projected);
+  let settlement = $derived($projectedAuditStore.tradeSettlement);
+  let leverage = $derived(settlement?.leverage ?? game.macro.sovereignLeverage);
+  let closingLeverage = $derived($projectedTurnStore.sovereignLeverage.projected);
 
   function amount(category: 'trade' | 'taxes' | 'agreements') {
     return $projectedTransactionsStore.find(row => row.category === category)?.amount ?? 0;
@@ -117,14 +119,18 @@
         </div>
         {#if quote.support}<p>يشمل السعر دعم الإسمنت لأول عقد سكن مقبول فقط.</p>{/if}
         <p>قد يتأخر التسليم حتى ثلاثة أدوار بسبب الفساد أو نقص الإسمنت. يصبح العقد نهائياً عند اعتماد الدور.</p>
+        <p>تقديم العرض وحده يزيد مخاطر الفساد حتى لو لم يبدأ العقد. الزيادة المتوقعة لهذا العرض
+          <bdi dir="ltr">+{number(candidate.bidCorruption)}</bdi> نقطة. يُخصم ثمن العقد عند البدء فقط.</p>
+        {#if candidate.constructionCoverUSD > 0}
+          <p>يتطلب عجز الليرة غطاءً قدره <bdi dir="ltr">{usd(candidate.constructionCoverUSD)}</bdi> بعد الالتزامات الأخرى.
+            يبقى العجز على الخزينة ولا يُخصم هذا الغطاء من الاحتياطي.</p>
+        {/if}
         {#if !affordable}
           <p class="danger">الرصيد المتاح لا يغطي العقد بعد الالتزامات الأخرى.</p>
-        {:else if queued && forecast.length <= assets.length}
-          <p class="danger">لا يظهر العقد في توقعات التنفيذ. راجع التمويل قبل اعتماد الدور.</p>
-        {:else if queued}
+        {:else if !candidate.constructionFunded}
+          <p class="danger">لن يبدأ العقد لأن دفعات التسهيلات وتسويات الأصول تصل بعد فحص التمويل. يبقى أثر العرض على الفساد.</p>
+        {:else if queued && forecast.length > assets.length}
           <p class="positive" role="status">أُدرج العقد للمراجعة · الإنجاز المتوقع بعد الدور <bdi dir="ltr">{number(100 * forecast[assets.length].progress / quote.duration)}%</bdi></p>
-        {:else if available.isCoveredByFX(quote.costUSD, quote.costSYP)}
-          <p>يتطلب عجز الليرة تغطية من الاحتياطي بقيمة <bdi dir="ltr">{usd(available.usdNeededToCoverSYP(quote.costSYP))}</bdi>.</p>
         {/if}
         {#if !queued}
           <button type="button" class="kit-btn pri" disabled={!affordable} onclick={() => draftStore.setField('construction', { ...order })}>
@@ -305,8 +311,13 @@
       {/if}
       <div class="quote">
         <h4>شروط العائد <small>بعد دور التوقيع</small></h4>
-        <div class="line"><span>الجمارك حتى <bdi dir="ltr">10%</bdi></span><bdi class:danger={taxes.customs > 10} dir="ltr">{taxes.customs}%</bdi></div>
-        <div class="line"><span>الاستقلال السيادي 30 فأكثر</span><bdi class:danger={leverage < 30} dir="ltr">{number(leverage)}</bdi></div>
+        <div class="line"><span>الجمارك حتى <bdi dir="ltr">{TRADE_CUSTOMS_MAX}%</bdi></span><bdi class:danger={taxes.customs > TRADE_CUSTOMS_MAX} dir="ltr">{taxes.customs}%</bdi></div>
+        <div class="line"><span>الاستقلال السيادي عند التسوية {TRADE_LEVERAGE_MIN} فأكثر</span><bdi class:danger={leverage < TRADE_LEVERAGE_MIN} dir="ltr">{number(leverage)}</bdi></div>
+        <div class="line"><span>الاستقلال المتوقع في نهاية الدور</span><bdi dir="ltr">{number(closingLeverage)}</bdi></div>
+        <p>تُفحص الشروط بعد القروض والرهون وقبل التسهيلات وفسخ القروض والسداد المبكر.</p>
+        {#if settlement?.suspended.length}
+          <p class="danger">{tradeWarning(settlement)}</p>
+        {/if}
         <p>يزيد الالتزام الثقة نقطتين. عند المخالفة يُحجب العائد وتنخفض الثقة 8 نقاط.</p>
       </div>
       {#if tradeBudget.remainingUSD < 0}

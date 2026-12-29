@@ -1,6 +1,6 @@
 # Institutions, unrest and diplomacy
 
-One turn covers six months. Political capital (PC) starts at 50 and ranges from 0 to 200. Civic trust starts at 42, sovereign leverage at 65 and systemic corruption at 58, each on a 0–100 scale. These are scenario scores. The [turn manager](../src/lib/engine/turn-manager.ts) processes decrees in order, then patronage, asset decisions, financing, southern policy and projects. Earlier spending can leave later requests unfunded.
+One turn covers six months. Political capital (PC) starts at 50 and ranges from 0 to 200. Civic trust starts at 42, sovereign leverage at 65 and systemic corruption at 58, each on a 0–100 scale. These are scenario scores. The [political plan](../src/lib/engine/revenues.ts) first pools PC from eligible decrees, affordable patronage and nationalizations up to 200. It then funds decrees and asset decisions. The [budget](../src/lib/engine/budget.ts) checks loans, southern policy, projects and facilities before buyback rewards become available.
 
 ## Difficulty
 
@@ -31,7 +31,11 @@ At half basket coverage with a local bid and no oversight, exposure is 3.5. Corr
 
 For each ministry multiply its funded share of baseline spending, capped at 1, by [staffing capacity](WORKFORCE.md) to get F. Competence falls by 2(1 − F). Ministry capacity is round(F × updated competence). Ministry corruption is next C + (50 − competence)/4. Independence is leverage minus five for government ministries, unchanged for opposition. Satisfaction averages trust and unrounded capacity. All scores stay within 0–100.
 
+The opposition decree seats independents in Economy and Industry and in Local Administration and Environment. Each incurs a 15% operating premium from that turn onward. At baseline the two ministries each receive 6B SYP, so the combined premium is 1.8B SYP per turn.
+
 ## Unrest and southern policy
+
+Martial law costs 12 trust and reduces unrest by 12 in each province when activated. Subsequent turns cost four trust and reduce provincial unrest by six. Ending martial law restores two trust. National relief follows the provincial mean and can shrink at the unrest floor.
 
 The transition carries provincial riot risk (PRRI) forward. It adds the opening national score minus the opening provincial mean to each province before applying household effects. This difference can include rounding and prior contagion. The standalone risk estimator in [spatial.ts](../src/lib/engine/spatial.ts) does not replace these updates.
 
@@ -52,7 +56,7 @@ Bound risk to 5–100 and round the unweighted provincial mean for national risk
 
 Jordan, Iraq, Turkey, the Gulf and the World Bank each start at 55 bilateral trust. Below 40, a request spends $2M to restore ten points and requires a later request to sign. Otherwise a new agreement costs $10M plus $1M upkeep on signing and on each of the next five turns. Multiple partners may coexist.
 
-For each of those five later turns, customs at most 10% and leverage at least 30 yield $3M + $30,000 × signing trust, rounded, plus two trust points. Failure forfeits that payment, counts one breach and costs eight trust. At 55 trust, five successes net 5 × $4.65M − $16M = **$7.25M**. Final-turn compliance counts a completion even after earlier breaches. The deal then expires. Early cancellation instead costs $5M, 25 trust and one breach, with no further upkeep. Surviving deals also affect [investment and exports](ECONOMIC_MODEL.md).
+Eligibility is checked after loans and mortgages, before facilities, buybacks and voluntary repayments. For each of those five later turns, customs at most 10% and leverage at least 30 yield $3M + $30,000 × signing trust, rounded, plus two trust points. Failure forfeits that payment, counts one breach and costs eight trust. At 55 trust, five successes net 5 × $4.65M − $16M = **$7.25M**. Final-turn compliance counts a completion even after earlier breaches. The deal then expires. Early cancellation instead costs $5M, 25 trust and one breach, with no further upkeep. Surviving deals also affect [investment and exports](ECONOMIC_MODEL.md).
 
 [Conditional facilities](../src/lib/engine/facilities.ts) follow separate rules from [interest-bearing loans](MONETARY_MODEL.md). The first tranche arrives on signing. An unmet entry condition prevents signing. Later breaches freeze undrawn funds.
 
@@ -62,7 +66,7 @@ For each of those five later turns, customs at most 10% and leverage at least 30
 | Gulf grant | 8 / 2 | Three $100M project tranches with corruption below 50. Breach costs three trust |
 | Iran rescheduling | 6 / 8 | No cash. Oil coupon falls to $10M immediately |
 
-The IMF timer starts at four turns, but the active lock checks only outstanding facilities. After the third draw completion prevents further breaches. Facility tranches add no contract principal.
+The IMF diesel lock lasts four turns including signing. Drawing the third tranche completes disbursement while the fourth turn remains locked. General tranches can back provincial invoices immediately. Newly issued restricted grants enter the project account at the close. Facility tranches add no contract principal. Iranian rescheduling requires a positive oil debt and is incompatible with a pending formal repudiation.
 
 ## Verification
 

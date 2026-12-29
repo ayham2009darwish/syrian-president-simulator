@@ -288,7 +288,7 @@
                   title={!unlockedTurn
                     ? 'تُفتح الأصول في الدور الثالث'
                     : canAffordLiquidation
-                      ? `تصفية خارجية: بيع سريع بالدولار بخصم 40% (+$${formatM(liquidationIncomeUSD)}M)، كلفة ${liquidationPCCost} رصيد سياسي، -4 ثقة`
+                      ? `تصفية خارجية: بيع سريع بالدولار (+$${formatM(liquidationIncomeUSD)}M)، كلفة ${liquidationPCCost} رصيد سياسي، -4 ثقة`
                       : pcShortageText(liquidationPCCost, $budgetStore.remainingPC)}
                   class="kit-btn !h-auto !min-h-11 !px-1.5 !py-1.5 w-full flex-col !gap-0.5 !leading-tight {canLiquidate
                     ? 'sec'

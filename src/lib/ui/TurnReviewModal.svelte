@@ -50,7 +50,7 @@
   let pendingCount = $derived(reviewGroups.reduce((sum, g) => sum + g.items.length, 0));
   let hasAnyActions = $derived(pendingCount > 0);
   let showQuietNextBlock = $derived(pendingCount <= 3);
-  let isOverBudget = $derived($budgetStore.remainingPC < 0 || $budgetStore.remainingUSD < 0);
+  let isOverBudget = $derived($budgetStore.overBudget);
 
   let initialPC = $derived(Math.round($budgetStore.initialPC));
   let afterPC = $derived(Math.round($projectedTurnStore.politicalCapital.projected));
@@ -358,7 +358,7 @@
                           {item.title}
                         </span>
                         {#if item.note}
-                          <span class="mt-0.5 line-clamp-1 text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}">{item.note}</span>
+                          <span class="mt-0.5 block whitespace-normal text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}">{item.note}</span>
                         {/if}
                       </button>
                       {#if item.costText}
@@ -369,9 +369,10 @@
                       <button
                         type="button"
                         onclick={() => handleCancelItem(item)}
+                        disabled={item.locked}
                         aria-label={`${item.cancelLabel ?? 'إلغاء'}: ${item.title}`}
                         title={item.cancelLabel ?? 'إلغاء'}
-                        class="pressable flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center border border-transparent bg-transparent text-[var(--c-muted)] transition-colors hover:border-[var(--c-neg)] hover:bg-[var(--c-ev-bg)] hover:text-[var(--c-neg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
+                        class="pressable flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center border border-transparent bg-transparent text-[var(--c-muted)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:border-[var(--c-neg)] hover:bg-[var(--c-ev-bg)] hover:text-[var(--c-neg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                       >
                         <GameIcon name="cross-mark" cls="h-3.5 w-3.5 shrink-0" />
                       </button>
@@ -532,6 +533,9 @@
                   <span>تجاوز سقف الموازنة — لا يمكن تثبيت الدور</span>
                 </div>
                 <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-[var(--c-text)]">
+                  {#each $budgetStore.blockingReasons as reason}
+                    <p class="text-[var(--c-neg)]">{reason}</p>
+                  {/each}
                   {#if $budgetStore.remainingPC < 0}
                     <span>
                       · الرصيد السياسي: عجز
