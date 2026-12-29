@@ -57,6 +57,7 @@ function checkGameStarted(): boolean {
       const raw = window.localStorage.getItem(CAMPAIGN_KEY) ?? window.localStorage.getItem(LEGACY_GAME);
       if (raw) {
         const saved = JSON.parse(raw);
+        if (saved?.ironman === true) return true;
         const parsed = saved?.game ?? saved;
         if (parsed && typeof parsed.turnNumber === 'number' && parsed.turnNumber > 1) {
           return true;

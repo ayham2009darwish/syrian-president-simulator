@@ -25,7 +25,13 @@
   }
 </script>
 
-{#if hasUpdate}
+{#if $versionStore.notice}
+  <aside data-focus-trap-exempt class="pointer-events-auto fixed inset-x-3 bottom-4 z-[180] mx-auto flex max-w-lg flex-wrap items-center justify-center gap-2 border border-[var(--c-accent)] bg-[var(--c-panel)] p-3 text-center text-sm text-[var(--c-text)]">
+    <span role="status">{$versionStore.notice}</span>
+    <button class="kit-btn min-h-11 px-3" onclick={versionStore.dismissNotice}>إغلاق</button>
+    <button class="kit-btn pri min-h-11 px-3" onclick={applyUpdate}>إعادة المحاولة</button>
+  </aside>
+{:else if hasUpdate}
   <aside
     aria-label="تنبيه تحديث النسخة"
     data-flow-toast="version"

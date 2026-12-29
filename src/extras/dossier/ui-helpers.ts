@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'svelte';
-import { loadJSON, removeKey, saveJSON } from '../shared/storage';
+import { loadJSON, saveJSON } from '../shared/storage';
 import { SAVE_KEY } from './engine/engine';
 import { METER_IDS, type DossierState, type MeterId } from './engine/types';
 import type GameIcon from '../../lib/ui/GameIcon.svelte';
@@ -87,18 +87,6 @@ export function loadSavedDossier(): DossierState | null {
     saveJSON(SAVE_KEY, parsed);
   }
   return parsed;
-}
-
-export function saveDossier(state: DossierState): void {
-  if (state.isGameOver) {
-    removeKey(SAVE_KEY);
-    return;
-  }
-  saveJSON(SAVE_KEY, state);
-}
-
-export function clearSavedDossier(): void {
-  removeKey(SAVE_KEY);
 }
 
 /** Large faded watermark glyph for a file, chosen from its first themed tag. */

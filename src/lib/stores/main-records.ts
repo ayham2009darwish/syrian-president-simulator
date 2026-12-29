@@ -16,6 +16,20 @@ export const mainRecords = createRecordsStore('main');
 
 export { MAIN_ACHIEVEMENTS };
 
+/** An unfinished snapshot restored after its original run ended is a new
+ * attempt. Keep the accumulated statistics and preserve finished reports. */
+export function separateRestoredRun(game: GameState, initial: GameState) {
+  if (game.isGameOver || !game.runMeta) return;
+  if (typeof window !== 'undefined') mainRecords.reload();
+  const id = game.runMeta.runId;
+  if (game.runMeta.recorded || mainRecords.getRunsSnapshot().some(run => run.id === id)) {
+    const { runId, startedAt } = createInitialRunMeta(game);
+    for (const state of [game, initial]) {
+      if (state.runMeta) Object.assign(state.runMeta, { runId, startedAt, recorded: false });
+    }
+  }
+}
+
 /**
  * Attach fresh runMeta to a newly started playthrough.
  */
@@ -70,8 +84,10 @@ export function applyMainRecordsTransition(
   if (nextState.isGameOver && !meta.recorded) {
     const rec = buildMainRunRecord(nextState, now);
     if (rec) {
-      mainRecords.addRun(rec);
-      meta.recorded = true;
+      meta.recorded = mainRecords.addRun(rec) || mainRecords.getRunsSnapshot().some(run =>
+        run.id === rec.id && run.resultId === rec.resultId && run.score === rec.score &&
+        run.turns === rec.turns && run.startedAt === rec.startedAt && run.outcome === rec.outcome &&
+        JSON.stringify(run.details) === JSON.stringify(rec.details));
     }
   }
 }

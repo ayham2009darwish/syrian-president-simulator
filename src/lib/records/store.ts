@@ -45,12 +45,13 @@ function safeReadJson(storage: RecordsStorageLike | null, key: string): unknown 
   }
 }
 
-function safeWriteJson(storage: RecordsStorageLike | null, key: string, value: unknown): void {
-  if (!storage) return;
+function safeWriteJson(storage: RecordsStorageLike | null, key: string, value: unknown): boolean {
+  if (!storage) return typeof window === 'undefined';
   try {
     storage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Never throw on quota exceeded or disabled storage.
+    return false;
   }
 }
 
@@ -178,7 +179,8 @@ export function createRecordsStore(
   const countersStore = writable<Record<string, number>>(countersState);
   const toastQueueStore = writable<string[]>(queueState);
 
-  function reload(): void {
+  function reload(notifyNewUnlocks = false): void {
+    const previous = unlockedState;
     const st = getStore();
     unlockedState = sanitizeUnlockedMap(safeReadJson(st, achKey));
     runsState = sanitizeRunsList(safeReadJson(st, runsKey));
@@ -186,6 +188,11 @@ export function createRecordsStore(
     unlockedStore.set(unlockedState);
     runsStore.set(runsState);
     countersStore.set(countersState);
+    if (notifyNewUnlocks) {
+      const added = Object.keys(unlockedState).filter(id => !previous[id] && !queueState.includes(id));
+      queueState = [...queueState, ...added];
+      toastQueueStore.set(queueState);
+    }
   }
 
   function unlock(id: string, runId?: string): boolean {
@@ -215,9 +222,10 @@ export function createRecordsStore(
     if (runsState.some((existing) => existing.id === clean.id)) {
       return false;
     }
-    runsState = trimLatestRuns([clean, ...runsState]);
+    const updated = trimLatestRuns([clean, ...runsState]);
+    if (!updated.includes(clean) || !safeWriteJson(getStore(), runsKey, updated)) return false;
+    runsState = updated;
     runsStore.set(runsState);
-    safeWriteJson(getStore(), runsKey, runsState);
     return true;
   }
 

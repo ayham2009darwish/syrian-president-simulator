@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { focusTrap } from '../../lib/ui/actions/focus-trap';
   import GameIcon from '../../lib/ui/GameIcon.svelte';
   import { fx } from '../../lib/ui/fx/feedback';
   import type { DossierIconName } from './ui-helpers';
@@ -33,6 +35,12 @@
     },
   ];
 
+  let dialog: HTMLDialogElement;
+  onMount(() => {
+    dialog.showModal();
+    return () => dialog.close();
+  });
+
   function handleKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -45,11 +53,12 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div
-  role="dialog"
+<dialog
+  bind:this={dialog}
+  use:focusTrap
   aria-modal="true"
   aria-labelledby="howto-title"
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-5"
+  class="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none flex items-center justify-center bg-black/75 p-3 sm:p-5"
 >
   <button
     type="button"
@@ -73,6 +82,7 @@
       </div>
       <button
         type="button"
+        data-autofocus
         aria-label="أغلِق الدليل"
         onclick={() => {
           fx('cancel');
@@ -109,4 +119,4 @@
       ابدأ المراجعة
     </button>
   </div>
-</div>
+</dialog>

@@ -84,16 +84,17 @@ export function drawNextCardId(state: DossierState, deck: readonly DossierCard[]
   for (let i = 0; i < state.followUps.length; i++) {
     const item = state.followUps[i];
     if (item.dueAtFile <= state.filesResolved) {
+      // Each queued occurrence is its own delivery, even after the parent
+      // file recycles. A postponed card cannot immediately redraw itself.
+      if (item.id === state.postponedId) continue;
       state.followUps.splice(i, 1);
       i--;
       const fCard = byId.get(item.id);
       if (
         fCard &&
-        !state.drawnIds.includes(fCard.id) &&
-        fCard.id !== state.postponedId &&
         evaluateCondition(fCard.when, state)
       ) {
-        state.drawnIds.push(fCard.id);
+        if (!state.drawnIds.includes(fCard.id)) state.drawnIds.push(fCard.id);
         state.postponedId = null;
         state.lastTag = fCard.tags[0] ?? null;
         return fCard.id;

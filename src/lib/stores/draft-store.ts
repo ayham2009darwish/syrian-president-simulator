@@ -1,4 +1,4 @@
-import { carryForward, PERSISTENT_POLITICAL_ACTIONS } from '../engine/directives';
+import { carryForward } from '../engine/directives';
 import { updateRelations } from '../engine/policy';
 import { quoteContract } from '../engine/development';
 import { LOCAL_GRID } from '../engine/energy';
@@ -324,25 +324,11 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
  * keeping continuous/periodic decisions. Exported for the regression script.
  */
 export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirectives {
-  const normalized = { ...getDefaultTurnDirectives(), ...parsed } as TurnDirectives;
-  normalized.activePoliticalActions = (normalized.activePoliticalActions || []).filter((a) =>
-    PERSISTENT_POLITICAL_ACTIONS.includes(a)
-  );
-  normalized.wageRecurring = parsed.wageRecurring === true;
-  if (!normalized.wageRecurring) normalized.wageBumpPercent = 0;
-  normalized.workforceStrategy = 'MAINTAIN';
-  normalized.construction = undefined;
-  normalized.partner = undefined;
-  normalized.terminateDeal = false;
-  normalized.populistGrant = false;
-  normalized.importSurge = false;
-  normalized.terminatedLoanIds = [];
-  normalized.extraDebtRepaymentUSD = 0;
-  normalized.dollarAuctionUSD = 0;
-  normalized.deminingPriorityId = null;
-  normalized.powerBoostGovId = null;
-  normalized.moneyPrintingSYP = 0;
-  return normalized;
+  return carryForward({
+    ...getDefaultTurnDirectives(),
+    ...parsed,
+    wageRecurring: parsed.wageRecurring === true,
+  });
 }
 
 function createDraftStore() {

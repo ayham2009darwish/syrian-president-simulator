@@ -1,4 +1,6 @@
 import { type Campaign, decodeCampaign } from './campaign';
+import { playedTurn } from '../records/main-achievements';
+import { MAX_TURNS } from '../engine/constants';
 import { requireSave } from './save-migration';
 
 export interface SlotInfo { id: number; name: string; turn: number; saved: number }
@@ -26,12 +28,12 @@ export function storeSlot(c: Campaign) {
   requireSave(!c.ironman || c.game.isGameOver);
   const raw = JSON.stringify(c);
   decodeCampaign(raw);
-  return query('readwrite', s => s.add({ name: c.name, turn: c.game.turnNumber, saved: Date.now(), raw }));
+  return query('readwrite', s => s.add({ name: c.name, turn: playedTurn(c.game), saved: Date.now(), raw }));
 }
 
 export async function listSlots(): Promise<SlotInfo[]> {
   const rows: SlotData[] = await query('readonly', s => s.getAll());
-  return rows.reverse().map(({ id, name, turn, saved }) => ({ id, name, turn, saved }));
+  return rows.reverse().map(({ id, name, turn, saved }) => ({ id, name, turn: Math.min(turn, MAX_TURNS), saved }));
 }
 
 export async function loadSlot(id: number) {

@@ -300,6 +300,6 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   { id: 'supply', moment: 'supply', targetElement: 'supply-sheet', glyph: 'deck', text: 'اختر بطاقة إمداد واحدة مطلع كل جولة لتعزيز يدك.' },
   { id: 'deploy', moment: 'playCard', targetElement: 'hand-and-player-line', glyph: 'technician', text: 'اسحب فريقًا إلى صف فرقك لصدّ الأزمة أو دفع الميزان.' },
   { id: 'queue', moment: 'queueRow', targetElement: 'queue-row', glyph: 'warn', text: 'راقب صف القادم؛ ستنزل هذه الأزمات في الجولة المقبلة.' },
-  { id: 'preview', moment: 'preview', targetElement: 'gauge-preview', glyph: 'gauge', text: 'تابع الأرقام المتوقعة ومؤشر الميزان؛ بلوغ +5 يحسم النصر.' },
+  { id: 'preview', moment: 'preview', targetElement: 'gauge-preview', glyph: 'gauge', text: 'تابع مؤشر الميزان. بلوغ +5 يحسم النصر أو ينقل الزعيم إلى مرحلته الثانية ويعيد الميزان إلى الصفر.' },
   { id: 'end-round', moment: 'endRound', targetElement: 'end-round-btn', glyph: 'power', text: 'أنهِ الجولة لتنفيذ الهجمات وحسم الموقف.' },
 ];

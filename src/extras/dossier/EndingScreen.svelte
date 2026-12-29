@@ -61,7 +61,7 @@
     if (game.history.length === 0) {
       return [start, { turn: game.turn, year: game.year, ...game.meters }];
     }
-    return [start, ...game.history];
+    return game.history[0].turn === 0 ? game.history : [start, ...game.history];
   });
 
   function xAt(idx: number, total: number): number {

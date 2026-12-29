@@ -40,6 +40,20 @@ export function replayCampaign(campaign: Campaign, until = campaign.decisions.le
     if (m.dailyPowerHours !== checkpoint.power) fail('الكهرباء');
     if (JSON.stringify(game.activeEvents.map(e => e.id)) !== JSON.stringify(checkpoint.pending)) fail('تسلسل الأزمات');
   }
+  if (until === campaign.decisions.length) {
+    const saved = campaign.game;
+    const m = game.macro;
+    if (game.turnNumber !== saved.turnNumber || game.calendarYear !== saved.calendarYear ||
+        game.season !== saved.season || game.isGameOver !== saved.isGameOver ||
+        game.failState?.type !== saved.failState?.type ||
+        game.centuryEnding?.id !== saved.centuryEnding?.id ||
+        game.centuryEnding?.finalScore !== saved.centuryEnding?.finalScore ||
+        m.treasurySYP !== saved.macro.treasurySYP || m.reservesUSD !== saved.macro.reservesUSD ||
+        m.civicTrust !== saved.macro.civicTrust || m.dailyPowerHours !== saved.macro.dailyPowerHours ||
+        JSON.stringify(game.activeEvents.map(e => e.id)) !== JSON.stringify(saved.activeEvents.map(e => e.id))) {
+      throw new Error('لا تطابق حالة الحملة المحفوظة آخر نقطة في سجل القرارات.');
+    }
+  }
   return game;
 }
 
