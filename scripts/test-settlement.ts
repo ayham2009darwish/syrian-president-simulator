@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
 import { validatePlayerLegalDirectives as validate } from './endings-legal-play';
+import { decreePcCost } from '../src/lib/ui/decrees/decree-meta';
 import { buildReviewGroups } from '../src/lib/ui/flow/review-items';
 import { carryForward } from '../src/lib/engine/directives';
 import { repaymentLeverage } from '../src/lib/engine/financing';
@@ -62,6 +63,9 @@ const revoke = 'REPUDIATE_IRAN_FORMAL';
     state = close(state, { gridCapExUSD: 0, dieselSmuggling: 'CRACKDOWN', signedFacilityIds: i === 1 ? [imf] : [] });
     while (state.activeEvents.length) choose(state);
     assert.equal(activeFacilityLocks(state).dieselTurnsLeft, 4 - i);
+    const reviewItem = buildReviewGroups(state, draft({ dieselSmuggling: 'CRACKDOWN' }))
+      .flatMap(group => group.items).find(item => item.id === 'dieselSmuggling');
+    assert.equal(reviewItem?.locked, i < 4);
     const switchOff = draft({ gridCapExUSD: 0, dieselSmuggling: 'PERMISSIVE' });
     if (i < 4) assert.throws(() => validate(state, switchOff), /CRACKDOWN lock/);
     else validate(state, switchOff);
@@ -153,6 +157,7 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   assert.equal(s.macro.politicalCapital, 5);
   const carried = carryForward(open);
   assert.throws(() => validate(s, carried), /over-budget/);
+  assert.ok(decreePcCost(hearing) <= calculateTurnBudget(s, carried).remainingPC);
   assert.ok(calculateTurnBudget(s, carried).blockingReasons.some(reason => reason.includes('الحدود')));
   for (const extra of [{ populistGrant: true }, { activePoliticalActions: [sweep, hearing] }, { activePoliticalActions: [hearing, sweep] }]) {
     const d = { ...carried, ...extra };

@@ -341,9 +341,10 @@
                       <button
                         type="button"
                         onclick={() => handleCancelItem(item)}
+                        disabled={item.locked}
                         aria-label={`${item.cancelLabel ?? 'إلغاء'}: ${item.title}`}
                         title={item.cancelLabel ?? 'إلغاء'}
-                        class="pressable flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center border border-transparent bg-transparent text-[var(--c-muted)] transition-colors hover:border-[var(--c-neg)] hover:bg-[var(--c-ev-bg)] hover:text-[var(--c-neg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
+                        class="pressable flex h-11 w-11 min-h-11 min-w-11 shrink-0 items-center justify-center border border-transparent bg-transparent text-[var(--c-muted)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed hover:border-[var(--c-neg)] hover:bg-[var(--c-ev-bg)] hover:text-[var(--c-neg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                       >
                         <GameIcon name="cross-mark" cls="h-3.5 w-3.5 shrink-0" />
                       </button>

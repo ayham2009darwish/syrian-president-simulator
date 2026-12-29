@@ -19,20 +19,7 @@ export interface PoliticalDecreeItem {
   effectsAr: Array<{ text: string; tone: 'good' | 'bad'; scope: 'national' | 'local' }>;
 }
 
-export const DECREE_PC_COSTS: Record<string, number> = {
-  ANTI_CORRUPTION_COMMISSION: 15,
-  PROPERTY_RESTITUTION_PORTAL: 10,
-  SMUGGLING_BORDER_SWEEP: 12,
-  TRIBAL_CUSTOMS_COUNCIL: 8,
-  CABINET_HEARING: 0,
-  UNITY_SPEECH: 0,
-  OPPOSITION_SEATS: 0,
-  MARTIAL_LAW: 0,
-  REPUDIATE_IRAN_INFORMAL: -6,
-  REPUDIATE_IRAN_FORMAL: -12,
-  REPUDIATE_RUSSIA: -10,
-  REPUDIATE_PARIS: -8,
-};
+export { POLITICAL_COST as DECREE_PC_COSTS } from '../../engine/governance';
 
 export function iranRepudiation(couponUSD: number): PoliticalDecreeItem {
   return {

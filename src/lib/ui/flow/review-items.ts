@@ -1,3 +1,4 @@
+import { activeFacilityLocks } from '../../engine/facilities';
 import { FINANCING_COST } from '../../engine/financing';
 import { MARTIAL_LAW } from '../../engine/governance';
 import { martialSummary, oppositionDecree } from '../panels/shared';
@@ -31,6 +32,7 @@ export interface ReviewTrayItem {
   costTone?: ReviewValueTone;
   note?: string;
   cancelLabel?: string;
+  locked?: boolean;
   onJump: () => void;
   onCancel: () => void;
 }
@@ -488,6 +490,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   }
 
   if (draft.dieselSmuggling !== 'STANDARD') {
+    const lock = activeFacilityLocks(game, draft);
     const label =
       draft.dieselSmuggling === 'CRACKDOWN'
         ? 'حملة أمنية صارمة ومصادرة الصهاريج'
@@ -495,6 +498,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     governanceItems.push({
       id: 'dieselSmuggling',
       section: 'decrees',
+      locked: lock.dieselLocked,
+      note: lock.dieselLocked ? `سياسة ملزمة بشرط التسهيل. الأدوار المتبقية ${lock.dieselTurnsLeft}.` : undefined,
       title: `مكافحة تهريب المحروقات: ${label}`,
       costText: draft.dieselSmuggling === 'CRACKDOWN' ? 'حملة' : 'تساهل',
       costTone: 'muted',
