@@ -49,9 +49,9 @@ export const MAP_MODES: MapMode[] = [
     icon: 'power-generator',
     unitAr: 'س/يوم',
     legend: [
-      { label: '9س+', color: 'var(--map-sev-0)' },
-      { label: '7–8س', color: 'var(--map-sev-1)' },
-      { label: '5–6س', color: 'var(--map-sev-2)' },
+      { label: '> 8س', color: 'var(--map-sev-0)' },
+      { label: '(6, 8]س', color: 'var(--map-sev-1)' },
+      { label: '(4, 6]س', color: 'var(--map-sev-2)' },
       { label: '≤ 4س', color: 'var(--map-sev-3)' },
     ],
   },
@@ -223,7 +223,7 @@ export function modeSeverity(node: GovernorateNode | undefined, mode: MapModeId)
   }
   switch (mode) {
     case 'power': {
-      const hours = governoratePowerHours(node);
+      const hours = modeValue(node, 'power');
       const fill = interpolatedFill(
         piecewiseNorm(hours, [
           [14, 0],

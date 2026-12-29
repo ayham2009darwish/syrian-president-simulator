@@ -64,10 +64,7 @@ export function computePlayfieldInsets(
     const top = Math.max(60, (modeBarH > 0 ? modeBarH : 44) + 16);
     const left = landscapeSheetLeft > 0 ? landscapeSheetLeft + 24 : 28;
     const right = landscapeSheetRight > 0 ? landscapeSheetRight + 24 : 20;
-    const hasSheet = landscapeSheetLeft > 0 || landscapeSheetRight > 0;
-    const bottom = hasSheet
-      ? Math.max(44, legendH > 0 ? legendH + 16 : 44)
-      : 20;
+    const bottom = Math.max(20, legendH + 20);
     return { left, right, top, bottom };
   }
   // Desktop: leave room at the top for the mode bar and at the bottom for the legend bar.

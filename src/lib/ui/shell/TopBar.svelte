@@ -16,7 +16,8 @@
 
   let layout = $derived($shellLayout);
   let width = $state(0);
-  let isPortrait = $derived(layout === 'phone-p' || (layout === 'phone-l' && width < 600));
+  let isPortrait = $derived(layout === 'phone-p' || (layout === 'phone-l' && width < 500));
+  let compact = $derived(isPortrait || (layout === 'phone-l' && width < 670));
   let isLandscape = $derived(layout === 'phone-l');
 
   let p = $derived($projectedTurnStore);
@@ -246,8 +247,8 @@
         </span>
       </div>
 
-      <div class="stats-bar grid min-w-0 flex-1 grid-cols-6">
-        {#each primary as stat (stat.id)}
+      <div class="stats-bar grid min-w-0 flex-1 {compact ? 'grid-cols-4' : 'grid-cols-6'}">
+        {#each primary.slice(0, compact ? 4 : 6) as stat (stat.id)}
           <StatCapsule
             {stat}
             {layout}
@@ -403,7 +404,7 @@
       <span class="text-[11px] font-medium text-[var(--c-muted)]">التوقّع بعد إنهاء الدور</span>
     </div>
     <div class="scroll-area max-h-[62vh] space-y-1.5 overflow-y-auto p-2">
-      {#if isPortrait}
+      {#if compact}
         {#each primary.slice(4) as stat (stat.id)}
           {@const hasArabic = /[\u0600-\u06FF]/.test(stat.suffix)}
           <button

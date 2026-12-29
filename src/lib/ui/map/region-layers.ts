@@ -55,7 +55,7 @@ export function regionalMap(id: string, game: GameState) {
   if (!item) return;
   const values = Object.values(game.governorates).map(g=>{
     const value = item.read(g,game);
-    const level = value === undefined ? 0 : item.level(value);
+    const level = value === undefined ? 0 : item.level(Math.round(value));
     const badge = {value:value === undefined ? '—' : String(Math.round(value)), suffix:value !== undefined && item.unit==='%'?'%':''};
     const severity = {level,fill:value === undefined ? 'var(--c-panel)' : SEVERITY_FILLS[level],
       tone:'var(--c-text)',isCrisis:false};
