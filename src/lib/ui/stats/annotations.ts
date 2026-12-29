@@ -1,3 +1,4 @@
+import { getFacilityDef } from '../../engine/facilities';
 import { ALL_EVENTS } from '../../engine/deck';
 import { sectors } from '../../engine/development';
 import type { Observation } from '../../engine/economy';
@@ -14,8 +15,27 @@ const labels: Record<string, string> = {
   powerBoostGovId: 'تعزيز التغذية', credit: 'الائتمان', gridCapExUSD: 'الشبكة', taxes: 'الضرائب',
 };
 
-function directives(d: TurnDirectives, name: (id: string) => string) {
+function directives(d: TurnDirectives, name: (id: string) => string, game: Campaign['game']) {
   const notes: string[] = [];
+  notes.push('السويداء · ' + {
+    HISTORIC_ACCORD: 'الاتفاق التاريخي', LOCAL_VOUCHERS: 'القسائم المحلية',
+    UNCONDITIONAL_AID: 'مساعدات غير مشروطة', BLOCKADE: 'الحصار',
+  }[d.southernPolicy]);
+  notes.push('حدود الجولان · ' + {
+    RESTRAINT: 'ضبط النفس', LOCAL_GENDARMERIE: 'الدرك المحلي',
+    DEPLOY_ARMOR: 'نشر المدرعات', UN_LIAISON: 'التنسيق مع الأمم المتحدة',
+  }[d.golanBorderStance]);
+  if (d.dieselSmuggling) notes.push('تهريب المازوت · ' + {
+    PERMISSIVE: 'تساهل', STANDARD: 'رقابة اعتيادية', CRACKDOWN: 'رقابة مشددة',
+  }[d.dieselSmuggling]);
+  notes.push(d.propertyRestitution === 'MONETIZE_AS_STATE_LAND' ? 'بيع الأراضي لحساب الدولة' : 'ردّ الملكيات للاجئين');
+  if (d.officialRateAdjustment) notes.push('طلب تعديل السعر الرسمي · ' + d.officialRateAdjustment);
+  for (const [id, decision] of Object.entries(d.oligarchDecisions)) {
+    const asset = game.confiscatedAssets.find(a => a.id === id);
+    notes.push((asset?.titleAr ?? 'أصل مصادر') + ' · ' + {
+      SETTLEMENT_80_20: 'تسوية', NATIONALIZE_SOE: 'تأميم', FOREIGN_LIQUIDATION: 'تصفية خارجية',
+    }[decision]);
+  }
   if (d.construction) notes.push(sectors[d.construction.sector]?.name + ' · ' + name(d.construction.province));
   if (d.partner) notes.push((d.terminateDeal ? 'إنهاء الاتفاق مع ' : 'التعاون مع ') + partners[d.partner]);
   if (d.credit) notes.push('ائتمان · ' + creditNames[d.credit]);
@@ -24,14 +44,18 @@ function directives(d: TurnDirectives, name: (id: string) => string) {
   if (d.dollarAuctionUSD) notes.push('مزاد ' + valueText(d.dollarAuctionUSD, true) + ' دولار');
   if (d.deminingPriorityId) notes.push('إزالة الألغام · ' + name(d.deminingPriorityId));
   if (d.powerBoostGovId) notes.push('تعزيز التغذية · ' + name(d.powerBoostGovId));
-  if (d.provincialProjects.length) notes.push('مشاريع محلية · ' + d.provincialProjects.length);
+  for (const id of d.provincialProjects) {
+    const project = Object.values(game.governorates).find(g => g.strategicProject.id === id);
+    notes.push('مشروع · ' + (project?.strategicProject.titleAr ?? 'مشروع محلي'));
+  }
   if (d.workforceStrategy && d.workforceStrategy !== 'MAINTAIN') notes.push({
     ABSORB_MILITIAS: 'دمج المقاتلين', PRUNE_CIVIL_SERVICE: 'تقليص الموظفين',
     RETIRE: 'تقاعد', RETRAIN: 'إعادة تأهيل', RECRUIT: 'توظيف',
   }[d.workforceStrategy]);
-  if (d.signedLoanIds.length) notes.push('قروض جديدة');
-  if (d.signedFacilityIds.length) notes.push('تسهيلات جديدة');
-  if (d.executedMortgageIds.length) notes.push('رهن أصول');
+  const loanName = (id: string) => game.foreignLoans.find(loan => loan.id === id)?.titleAr ?? 'قرض خارجي';
+  for (const id of d.signedLoanIds) notes.push('قرض جديد · ' + loanName(id));
+  for (const id of d.signedFacilityIds) notes.push('تسهيلات · ' + (getFacilityDef(id)?.titleAr ?? 'تمويل'));
+  for (const id of d.executedMortgageIds) notes.push('رهن · ' + (game.sovereignMortgages.find(m => m.id === id)?.assetNameAr ?? 'أصل'));
   if (d.extraDebtRepaymentUSD) notes.push('سداد مبكر ' + valueText(d.extraDebtRepaymentUSD, true) + ' دولار');
   if (d.corporateTaxRate !== 22) notes.push('ضريبة الشركات ' + d.corporateTaxRate + '%');
   if (d.telecomExciseRate !== 15) notes.push('رسم الاتصالات ' + d.telecomExciseRate + '%');
@@ -48,7 +72,7 @@ function directives(d: TurnDirectives, name: (id: string) => string) {
   if (d.wheatProcurement === 'SUBSIDIZED_LOW') notes.push('خفض سعر شراء القمح');
   if (d.remittanceCaptureSpread !== 10) notes.push('هامش الحوالات ' + d.remittanceCaptureSpread + '%');
   if (d.nassibTransitFeeUSD !== 450) notes.push('رسم معبر نصيب ' + d.nassibTransitFeeUSD + ' دولار');
-  if (d.terminatedLoanIds?.length) notes.push('إنهاء قروض');
+  for (const id of d.terminatedLoanIds ?? []) notes.push('إنهاء · ' + loanName(id));
   if (d.expatriateBrainGainIncentive) notes.push('حوافز عودة الكفاءات');
   if (d.importMaterials === false) notes.push('تعليق استيراد المواد');
   if (d.maintainAssets === false) notes.push('تعليق صيانة المنشآت');
@@ -70,7 +94,7 @@ export function annotations(row: Observation, campaign: Campaign): string[] {
     if (turn !== row.turn) return;
     if (action.kind === 'turn') {
       foundTurn = true;
-      notes.push(...directives(action.directives, name));
+      notes.push(...directives(action.directives, name, campaign.game));
       return;
     }
     const card = ALL_EVENTS.find(c => c.id === action.eventId);

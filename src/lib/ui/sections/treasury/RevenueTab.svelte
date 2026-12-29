@@ -1,19 +1,11 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
-  import { gameStore } from '../../../stores/game-store';
-  import { draftStore } from '../../../stores/draft-store';
+  import { draftStore, projectedTurnStore, projectedTransactionsStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
   import FxChip from '../../kit/FxChip.svelte';
   import GroupDivider from '../../kit/GroupDivider.svelte';
   import Lever from '../../kit/Lever.svelte';
   import { buildFilteredDisplayRows, flipDuration } from '../../kit/reorder';
-  import {
-    REMITTANCE_POOL_USD,
-    previewComplianceRate,
-    previewCorporateTaxSYP,
-    previewTelecomExciseSYP,
-    previewTransitRevenueUSD,
-  } from '../../panels/shared';
   import { isSectionOptionRelated } from '../../shell/section-nav';
 
   type RevenueKey =
@@ -46,25 +38,14 @@
     )
   );
 
-  let complianceRate = $derived(previewComplianceRate($gameStore));
-  let corporateTaxB = $derived(
-    previewCorporateTaxSYP($draftStore.corporateTaxRate, complianceRate) / 1_000_000_000
-  );
-  let telecomExciseB = $derived(
-    previewTelecomExciseSYP($draftStore.telecomExciseRate) / 1_000_000_000
-  );
-  let transitRevenueM = $derived(
-    previewTransitRevenueUSD(
-      $draftStore.nassibTransitFeeUSD,
-      $gameStore.governorates['daraa']?.nassibRevenueCapturePct ?? 32,
-      complianceRate
-    ) / 1_000_000
-  );
-  let remittanceCapturedM = $derived(
-    $draftStore.remittanceCaptureSpread <= 15
-      ? Math.round((REMITTANCE_POOL_USD * ($draftStore.remittanceCaptureSpread / 100)) / 1_000_000)
-      : Math.round(150 + ($draftStore.remittanceCaptureSpread - 15) * 8.5)
-  );
+  function receipts(category: 'corporate' | 'telecom' | 'transit' | 'remittances') {
+    return $projectedTransactionsStore.find(t => t.category === category)?.amount ?? 0;
+  }
+  let complianceRate = $derived($projectedTurnStore.taxCompliancePct.projected / 100);
+  let corporateTaxB = $derived(receipts('corporate') / 1e9);
+  let telecomExciseB = $derived(receipts('telecom') / 1e9);
+  let transitRevenueM = $derived(receipts('transit') / 1e6);
+  let remittanceCapturedM = $derived(receipts('remittances') / 1e6);
 </script>
 
 <div class="flex flex-col gap-2" role="tabpanel" aria-label="الإيرادات">
@@ -150,14 +131,14 @@
           dimmed={Boolean(selectedStat) && !row.related}
         >
           {#snippet chips()}
-            <FxChip text={`+$${Math.round(transitRevenueM)}M دولار/دور`} tone="good" />
+            <FxChip text={`+$${transitRevenueM.toFixed(2)}M دولار/دور`} tone="good" />
             <FxChip
-              text={$draftStore.nassibTransitFeeUSD > 600 ? 'قد يخفض تدفق الشاحنات' : 'حركة ترانزيت نشطة'}
-              tone={$draftStore.nassibTransitFeeUSD > 600 ? 'bad' : 'good'}
+              text={transitRevenueM > 0 ? 'إيراد معبر نصيب' : 'لا إيراد متوقع'}
+              tone={transitRevenueM > 0 ? 'good' : 'neutral'}
             />
           {/snippet}
           {#snippet explainer()}
-            تعرفة ${$draftStore.nassibTransitFeeUSD} على الشاحنات الأجنبية بكافة المنافذ والمعابر الحدودية لتعظيم عوائد النقد الأجنبي المباشرة ($) للخزينة.
+            تعرفة ${$draftStore.nassibTransitFeeUSD} على الشاحنات الأجنبية في معبر نصيب لتعظيم عوائد النقد الأجنبي المباشرة ($) للخزينة.
           {/snippet}
         </Lever>
       {:else if row.item === 'remittanceCaptureSpread'}

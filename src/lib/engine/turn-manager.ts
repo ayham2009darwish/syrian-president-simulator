@@ -1017,9 +1017,10 @@ function summarizeProjection(
     current: number,
     nextVal: number,
     positiveIsBeneficial: boolean,
-    threshold = 0.01
+    threshold = 0.01,
+    tenths = false
   ): ProjectedStat {
-    const delta = nextVal - current;
+    const delta = tenths ? (Math.round(nextVal * 10) - Math.round(current * 10)) / 10 : nextVal - current;
     const pctChange = current !== 0 ? (delta / Math.abs(current)) * 100 : 0;
     const isChanged = Math.abs(delta) >= threshold;
     const isBeneficial = positiveIsBeneficial ? delta > 0 : delta < 0;
@@ -1094,7 +1095,7 @@ function summarizeProjection(
       currentState.macro.dailyPowerHours,
       projected.macro.dailyPowerHours,
       true,
-      0.1
+      0.1, true
     ),
     civicTrust: makeStat(
       currentState.macro.civicTrust,

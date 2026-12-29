@@ -586,7 +586,11 @@
                         المسار قبل نفاد الاحتياطي
                       </td>
                       <td dir="ltr" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold text-[var(--c-text)]">
-                        ~{audit.runwayTurnsEstimate ?? 99} <bdi dir="rtl">دوراً</bdi>
+                        {#if audit.netUSDDelta >= 0}
+                          <bdi dir="rtl">لا استنزاف صافياً</bdi>
+                        {:else}
+                          {audit.runwayTurnsEstimate === 99 ? '99+' : audit.runwayTurnsEstimate} <bdi dir="rtl">دوراً</bdi>
+                        {/if}
                       </td>
                     </tr>
                     <tr>
@@ -714,10 +718,15 @@
                     <tbody>
                       <tr>
                         <td class="w-[52%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-[var(--c-muted)]">
-                          غطاء النقد الأجنبي
+                          الاحتياطي وفق صافي الاستنزاف
                         </td>
-                        <td dir="ltr" class="num w-[48%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold {audit.runwayMonths <= 3.0 ? 'text-[var(--c-neg)]' : audit.runwayMonths <= 6.0 ? 'text-[var(--c-accent)]' : 'text-[var(--c-pos)]'}">
-                          {audit.runwayMonths} <bdi dir="rtl">شهراً {audit.runwayMonths <= 3.0 ? '[خطر]' : '[مستقر]'}</bdi>
+                        <td dir="ltr" class="num w-[48%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold {audit.runwayAlertTier === 'CRITICAL' ? 'text-[var(--c-neg)]' : audit.runwayAlertTier === 'WARNING' ? 'text-[var(--c-accent)]' : 'text-[var(--c-pos)]'}">
+                          {#if audit.netUSDDelta >= 0}
+                            <bdi dir="rtl">لا استنزاف صافياً</bdi>
+                          {:else}
+                            {audit.runwayMonths === 99 ? '99+' : audit.runwayMonths}
+                            <bdi dir="rtl">شهراً {audit.runwayAlertTier === 'CRITICAL' ? '[خطر]' : audit.runwayAlertTier === 'WARNING' ? '[تحذير]' : '[مستقر]'}</bdi>
+                          {/if}
                         </td>
                       </tr>
                       <tr>

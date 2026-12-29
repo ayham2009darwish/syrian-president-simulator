@@ -113,8 +113,10 @@ export function buildTurnHeadlines(state: GameState): HeadlineCard[] {
     kicker: 'الاقتصاد · الأول',
     title: `الاحتياطي الأجنبي ${reservesVerb} ${ltrIsolate(formatMillionUSD(macro.reservesUSD))} مليون دولار`,
     body:
-      `صافي التغيّر ${ltrIsolate(signedMillionUSD(audit.netUSDDelta))} هذا الدور، والغطاء يكفي ` +
-      `${audit.runwayMonths.toFixed(1)} شهراً من الاستيراد.${debtServiceLine}`,
+      `صافي التغيّر ${ltrIsolate(signedMillionUSD(audit.netUSDDelta))} هذا الدور. ` +
+      (audit.netUSDDelta >= 0 ? 'لا استنزاف صافياً للاحتياطي.' :
+        `يكفي الاحتياطي ${audit.runwayMonths === 99 ? '٩٩ شهراً أو أكثر' : audit.runwayMonths.toFixed(1) + ' شهراً'} بمعدل الاستنزاف الصافي الحالي.`) +
+      debtServiceLine,
     delta: signedMillionUSD(audit.netUSDDelta),
     note: reservesPercent,
     tone: toneForDelta(audit.netUSDDelta),

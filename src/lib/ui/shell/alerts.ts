@@ -51,15 +51,15 @@ export function buildShellAlerts(
     });
   }
 
-  // 2. FX reserves runway under four months.
+  // 2. FX reserves net drain, using the same inclusive bands as the receipt.
   const runway = preview.runwayMonthsEstimated;
-  if (runway < 4) {
+  if (runway <= 6) {
     list.push({
       id: 'reserves-runway',
-      severity: runway < 2 ? 'high' : 'warn',
+      severity: runway <= 3 ? 'high' : 'warn',
       icon: 'coins',
       title: 'الاحتياطي على وشك النفاد',
-      detail: `يكفي ${runway} شهراً من الاستيراد — الإفلاس السيادي يقترب`,
+      detail: `يكفي ${runway} شهراً بمعدل الاستنزاف الصافي المتوقع`,
       run: () => openSection('emergency'),
     });
   }

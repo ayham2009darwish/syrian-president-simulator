@@ -608,7 +608,7 @@ export const BASELINE_GOVERNORATES: Record<string, GovernorateNode> = {
       costPoliticalCapital: 20,
       recurringRevenueSYPPerTurn: 400_000_000,
       isExecuted: false,
-      effectDescriptionAr: 'رفع اندماج السويداء بـ 40%، خفض احتمال الانفصال إلى 4%، إنهاء حصار الطرق، وخفض مؤشر الشغب بـ 20 نقطة.',
+      effectDescriptionAr: 'تحسّن اندماج السويداء بما يصل إلى ٤٠ نقطة. يتوقف خطر الانفصال على السياسة الجنوبية. يعرض الجدول الأثر المتوقع مع قراراتك.',
       prriDelta: -20,
       damageRepairedUSD: 120_000_000,
       blackoutHoursDelta: -4,

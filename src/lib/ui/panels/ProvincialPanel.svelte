@@ -2,7 +2,7 @@
   import { specializations } from '../../engine/demography';
   import { regionalLayers } from '../map/region-layers';
   import { LOCAL_GRID } from '../../engine/energy';
-  import { quoteRepair } from '../../engine/provincial-capital';
+  import { projectEffects } from './project-effects';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
   import { signedSouthernAccord } from '../../engine/southern-accord';
@@ -51,118 +51,8 @@
     projectDetailsOpen = false;
   });
 
-  // Before/after stat rows for the strategic-project table (mirrors engine clamps).
-  let projectEffectRows = $derived.by(() => {
-    const p = node?.strategicProject;
-    if (!node || !p) return [];
-    const rows: { label: string; before: string; after: string; delta: string; good: boolean }[] = [];
-    const f1 = (v: number) => String(Math.round(v * 10) / 10);
-    const signed = (v: number) => (v > 0 ? `+${v}` : `${v}`);
-    rows.push({
-      label: 'الاحتقان',
-      before: `${Math.round(node.prri)}`,
-      after: `${Math.max(0, Math.round(node.prri + p.prriDelta))}`,
-      delta: signed(p.prriDelta),
-      good: p.prriDelta <= 0,
-    });
-    rows.push({
-      label: 'التقنين سا/يوم',
-      before: f1(node.dailyBlackoutHours),
-      after: f1(Math.max(0, node.dailyBlackoutHours + p.blackoutHoursDelta)),
-      delta: signed(Math.max(-node.dailyBlackoutHours, p.blackoutHoursDelta)),
-      good: p.blackoutHoursDelta <= 0,
-    });
-    if (p.mineClearancePct > 0) {
-      rows.push({
-        label: 'الألغام %',
-        before: f1(node.mineSaturationPct),
-        after: f1(Math.max(0, node.mineSaturationPct - p.mineClearancePct)),
-        delta: `-${p.mineClearancePct}`,
-        good: true,
-      });
-    }
-    if (p.damageRepairedUSD > 0 && !p.isExecuted) {
-      const repair = quoteRepair(node, p.damageRepairedUSD);
-      rows.push({
-        label: 'الضرر $B',
-        before: (node.unrepairedDamageUSD / 1e9).toFixed(2),
-        after: (repair.remainingUSD / 1e9).toFixed(2),
-        delta: `-${(repair.repairedUSD / 1e9).toFixed(2)}`,
-        good: true,
-      });
-      rows.push({
-        label: 'تعافي الخدمات %',
-        before: f1(node.reconstructionScore * 100),
-        after: f1(repair.recovery * 100),
-        delta: signed(Number(((repair.recovery - node.reconstructionScore) * 100).toFixed(1))),
-        good: true,
-      });
-    }
-    if ((p.recurringRevenueSYPPerTurn ?? 0) > 0) {
-      rows.push({
-        label: 'إيراد متكرر/دور',
-        before: '—',
-        after: `+${((p.recurringRevenueSYPPerTurn ?? 0) / 1e9).toFixed(2)}B`,
-        delta: '',
-        good: true,
-      });
-    }
-    if ((p.wheatImportSavingsUSD ?? 0) > 0) {
-      rows.push({
-        label: 'فاتورة القمح',
-        before: '—',
-        after: `-$${(p.wheatImportSavingsUSD ?? 0) / 1e6}M دائمة`,
-        delta: '',
-        good: true,
-      });
-    }
-    if (p.sectarianAnxietyDelta) {
-      rows.push({
-        label: 'القلق الطائفي',
-        before: `${Math.round(node.sectarianAnxiety)}`,
-        after: `${Math.max(0, Math.round(node.sectarianAnxiety + (p.sectarianAnxietyDelta ?? 0)))}`,
-        delta: signed(p.sectarianAnxietyDelta ?? 0),
-        good: (p.sectarianAnxietyDelta ?? 0) <= 0,
-      });
-    }
-    if (p.tribalRageDelta && node.tribalRageIndex !== undefined) {
-      rows.push({
-        label: 'الغضب العشائري',
-        before: `${Math.round(node.tribalRageIndex)}`,
-        after: `${Math.max(0, Math.round(node.tribalRageIndex + (p.tribalRageDelta ?? 0)))}`,
-        delta: signed(p.tribalRageDelta ?? 0),
-        good: (p.tribalRageDelta ?? 0) <= 0,
-      });
-    }
-    if (p.golanTensionDelta && node.golanTensionIndex !== undefined) {
-      rows.push({
-        label: 'توتر الجولان',
-        before: `${Math.round(node.golanTensionIndex)}`,
-        after: `${Math.max(0, Math.min(100, node.golanTensionIndex + (p.golanTensionDelta ?? 0)))}`,
-        delta: signed(p.golanTensionDelta ?? 0),
-        good: (p.golanTensionDelta ?? 0) <= 0,
-      });
-    }
-    if (p.suwaydaIntegrationBonus && node.suwaydaIntegrationIndex !== undefined) {
-      rows.push({
-        label: 'اندماج السويداء',
-        before: `${Math.round(node.suwaydaIntegrationIndex)}`,
-        after: `${Math.min(100, Math.round(node.suwaydaIntegrationIndex + (p.suwaydaIntegrationBonus ?? 0)))}`,
-        delta: `+${p.suwaydaIntegrationBonus ?? 0}`,
-        good: true,
-      });
-    }
-    if (p.skilledLaborBonus) {
-      rows.push({
-        label: 'الكفاءات',
-        before: node.skilledLaborCount.toLocaleString('en-US'),
-        after: (node.skilledLaborCount + (p.skilledLaborBonus ?? 0)).toLocaleString('en-US'),
-        delta: `+${(p.skilledLaborBonus ?? 0).toLocaleString('en-US')}`,
-        good: true,
-      });
-    }
-    return rows;
-  });
+  let projectEffectRows = $derived(projectDetailsOpen && node
+    ? projectEffects($gameStore, $draftStore, node.id) : []);
 
   // Swipe left/right on the unit-card header (RTL-aware, pan-y safe).
   let swipeStartX: number | null = null;
@@ -535,7 +425,7 @@
             <div class="pd-project-row flex flex-col">
               <ActionRow
                 title={node.strategicProject.titleAr}
-                description={node.strategicProject.effectDescriptionAr}
+                description={`الأثر المستهدف قبل احتساب القيود — ${node.strategicProject.effectDescriptionAr}`}
                 cost={projectGrantOffsetUSD > 0
                   ? `-$${projectNetUSD / 1_000_000}M`
                   : `-$${node.strategicProject.costUSD / 1_000_000}M`}
@@ -599,11 +489,14 @@
                   <p class="text-[12px] leading-[1.45] text-[var(--c-text-2)]">
                     {node.strategicProject.solutionDescriptionAr}
                   </p>
+                  <p class="text-xs leading-relaxed">
+                    مقارنة نهاية الدور مع ثبات بقية القرارات. قد يتغير الأثر بفعل التمويل والقيود المحلية.
+                  </p>
                   <div class="border border-[var(--c-line)] bg-[var(--c-panel)]">
                     <div class="grid grid-cols-[1fr_auto_auto] gap-2 bg-[var(--c-strip)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--c-muted)]">
                       <span>البند</span>
-                      <span class="num">قبل</span>
-                      <span class="num">بعد</span>
+                      <span class="num">دونه</span>
+                      <span class="num">معه</span>
                     </div>
                     {#each projectEffectRows as eRow}
                       <div class="grid grid-cols-[1fr_auto_auto] items-baseline gap-2 border-t border-[var(--c-line)] px-2.5 py-1 text-[12px]">
@@ -613,6 +506,8 @@
                           {eRow.after}{#if eRow.delta} <span class="text-[11px]">({eRow.delta})</span>{/if}
                         </span>
                       </div>
+                    {:else}
+                      <p class="p-2 text-sm">يتعذّر تنفيذ المشروع بالموارد المتاحة لهذه المسوّدة.</p>
                     {/each}
                   </div>
                 </div>
