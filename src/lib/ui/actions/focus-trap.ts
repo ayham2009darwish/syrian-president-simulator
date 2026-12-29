@@ -9,7 +9,7 @@
  * an aria-label on the dialog element.
  */
 const FOCUSABLE =
-  'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
+  'a[href], area[href], summary, input:not([disabled]):not([type="hidden"]), select:not([disabled]), ' +
   'textarea:not([disabled]), button:not([disabled]), iframe, object, embed, ' +
   '[contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
@@ -46,7 +46,8 @@ export function focusTrap(
     const own = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
       isVisibleFocusable
     );
-    if (typeof document === 'undefined') return own;
+    // A native modal makes everything outside it implicitly inert.
+    if (typeof document === 'undefined' || node.matches('dialog[open]')) return own;
     const exemptRoots = Array.from(
       document.querySelectorAll<HTMLElement>('[data-focus-trap-exempt]')
     );

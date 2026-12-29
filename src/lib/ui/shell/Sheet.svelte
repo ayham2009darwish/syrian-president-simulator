@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { Snippet } from 'svelte';
+  import { tourActive } from '../guide-tour';
   import { focusTrap } from '../actions/focus-trap';
   import { fx } from '../fx/feedback';
   import GameIcon from '../GameIcon.svelte';
@@ -320,7 +321,7 @@
   {/if}
 
   <div
-    use:focusTrap={{ enabled: isPhone }}
+    use:focusTrap={{ enabled: isPhone && !$tourActive }}
     data-sheet-root
     role="dialog"
     aria-modal={isPhone ? 'true' : undefined}

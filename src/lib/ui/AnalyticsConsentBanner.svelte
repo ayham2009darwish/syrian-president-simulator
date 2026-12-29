@@ -1,5 +1,6 @@
 <script lang="ts">
   import { analyticsStore } from '../stores/analytics-store';
+  import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
   import { tourActive } from './guide-tour';
   import { fx } from './fx/feedback';
@@ -21,7 +22,7 @@
   let visible = $derived(
     !suppressInAutomatedPlay &&
       inline === ($uiStore.isSettingsOpen && !isDesktop) &&
-      ($uiStore.isSettingsOpen || $uiStore.turnFlowStage === 'closed') &&
+      ($uiStore.isSettingsOpen || ($uiStore.turnFlowStage === 'closed' && !$gameStore.activeEvents.length)) &&
       $analyticsStore.consent === 'unset' &&
       !($uiStore.isSettingsOpen && $settingsMenuSubView !== 'main') &&
       !$uiStore.isAboutOpen &&

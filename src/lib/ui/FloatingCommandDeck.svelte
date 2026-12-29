@@ -213,17 +213,11 @@
 
   function openAbout(): void {
     fx('tap');
-    if ($uiStore.hasStartedGame) {
-      closeSettings(false);
-    }
     uiStore.setAboutOpen(true);
   }
 
   function openRecordsFromMenu(): void {
     fx('tap');
-    if ($uiStore.hasStartedGame) {
-      closeSettings(false);
-    }
     uiStore.openRecords('achievements');
   }
 
