@@ -1,6 +1,7 @@
 <script lang="ts">
   import { publicDebt } from '../engine/public-debt';
   import { SCORE_VERSION } from '../engine/national-score';
+  import PhoenixGoals from './stats/PhoenixGoals.svelte';
   import { onMount } from 'svelte';
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
@@ -171,6 +172,7 @@
         <!-- Ruled historical retrospective narrative -->
         <div class="mt-5 space-y-5 text-start text-[var(--c-text)] phone-l:mt-3.5 phone-l:space-y-3.5">
           {#if ending.scoreVersion === SCORE_VERSION}
+            <PhoenixGoals handover />
             <NationalScore />
             <CenturyProjection />
           {:else}

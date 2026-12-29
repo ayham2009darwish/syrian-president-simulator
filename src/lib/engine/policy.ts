@@ -1,4 +1,5 @@
 import type { Difficulty, GameState, TurnDirectives } from './types';
+import { difficultyRules } from './difficulty';
 import { BASELINE_MINISTRIES } from './constants';
 
 export const difficultyNames = {
@@ -22,7 +23,7 @@ export type Credit = keyof typeof creditNames;
 export const cap = (v: number, lo = 0, hi = 100) => Math.min(hi, Math.max(lo, v));
 export function setDifficulty(s: GameState, level: Difficulty) {
   s.difficulty = level;
-  const adjustment = {sandbox: 30, easy: 12, normal: 0, hard: -6, realistic: -10}[level];
+  const { adjustment } = difficultyRules[level];
   s.macro.reservesUSD = Math.round(s.macro.reservesUSD * (1 + adjustment / 50));
   for (const m of Object.values(s.ministries)) m.competence = cap(m.competence + adjustment);
 }

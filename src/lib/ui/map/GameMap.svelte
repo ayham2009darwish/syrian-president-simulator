@@ -37,6 +37,7 @@
     VIEW_H,
     VIEW_W,
   } from './map-viewport';
+  import { placeBadge, rectsOverlap, type RectBox } from './badge-placement';
   import { focusGovernorate, mapFocus } from './map-focus';
   import type { GovernorateNode } from '../../engine/types';
 
@@ -528,22 +529,6 @@
   });
 
   // ── Province markers ───────────────────────────────────────────────────────
-  interface RectBox {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
-  }
-
-  function rectsOverlap(a: RectBox, b: RectBox, pad = 0): boolean {
-    return (
-      a.left - pad < b.right &&
-      a.right + pad > b.left &&
-      a.top - pad < b.bottom &&
-      a.bottom + pad > b.top
-    );
-  }
-
   function overlapArea(a: RectBox, b: RectBox): number {
     const dx = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
     const dy = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
@@ -597,6 +582,8 @@
     labelDx: number;
     labelAbove: boolean;
     badgeRect: RectBox;
+    anchorX: number;
+    anchorY: number;
   }
 
   let markers = $derived.by<Marker[]>(() => {
@@ -607,12 +594,7 @@
     const cy = boxH / 2;
     const currentMode = mode;
     const mMetrics = desktopBadgeMetrics;
-    // Slight nudge on phones keeps the tight southern cluster legible at rest,
-    // and fades out automatically when event focus zooms in.
-    const nudgeScale =
-      layout === 'desktop'
-        ? 0
-        : Math.max(0, Math.min(1, (baseFit.fitZoom * 1.65 - zoom) / (baseFit.fitZoom * 0.65)));
+    const occupied: RectBox[] = [];
     const sheetBottom =
       layout === 'phone-p' && provinceSheetH > 0 ? boxH - provinceSheetH : boxH;
     const legendReserved = showLegend && activeLegendH > 0 ? activeLegendH + 12 : 8;
@@ -625,16 +607,8 @@
       const node = $gameStore.governorates[gov.id];
       const baseX = offsetX + gov.center[0] * baseScale;
       const baseY = offsetY + gov.center[1] * baseScale;
-      const rawNudge =
-        gov.id === 'quneitra'
-          ? { x: 4, y: -6 }
-          : gov.id === 'daraa'
-            ? { x: 8, y: 14 }
-            : gov.id === 'as_suwayda'
-              ? { x: 10, y: 5 }
-              : { x: 0, y: 0 };
-      const x = cx + (baseX - cx) * zoom + panX + rawNudge.x * nudgeScale;
-      const y = cy + (baseY - cy) * zoom + panY + rawNudge.y * nudgeScale;
+      const anchorX = cx + (baseX - cx) * zoom + panX;
+      const anchorY = cy + (baseY - cy) * zoom + panY;
       const badge = node ? regional?.byId[node.id]?.badge ?? modeBadge(node, currentMode) : { value: '—', suffix: '' };
       const sev = regional?.byId[gov.id]?.severity ?? modeSeverity(node, currentMode);
       const isSelected = !focusedGovId && selectedId === gov.id;
@@ -645,18 +619,23 @@
       const isHovered = !focusedGovId && hoveredId === gov.id;
       const nameAr = node?.nameAr ?? gov.nameAr;
 
-      const bH = mMetrics ? mMetrics.badgeH : 23;
+      const bH = mMetrics ? mMetrics.badgeH : 24;
       const bMinW = mMetrics ? mMetrics.badgeMinW : 27;
       const bPadX = mMetrics ? mMetrics.badgePadX : 5;
       const bFs = mMetrics ? mMetrics.badgeFs : 11.5;
       const textUnits = badge.value.length + (badge.suffix ? 0.9 : 0);
       const estBadgeW = Math.max(bMinW, bPadX * 2 + textUnits * (bFs * 0.68) + 4);
-      const badgeRect: RectBox = {
-        left: x - estBadgeW / 2,
-        right: x + estBadgeW / 2,
-        top: y - bH / 2,
-        bottom: y + bH / 2,
-      };
+      const canPlace = !isFocused && !isProvinceSheetOpen &&
+        effectiveBottom - effectiveTop >= bH && labelMaxX - labelMinX >= estBadgeW;
+      const badgeRect = canPlace
+        ? placeBadge(anchorX, anchorY, estBadgeW, bH, {
+            left: labelMinX, right: labelMaxX, top: effectiveTop, bottom: effectiveBottom,
+          }, occupied)
+        : { left: anchorX - estBadgeW / 2, right: anchorX + estBadgeW / 2,
+            top: anchorY - bH / 2, bottom: anchorY + bH / 2 };
+      occupied.push(badgeRect);
+      const x = (badgeRect.left + badgeRect.right) / 2;
+      const y = (badgeRect.top + badgeRect.bottom) / 2;
 
       const nameFs = mMetrics ? mMetrics.nameFs : 11;
       const estLabelW = Math.min(176, Math.max(46, nameAr.length * (nameFs * 0.68) + 14));
@@ -673,6 +652,8 @@
         node,
         x,
         y,
+        anchorX,
+        anchorY,
         value: badge.value,
         suffix: badge.suffix,
         tone: sev.tone,
@@ -1153,6 +1134,7 @@
   aria-label="الخارطة الاستراتيجية للجمهورية العربية السورية"
   onkeydown={onKeydown}
 >
+  <div class="relative h-full min-h-[245px]">
   <!-- Full-bleed flat fixed board; Syria auto-fits inside the unobstructed playfield. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <div
@@ -1388,6 +1370,14 @@
       {/each}
     </div>
 
+    <svg class="pointer-events-none absolute inset-0 z-[9] h-full w-full" aria-hidden="true">
+      {#each markers as m (m.gov.id)}
+        {#if Math.abs(m.anchorX - m.x) > 1 || Math.abs(m.anchorY - m.y) > 1}
+          <line x1={m.anchorX} y1={m.anchorY} x2={m.x} y2={m.y} stroke="var(--c-text-2)" stroke-width="1" />
+          <circle cx={m.anchorX} cy={m.anchorY} r="1.5" fill="var(--c-text)" />
+        {/if}
+      {/each}
+    </svg>
     <!-- Screen-constant SQUARE province tokens -->
     <div class="pointer-events-none absolute inset-0 z-10" aria-hidden="true">
       {#each markers as marker (marker.gov.id)}
@@ -1536,9 +1526,13 @@
       <rect width="100%" height="100%" fill="url(#map-crt-scan)" />
     </svg>
   {/if}
+  </div>
 </div>
 
 <style>
+  .map-root {
+    overflow-y: auto;
+  }
   .map-svg {
     will-change: transform;
   }
@@ -1555,17 +1549,15 @@
     font-family: var(--font-arabic);
     font-size: 13px;
     fill: var(--c-muted);
-    opacity: 0.25;
     pointer-events: none;
-  }
-  .map-country-far {
-    opacity: 0.14;
+    paint-order: stroke;
+    stroke: var(--c-bg);
+    stroke-width: 2px;
   }
   .map-sea-label {
     font-family: var(--font-arabic);
     font-size: 11.5px;
     fill: var(--c-muted);
-    opacity: 0.20;
     pointer-events: none;
   }
 
@@ -1623,7 +1615,7 @@
     transform: translate(-50%, -50%);
     display: inline-flex;
     min-width: var(--map-badge-mw, 27px);
-    height: var(--map-badge-h, 23px);
+    height: var(--map-badge-h, 24px);
     align-items: center;
     justify-content: center;
     gap: 2px;
@@ -1646,7 +1638,6 @@
   @media (max-height: 500px) and (orientation: landscape) {
     .map-badge {
       min-width: 24px;
-      height: 20px;
       padding: 0 4px;
       font-size: 10.5px;
     }

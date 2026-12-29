@@ -1,3 +1,4 @@
+import { difficultyRules } from './difficulty';
 import { settleCementChoice } from './development';
 import { syncNationalPower } from './energy';
 import { MAX_TURNS } from './constants';
@@ -185,8 +186,7 @@ export function drawEventsForTurn(state: GameState, prng: PRNG): EventCard[] {
         (!e.triggerCondition || e.triggerCondition(state))
     );
     // Difficulty changes only the stochastic pool, never mandatory narratives.
-    const extra = state.difficulty === 'realistic' ? .4 : state.difficulty === 'hard' ? .2 : 0;
-    const respite = state.difficulty === 'sandbox' ? .6 : state.difficulty === 'easy' ? .25 : 0;
+    const { extra, respite } = difficultyRules[state.difficulty ?? 'normal'];
     if (pool.length > 0 && !(respite && prng.chance(respite))) {
       const idx = prng.nextInt(0, pool.length - 1);
       drawnRaw.push(pool.splice(idx, 1)[0]);

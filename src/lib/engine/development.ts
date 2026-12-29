@@ -1,4 +1,5 @@
 import type { GameState, TurnDirectives } from './types';
+import { difficultyRules } from './difficulty';
 import { commissionCapital } from './provincial-capital';
 import { PRNG } from './prng';
 
@@ -132,7 +133,7 @@ export function develop(state: GameState, d: TurnDirectives) {
       const cement = Math.min(4, stock.cement ?? 0);
       stock.cement = (stock.cement ?? 0) - cement;
       const risk = (1 - builder.quality) * .5 + state.macro.systemicCorruption / 550 +
-        (1 - workforce) * .3 + (state.difficulty === 'realistic' ? .06 : 0) - cement * .02;
+        (1 - workforce) * .3 + difficultyRules[state.difficulty ?? 'normal'].delay - cement * .02;
       if (a.delays < 3 && rng.chance(clamp(risk))) { a.delays++; continue; }
       a.progress++;
       if (a.progress === a.duration) {

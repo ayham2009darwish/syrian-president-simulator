@@ -57,15 +57,9 @@ function versionPlugin(): Plugin {
     <meta name="commit-hash" content="${commitHash}" />
     <meta name="build-time" content="${buildTime}" />`;
 
-      let updatedHtml = html.replace('<head>', `<head>${metaTags}`);
-
-      // 2. Append cache-busting query parameter to assets in HTML
-      updatedHtml = updatedHtml.replace(
-        /(href|src)="(\.?\/?assets\/[^"]+)"/g,
-        `$1="$2?v=${commitHash || buildTimestamp}"`
-      );
-
-      return updatedHtml;
+      // Vite already content-hashes assets. Rewriting HTML URLs would make
+      // modulepreloads use a different cache key from the module graph.
+      return html.replace('<head>', `<head>${metaTags}`);
     },
     generateBundle() {
       // Emit version.json directly into output bundle dist

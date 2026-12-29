@@ -15,7 +15,9 @@
   import StatCapsule from './StatCapsule.svelte';
 
   let layout = $derived($shellLayout);
-  let isPortrait = $derived(layout === 'phone-p');
+  let width = $state(0);
+  let isPortrait = $derived(layout === 'phone-p' || (layout === 'phone-l' && width < 500));
+  let compact = $derived(isPortrait || (layout === 'phone-l' && width < 670));
   let isLandscape = $derived(layout === 'phone-l');
 
   let p = $derived($projectedTurnStore);
@@ -118,6 +120,7 @@
 </script>
 
 <svelte:window
+  bind:innerWidth={width}
   onkeydown={(event) => {
     if (event.key === 'Escape' && (openStatId || moreOpen)) {
       event.stopPropagation();
@@ -206,7 +209,7 @@
       {#each primary.slice(0, 4) as stat (stat.id)}
         <StatCapsule
           {stat}
-          {layout}
+          layout="phone-p"
           expanded={openStatId === stat.id}
           selected={selectedStat === stat.id}
           onclick={() => toggleStat(stat.id)}
@@ -244,8 +247,8 @@
         </span>
       </div>
 
-      <div class="stats-bar grid min-w-0 flex-1 grid-cols-6">
-        {#each primary as stat (stat.id)}
+      <div class="stats-bar grid min-w-0 flex-1 {compact ? 'grid-cols-4' : 'grid-cols-6'}">
+        {#each primary.slice(0, compact ? 4 : 6) as stat (stat.id)}
           <StatCapsule
             {stat}
             {layout}
@@ -394,14 +397,14 @@
     data-topbar-popover
     aria-label="مؤشرات أخرى"
     class="pointer-events-auto fixed z-[59] overflow-hidden border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-panel)] shell-fade-in"
-    style="top: calc(var(--shell-top-h) + 8px); inset-inline-end: 10px; width: min(430px, calc(var(--vp-w) - 20px));"
+    style="top: calc(var(--shell-top-h) + 8px); inset-inline-end: 10px; width: min(430px, calc(var(--vp-w) - 20px)); max-height: calc(100dvh - var(--shell-top-h) - 12px); overflow-y: auto;"
   >
     <div class="flex items-center justify-between gap-2 border-b border-[var(--c-line)] bg-[var(--c-strip)] px-3.5 py-2.5">
       <span class="font-heading text-[14px] font-bold text-[var(--c-text)]">مؤشرات أخرى</span>
       <span class="text-[11px] font-medium text-[var(--c-muted)]">التوقّع بعد إنهاء الدور</span>
     </div>
     <div class="scroll-area max-h-[62vh] space-y-1.5 overflow-y-auto p-2">
-      {#if isPortrait}
+      {#if compact}
         {#each primary.slice(4) as stat (stat.id)}
           {@const hasArabic = /[\u0600-\u06FF]/.test(stat.suffix)}
           <button

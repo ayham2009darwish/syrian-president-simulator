@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AnalyticsConsentBanner from './AnalyticsConsentBanner.svelte';
+  import { difficultySummary } from '../engine/difficulty';
   import CampaignArchive from './CampaignArchive.svelte';
   import { saveWarning } from '../stores/campaign';
   import { cubicInOut } from 'svelte/easing';
@@ -67,6 +69,7 @@
   let iosInstallHintOpen = $state(false);
   let canInstallApp = $derived(!$pwaStore.isInstalled && ($pwaStore.canInstall || $pwaStore.isIos));
   let hasSave = $derived($uiStore.hasStartedGame);
+  let covered = $derived($uiStore.isAboutOpen || $uiStore.isRecordsOpen || $tourActive);
   let openedFromGear = $derived($settingsOpenedInGame);
 
   $effect(() => {
@@ -101,7 +104,7 @@
   $effect(() => {
     if ($uiStore.isSettingsOpen && !wasSettingsOpen) {
       archiveOpen = false;
-      level = $gameStore.difficulty ?? 'normal';
+      if ($uiStore.hasStartedGame) level = $gameStore.difficulty ?? 'normal';
       menuView = 'main';
       iosInstallHintOpen = false;
       uiStore.setRestartModal(false);
@@ -180,7 +183,7 @@
 
   function startTourFromMenu(): void {
     fx('tap');
-    closeSettings(false);
+    if (hasSave) closeSettings(false);
     startGuideTour();
   }
 
@@ -210,17 +213,11 @@
 
   function openAbout(): void {
     fx('tap');
-    if ($uiStore.hasStartedGame) {
-      closeSettings(false);
-    }
     uiStore.setAboutOpen(true);
   }
 
   function openRecordsFromMenu(): void {
     fx('tap');
-    if ($uiStore.hasStartedGame) {
-      closeSettings(false);
-    }
     uiStore.openRecords('achievements');
   }
 
@@ -273,6 +270,7 @@
     صعوبة اللعبة الجديدة
     <select
       class="min-h-11 min-w-28 cursor-pointer border border-[var(--c-line-strong)] bg-[var(--c-panel)] px-3 text-[var(--c-text)]"
+      aria-describedby="difficulty-summary"
       bind:this={difficultySelect}
       bind:value={level}
     >
@@ -281,6 +279,9 @@
       {/each}
     </select>
   </label>
+  <p id="difficulty-summary" aria-live="polite" class="shrink-0 text-start text-xs leading-relaxed text-[var(--c-text-2)]">
+    {difficultySummary(level)}
+  </p>
 {/snippet}
 
 <!-- Hidden placeholder: keeps the legacy deck CSS selectors away from the curtain. -->
@@ -289,7 +290,8 @@
 {#if $uiStore.isSettingsOpen}
   <div
     transition:curtainSlide={{ duration: 150 }}
-    use:focusTrap
+    use:focusTrap={{ enabled: !covered }}
+    inert={covered}
     role="dialog"
     tabindex="-1"
     aria-modal="true"
@@ -546,7 +548,7 @@
                     role="menuitemradio"
                     aria-checked={id === $theme}
                     onclick={() => pickTheme(id)}
-                    class="pressable flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-start text-[var(--flow-fs-sm)] font-bold {id === $theme
+                    class="pressable flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-start text-[length:var(--flow-fs-sm)] font-bold {id === $theme
                       ? 'bg-[var(--c-text)] text-[var(--c-ink)]'
                       : 'bg-[var(--c-panel)] text-[var(--c-text-2)] hover:text-[var(--c-text)]'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                   >
@@ -809,7 +811,7 @@
       </div>
 
       {#if menuView === 'main'}
-        <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] phone-l:mx-auto phone-l:w-full phone-l:max-w-[780px] phone-l:grid phone-l:grid-cols-[minmax(0,1fr)_320px] phone-l:grid-rows-[1fr_auto] phone-l:items-center phone-l:gap-x-8 phone-l:gap-y-2 phone-l:px-6 phone-l:py-3">
+        <div class="phone-title relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] phone-l:mx-auto phone-l:w-full phone-l:max-w-[780px] phone-l:grid phone-l:grid-cols-[minmax(0,1fr)_320px] phone-l:grid-rows-[1fr_auto] phone-l:items-center phone-l:gap-x-8 phone-l:gap-y-2 phone-l:px-6 phone-l:py-3">
           <header class="shrink-0 flex flex-col gap-1.5 pt-1 text-start phone-l:col-start-1 phone-l:row-start-1 phone-l:pt-0">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
@@ -834,7 +836,7 @@
             </div>
             {#if hasSave}
               <div
-                class="mt-1 grid grid-cols-[0.82fr_1.28fr_1.1fr_0.8fr] divide-x divide-x-reverse divide-[var(--c-line)] border border-[var(--c-line)] bg-[var(--c-strip)]"
+                class="save-summary mt-1 grid grid-cols-[0.82fr_1.28fr_1.1fr_0.8fr] divide-x divide-x-reverse divide-[var(--c-line)] border border-[var(--c-line)] bg-[var(--c-strip)]"
                 aria-label="ملخص الحفظ الحالي"
               >
                 <div class="flex min-w-0 flex-col items-start px-2 py-1.5">
@@ -998,6 +1000,7 @@
             </button>
           </footer>
         </div>
+        <AnalyticsConsentBanner inline />
       {:else}
         <div class="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 phone-l:mx-auto phone-l:w-full phone-l:max-w-[660px] phone-l:py-2.5">
           {#if menuView === 'settings' || menuView === 'themes'}
@@ -1250,6 +1253,25 @@
 {/if}
 
 <style>
+  .phone-title header {
+    container-type: inline-size;
+  }
+  @container (max-width: 325px) {
+    .save-summary {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .save-summary b {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  @media (max-width: 539px) {
+    .phone-title {
+      display: flex;
+      align-items: stretch;
+      padding-inline: 12px;
+    }
+  }
   /* The chamfer clips external outlines. Keep the keyboard ring inside it. */
   .btn-primary-chamfer:focus-visible {
     outline: 2px solid var(--c-ink);

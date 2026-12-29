@@ -1,5 +1,6 @@
 <script lang="ts">
   import { analyticsStore } from '../stores/analytics-store';
+  import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
   import { tourActive } from './guide-tour';
   import { fx } from './fx/feedback';
@@ -7,6 +8,8 @@
   import { shellLayout } from './shell/viewport';
   import { settingsMenuSubView } from './flow/settings-menu';
   import './flow/flow-desktop.css';
+
+  let { inline = false }: { inline?: boolean } = $props();
 
   const suppressInAutomatedPlay =
     typeof window !== 'undefined' &&
@@ -18,6 +21,8 @@
 
   let visible = $derived(
     !suppressInAutomatedPlay &&
+      inline === ($uiStore.isSettingsOpen && !isDesktop) &&
+      ($uiStore.isSettingsOpen || ($uiStore.turnFlowStage === 'closed' && !$gameStore.activeEvents.length)) &&
       $analyticsStore.consent === 'unset' &&
       !($uiStore.isSettingsOpen && $settingsMenuSubView !== 'main') &&
       !$uiStore.isAboutOpen &&
@@ -54,11 +59,11 @@
     role="region"
     aria-label="إشعار الخصوصية وإحصاءات اللعب"
     data-consent-banner
-    data-focus-trap-exempt
-    class="pointer-events-auto fixed z-[155] border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-panel)] font-arabic text-[var(--c-text)] shadow-2xl shell-toast-in {isDesktop
+    data-focus-trap-exempt={inline ? undefined : ''}
+    class="pointer-events-auto {inline ? 'relative my-2 max-h-[45dvh] w-[calc(100%-24px)] shrink-0 overflow-y-auto' : 'fixed'} z-[155] border border-[var(--c-line-strong)] border-t-2 border-t-[var(--c-accent)] bg-[var(--c-panel)] font-arabic text-[var(--c-text)] shadow-2xl shell-toast-in {isDesktop
       ? 'flow-desktop p-4'
       : 'mx-auto max-w-[520px] p-3.5'}"
-    style={positionStyle}
+    style={inline ? undefined : positionStyle}
   >
     <div class="flex items-start gap-2.5">
       <span

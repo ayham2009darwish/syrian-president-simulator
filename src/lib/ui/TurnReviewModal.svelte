@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { get } from 'svelte/store';
+  import { progressionBlocked } from '../stores/campaign';
   import { gameStore } from '../stores/game-store';
   import DecisionComparison from './flow/DecisionComparison.svelte';
   import TransactionList from './stats/TransactionList.svelte';
@@ -23,6 +24,7 @@
     type ReviewTrayItem,
     type ReviewValueTone,
   } from './flow/review-items';
+  import { openSection } from './shell/section-nav';
   import { tourActive } from './guide-tour';
 
   let layout = $derived($shellLayout);
@@ -100,7 +102,7 @@
       fx('error');
       return;
     }
-    if (get(gameStore).isGameOver) return;
+    if (progressionBlocked() || get(gameStore).isGameOver) return;
     if (get(gameStore).activeEvents.length) {
       uiStore.setTurnFlowStage('events');
       return;
@@ -128,6 +130,14 @@
     suppressFocusRestore = false;
     fx('cancel');
     uiStore.setTurnFlowStage('closed');
+  }
+
+  function tryRevenueEdit(): void {
+    suppressFocusRestore = true;
+    fx('tap');
+    uiStore.setTurnFlowStage('closed');
+    uiStore.closeStatRelatedOptions();
+    openSection('tax', 'revenue');
   }
 
   function handleJump(item: ReviewTrayItem): void {
@@ -160,6 +170,11 @@
       if ($uiStore.isSettingsOpen || $uiStore.isAboutOpen || $uiStore.isRecordsOpen || $uiStore.isRestartModalOpen || $tourActive) {
         return;
       }
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       if (stage === 'review' && event.key === 'Escape') {
         if (hasModifierKey(event) || isTypingTarget(event.target)) return;
         event.preventDefault();
@@ -180,7 +195,7 @@
       return 'inset-block-start: var(--shell-top-h); inset-block-end: 0; inset-inline-end: 0; width: min(var(--shell-dock-w-wide, clamp(460px, 32vw, 640px)), calc(100vw - var(--shell-rail-w, 92px)));';
     }
     if (isLandscape) {
-      return 'inset-block: 0; inset-inline-end: 0; width: min(500px, calc(100vw - var(--shell-rail-w, 72px)));';
+      return 'inset-block: 0; inset-inline-end: 0; width: min(100vw, clamp(375px, calc(100vw - var(--shell-rail-w, 72px)), 500px));';
     }
     return '';
   });
@@ -234,6 +249,7 @@
       style={dialogStyle}
     >
       {#if stage === 'review'}
+        <div class="review-content">
         <!-- Header -->
         <header class="flow-tray-head flex shrink-0 items-center justify-between gap-2 border-b border-[var(--c-line)] bg-[var(--c-panel)] px-3.5 py-2.5 phone-l:py-1.5">
           <div class="min-w-0 flex-1">
@@ -314,6 +330,14 @@
               <p class="font-medium leading-[1.55] text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12.5px]'}">
                 لا توجد قرارات معدّلة — ستسري السياسات الافتراضية لهذا الدور.
               </p>
+              {#if $gameStore.turnNumber === 1}
+                <p class="mt-1 text-[12.5px] leading-relaxed text-[var(--c-text-2)]">
+                  تظهر «مقارنة الأثر» بعد تعديل قرار. جرّب تحريك ضريبة أرباح الشركات خطوة واحدة، ثم افتح «إنهاء الدور» وقارن الأثر. يمكنك إلغاء التعديل بعلامة × قبل التأكيد.
+                </p>
+                <button type="button" class="kit-btn sec mt-2 min-h-11 w-full text-sm" onclick={tryRevenueEdit}>
+                  تجربة تعديل في الإيرادات
+                </button>
+              {/if}
             </div>
           {:else}
             {#each reviewGroups as group (group.id)}
@@ -487,6 +511,11 @@
           {#if $draftStore.wageBumpPercent > 0 && $staffingPreview.wage === $gameStore.macro.civilServiceWageSYP}
             <p role="alert" class="font-bold text-[var(--c-neg)]">تتجاوز الزيادة سقف الأجور. سيبقى الراتب كما هو هذا الدور.</p>
           {/if}
+          <p class="border border-[var(--c-line)] p-2 text-xs leading-relaxed text-[var(--c-text-2)]">
+            الاحتقان الوطني الحالي <bdi dir="ltr">{$gameStore.macro.nationalRRI}/100</bdi> ·
+            عدد المحافظات المتمرّدة الآن {Object.values($gameStore.governorates).filter(g => g.tier === 'REVOLT').length}.
+            يُحسب المؤشر قبل انتشار الاضطراب ويُحصى التمرّد بعده.
+          </p>
           <TransactionList rows={$projectedTransactionsStore} title="تفاصيل القيود المتوقعة" />
         </div>
 
@@ -526,6 +555,7 @@
           </section>
         {/if}
 
+        </div>
         <!-- Pinned footer -->
         <footer class="flow-tray-foot grid shrink-0 grid-cols-[1fr_1.4fr] gap-2 border-t border-[var(--c-line)] bg-[var(--c-panel)] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] phone-l:py-2">
           <button
@@ -559,6 +589,35 @@
 {/if}
 
 <style>
+  .review-content {
+    display: contents;
+  }
+  /* Small heights need one scroll surface. Only the actions stay docked. */
+  @media (max-height: 620px) {
+    .review-content {
+      display: block;
+      min-height: 0;
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .review-content > .scroll-area {
+      overflow: visible;
+    }
+  }
+  @media (max-width: 425px) {
+    .flow-tray-ledger {
+      padding-inline: 8px;
+    }
+    .flow-tray-ledger th {
+      width: 33.333%;
+    }
+    .flow-tray-ledger :is(td, th) {
+      padding-inline: 4px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
   @media (max-height: 780px) {
     .flow-desktop .flow-tray-head {
       padding-block: 7px;
