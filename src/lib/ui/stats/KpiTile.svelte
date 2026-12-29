@@ -107,7 +107,7 @@
       aria-pressed={selected}
       aria-label={selected ? `إلغاء التصفية: ${label}` : `الخيارات المرتبطة: ${label}`}
       title={selected ? 'إلغاء التصفية' : 'الخيارات المرتبطة'}
-      class="pressable flex h-11 w-11 -my-3 -ms-1.5 -me-3 items-center justify-center opacity-75 transition-opacity hover:opacity-100 {selected
+      class="pressable flex h-11 w-11 -my-3 -ms-1.5 -me-2 items-center justify-center opacity-75 transition-opacity hover:opacity-100 {selected
         ? 'text-[var(--c-text)] opacity-100'
         : 'text-[var(--c-muted)] hover:text-[var(--c-text)]'}"
     >
