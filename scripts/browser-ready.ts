@@ -37,3 +37,14 @@ export async function waitForGame(send: Send, previousTimeOrigin?: number) {
   } while (Date.now() - started < 45_000);
   throw new Error(`Game UI did not finish loading: ${JSON.stringify(snapshot)}`);
 }
+
+// A mounted view can precede a completed transition or a Web Lock write.
+// Keep a deadline so an absent control or missing checkpoint still fails.
+export async function waitForCondition(evaluate: (expression: string) => Promise<unknown>, expression: string) {
+  const started = Date.now();
+  do {
+    if (await evaluate(expression)) return;
+    await sleep(50);
+  } while (Date.now() - started < 5_000);
+  throw new Error(`Timed out waiting for browser state: ${expression}`);
+}

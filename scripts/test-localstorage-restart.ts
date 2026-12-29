@@ -1,4 +1,4 @@
-import { waitForGame } from './browser-ready';
+import { waitForGame, waitForCondition } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -97,6 +97,7 @@ async function runTest() {
     await waitForGame(sendCommand);
 
     // 1. Verify localStorage has initial state saved
+    await waitForCondition(evalCode, `localStorage.getItem('president_campaign_v2') !== null`);
     const stored = await evalCode(`JSON.parse(localStorage.getItem('president_campaign_v2'))?.schema === 2`);
     console.log('1. localStorage has initial state saved:', stored);
     assert(stored, 'State was not saved to localStorage on initial load');
@@ -124,6 +125,7 @@ async function runTest() {
     console.log('2. Game advanced to Turn 02:', turn2Check);
     assert(turn2Check, 'UI did not advance to Turn 02');
 
+    await waitForCondition(evalCode, `JSON.parse(localStorage.getItem('president_campaign_v2'))?.game?.turnNumber === 2`);
     const storedTurn = await evalCode(`JSON.parse(localStorage.getItem('president_campaign_v2')).game.turnNumber`);
     console.log('3. Stored turnNumber in localStorage is:', storedTurn);
     assert(storedTurn === 2, `Expected turnNumber 2 in localStorage, got ${storedTurn}`);
@@ -159,6 +161,7 @@ async function runTest() {
       return !document.querySelector('[data-flow-stage="events"], [data-flow-stage="events-focus"]') &&
         campaign.game.activeEvents.length === 0 && campaign.decisions.some(step => step.action.kind === 'option');
     })()`;
+    await waitForCondition(evalCode, eventResolved);
     assert(await evalCode(eventResolved), 'Expected resolved Turn 2 event and recorded option before reload');
 
     // 4. Reload page to test persistence across page reloads
@@ -214,7 +217,7 @@ async function runTest() {
     await evalCode(
       `Array.from(document.querySelectorAll('[role="dialog"][aria-label="تأكيد إعادة التشغيل"] button')).find(b => b.textContent?.trim() === 'تأكيد إعادة البدء')?.click()`
     );
-    await sleep(700);
+    await waitForCondition(evalCode, `JSON.parse(localStorage.getItem('president_campaign_v2'))?.game?.turnNumber === 1`);
 
     const backToTurn1 = await evalCode(
       `document.querySelector('header[aria-label="الشريط السيادي للمؤشرات"]')?.textContent?.includes('01/40')`

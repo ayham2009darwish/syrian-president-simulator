@@ -1,4 +1,4 @@
-import { waitForGame } from './browser-ready';
+import { waitForGame, waitForCondition } from './browser-ready';
 import { spawn } from 'child_process';
 import * as fs from 'fs';
 
@@ -119,7 +119,7 @@ async function runTest() {
     // 6. Open End Turn review tray and confirm end turn
     console.log('4. Opening End Turn tray...');
     await evalCode(`document.querySelector('[data-tour="end-turn"]')?.click()`);
-    await sleep(400);
+    await waitForCondition(evalCode, `Boolean(document.querySelector('[data-flow-stage="review"]'))`);
 
     const reviewCheck = await evalCode(`Boolean(document.querySelector('[data-flow-stage="review"]'))`);
     assert(reviewCheck, 'Turn review tray should appear');
@@ -127,7 +127,7 @@ async function runTest() {
     await evalCode(
       `Array.from(document.querySelectorAll('[data-flow-stage="review"] footer button')).find(b => b.textContent?.includes('تأكيد وإنهاء الدور'))?.click()`
     );
-    await sleep(600);
+    await waitForCondition(evalCode, `Boolean(document.querySelector('[data-flow-stage="results"]'))`);
 
     const resultsCheck = await evalCode(`Boolean(document.querySelector('[data-flow-stage="results"]'))`);
     console.log('5. Turn Results view appeared:', resultsCheck);
