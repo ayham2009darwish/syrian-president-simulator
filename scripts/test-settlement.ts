@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { get } from 'svelte/store';
+import { validatePlayerLegalDirectives as validate } from './endings-legal-play';
+import { buildReviewGroups } from '../src/lib/ui/flow/review-items';
+import { carryForward } from '../src/lib/engine/directives';
+import { repaymentLeverage } from '../src/lib/engine/financing';
 import { createInitialGameState as initial } from '../src/lib/engine/baseline';
 import { executeTurnLifecycle, getDefaultTurnDirectives, previewTurn } from '../src/lib/engine/turn-manager';
 import { canAffordEventOption, resolveEventOption } from '../src/lib/engine/events';
@@ -45,9 +49,11 @@ const revoke = 'REPUDIATE_IRAN_FORMAL';
   choose(crisis, 'opt_sovereign_defiance');
   const request = draft({ signedLoanIds: [loan] });
   assert.equal(calculateTurnBudget(crisis, request).initialUSD, crisis.macro.reservesUSD);
+  assert.throws(() => validate(crisis, request), /signedLoanIds/);
   const blocked = close(crisis, request);
   assert.deepEqual(blocked.foreignLoans, crisis.foreignLoans);
   while (blocked.activeEvents.length) choose(blocked);
+  validate(blocked, request);
   assert.ok(close(blocked, request).foreignLoans.find(l => l.id === loan)!.isSigned);
 }
 {
@@ -56,6 +62,9 @@ const revoke = 'REPUDIATE_IRAN_FORMAL';
     state = close(state, { gridCapExUSD: 0, dieselSmuggling: 'CRACKDOWN', signedFacilityIds: i === 1 ? [imf] : [] });
     while (state.activeEvents.length) choose(state);
     assert.equal(activeFacilityLocks(state).dieselTurnsLeft, 4 - i);
+    const switchOff = draft({ gridCapExUSD: 0, dieselSmuggling: 'PERMISSIVE' });
+    if (i < 4) assert.throws(() => validate(state, switchOff), /CRACKDOWN lock/);
+    else validate(state, switchOff);
     assert.equal(draftStore.setFieldGuarded(state, 'dieselSmuggling', 'PERMISSIVE').applied, i === 4);
   }
   draftStore.reset();
@@ -65,11 +74,15 @@ const revoke = 'REPUDIATE_IRAN_FORMAL';
   const sign = draft({signedFacilityIds: [iran]});
   const cancel = draft({activePoliticalActions: [revoke]});
   const conflict = { ...cancel, signedFacilityIds: [iran] };
+  validate(s, sign);
+  validate(s, cancel);
+  assert.throws(() => validate(s, conflict), /signedFacilityIds/);
   const cancelled = close(s, cancel);
   assert.equal(canSignFacility(s, iran, 100, conflict).ok, false);
   assert.deepEqual(close(s, conflict).macro, cancelled.macro);
   choose(cancelled, 'opt_absorb');
   assert.equal(canSignFacility(cancelled, iran, 100).ok, false);
+  assert.throws(() => validate(cancelled, sign), /signedFacilityIds/);
   assert.deepEqual(close(cancelled, sign).macro, close(cancelled).macro);
   for (const [state, coupon] of [[s, 25], [choose(close(s, sign), 'opt_absorb'), 10]] as const) {
     const card = iranRepudiation(iranCouponUSD(state));
@@ -128,9 +141,6 @@ console.log('PASS creditor collateral and freeze, IMF timer, oil credit eligibil
 }
 console.log('PASS martial activation, maintenance and lifting, independent appointments and cost');
 
-import { buildReviewGroups } from '../src/lib/ui/flow/review-items';
-import { carryForward } from '../src/lib/engine/directives';
-import { repaymentLeverage } from '../src/lib/engine/financing';
 const review = (s: GameState, d: TurnDirectives) => buildReviewGroups(s, d).flatMap(g => g.items);
 const charge = (s: GameState, category: string, currency = 'USD') => s.transactions!
   .filter(t => t.category === category && t.account === (currency === 'USD' ? 'reservesUSD' : 'treasurySYP')).reduce((n, t) => n + t.amount, 0);
@@ -142,9 +152,11 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   const s = choose(close(initial(), open), 'opt_absorb');
   assert.equal(s.macro.politicalCapital, 5);
   const carried = carryForward(open);
+  assert.throws(() => validate(s, carried), /over-budget/);
   assert.ok(calculateTurnBudget(s, carried).blockingReasons.some(reason => reason.includes('الحدود')));
   for (const extra of [{ populistGrant: true }, { activePoliticalActions: [sweep, hearing] }, { activePoliticalActions: [hearing, sweep] }]) {
     const d = { ...carried, ...extra };
+    validate(s, d);
     const plan = calculateTurnBudget(s, d);
     assert.equal(plan.overBudget, false);
     assert.equal(plan.remainingPC, 1);
@@ -163,6 +175,8 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
     const ab = draft({ activePoliticalActions: [commission, portal],
       oligarchDecisions: { syriatel_mtn: action, marota_city: 'NATIONALIZE_SOE' } });
     const ba = { ...ab, oligarchDecisions: Object.fromEntries(Object.entries(ab.oligarchDecisions).reverse()) };
+    validate(s, ab);
+    validate(s, ba);
     const n = close(s, ab);
     assert.deepEqual(close(s, ba), n);
     assert.equal(calculateTurnBudget(s, ab).remainingPC, n.macro.politicalCapital);
@@ -184,12 +198,14 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   const queued = draft({ activePoliticalActions: [council], terminatedLoanIds: [east] });
   assert.equal(calculateTurnBudget(s, queued).remainingPC, 7);
   const request = { ...queued, signedLoanIds: [gulf], dollarAuctionUSD: 700e6 };
+  assert.throws(() => validate(s, request), /signedLoanIds/);
   const b = calculateTurnBudget(s, request);
   assert.ok(b.overBudget);
   assert.equal(b.remainingUSD, s.macro.reservesUSD - 1085e6);
   assert.equal(b.loanIds.length, 0);
   assert.match(review(s, request).find(i => i.id === 'loan_' + gulf)!.costText!, /مرفوض/);
   const control = { ...request, activePoliticalActions: [] };
+  validate(s, control);
   assert.equal(calculateTurnBudget(s, control).overBudget, false);
   assert.equal(charge(close(s, control), 'loan'), 400e6);
 }
@@ -199,6 +215,8 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   for (const funds of [{ signedFacilityIds: [imf] }, { signedLoanIds: [gulf] }, {}]) {
     const d = draft({ ...funds, dieselSmuggling: 'CRACKDOWN', provincialProjects: [aleppo.id] });
     const financed = Boolean(funds.signedFacilityIds || funds.signedLoanIds);
+    if (financed) validate(s, d);
+    else assert.throws(() => validate(s, d), /over-budget/);
     assert.equal(calculateTurnBudget(s, d).overBudget, !financed);
     const n = close(s, d);
     assert.equal(n.governorates.aleppo.strategicProject.isExecuted, financed);
@@ -212,6 +230,7 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   const baseline = draft({ gridCapExUSD: 50e6, importSurge: true, powerBoostGovId: 'hama',
     provincialProjects: [s.governorates.idlib.strategicProject.id], golanBorderStance: 'UN_LIAISON' });
   const hire = { ...baseline, expatriateBrainGainIncentive: true };
+  validate(s, hire);
   const n = close(s, hire);
   assert.equal(n.lastTurnAudit!.expendedUSD - close(s, baseline).lastTurnAudit!.expendedUSD, 20e6);
   while (n.activeEvents.length) choose(n);
@@ -221,6 +240,8 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
     assert.ok(fees.every(f => f.recurring && f.balanceBefore - f.balanceAfter === f.amount));
   }
   const both = draft({ terminatedLoanIds: [loan, loan], extraDebtRepaymentUSD: 50e6 });
+  assert.throws(() => validate(s, { ...both, terminatedLoanIds: [loan] }), /extraDebtRepaymentUSD/);
+  validate(s, draft({terminatedLoanIds: [loan]}));
   const b = calculateTurnBudget(s, both);
   assert.equal(b.maxDebtRepaymentUSD, 0);
   assert.equal(b.remainingUSD, s.macro.reservesUSD - 535e6);
@@ -284,6 +305,7 @@ console.log('PASS settlement leverage across both threshold crossings, financing
   assert.equal(b.constructionCoverUSD, 52e6);
   assert.ok(b.remainingUSD >= 0 && b.remainingUSD < b.constructionCoverUSD);
   for (const order of [d, draft({ construction, ...auction })]) {
+    assert.throws(() => validate(s, order), /unaffordable contract/);
     const plan = calculateTurnBudget(s, order);
     assert.ok(plan.overBudget);
     assert.equal(plan.constructionCovered, false);
@@ -300,6 +322,7 @@ console.log('PASS settlement leverage across both threshold crossings, financing
     const control = close(poor, funds);
     for (const builder of ['joint', 'local', 'public', 'foreign', 'concession'] as const) {
       const offer = { ...funds, construction: { ...construction, builder } };
+      validate(poor, offer);
       const budget = calculateTurnBudget(poor, offer);
       const n = close(poor, offer);
       const funded = !!funds.signedLoanIds.length;
