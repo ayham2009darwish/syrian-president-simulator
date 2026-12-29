@@ -1,6 +1,8 @@
 # Gameplay balance
 
-## What the tests measure
+See [the edition 3 retest](audit/REMEDIATION_CORE.md) for updated policies and outcomes. The cohorts below used the previous scoring targets and the earlier reference policy.
+
+## What the edition 2 tests measured
 
 The historical reference used 1,000 normal campaigns with the policy and survival event picker in `scripts/endings-legal-play.ts`. The expanded edition used the same policy and seed numbers. Each engine draws its own eligible events. Equal seeds do not force identical crises.
 
@@ -17,7 +19,7 @@ Run `npm run test:balance -- 100 101` for the held-out comparison. Each of fifte
 
 The initial calibration on 1,500 campaigns with seeds 1–100 took 128.52 s. At a 92-point benchmark the fiscal policy achieved 100 in all 99 completed terms. The final model uses a 94.9 benchmark and updated demographic accounting. The 1,500 validation campaigns took 119.51 s and used no illegal directives. These wall times came from a shared Linux environment. The cohorts differ in seed range and demographic rules, so their differences cannot be attributed to the benchmark alone.
 
-In the held-out cohort 1,322 presidencies survived all 40 periods and 1,118 earned Phoenix. No perfect score was observed. For a separate, deliberately selected case, run `node --import tsx scripts/test-service-route.ts`. Seed 34 combined staggered raises, moderate taxes and investment in underserved provinces. With 12 assets, 24 hours of final supply and 95.094 weighted points it earned 100 with no directive violations. This establishes reachability only.
+In the held-out cohort 1,322 presidencies survived all 40 periods and 1,118 earned Phoenix. No perfect score was observed. For a separate, deliberately selected case, the edition 2 version of `scripts/test-service-route.ts` used seed 34. It combined staggered raises, moderate taxes and investment in underserved provinces. With 12 assets, 24 hours of final supply and 95.094 weighted points it earned 100 with no directive violations. This establishes reachability only.
 
 ### Outcomes per 100 starts
 

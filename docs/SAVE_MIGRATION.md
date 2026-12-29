@@ -2,7 +2,9 @@
 
 ## Opening a campaign
 
-The active localStorage key is `president_campaign_v2`, schema 2, rules version 2.0. If absent, the loader reads the legacy keys `president_game_state_v1` and `syria_president_draft_v1`. It upgrades a separate decoded copy. The original keys are never removed or overwritten. A new copy receives the expanded rules by default.
+The active localStorage key is `president_campaign_v2`, schema 2, rules version 2.1. If absent, the loader reads the legacy keys `president_game_state_v1` and `syria_president_draft_v1`. It upgrades a separate decoded copy. The original keys are never removed or overwritten. A new copy receives the expanded rules by default.
+
+Before updating an active 2.0 save, the game validates its event queue and financial checkpoint, stores the original in a recovery key and uses the saved turn as the origin of the new replay log. A backup failure blocks the replacement. The original can be downloaded from the archive. Existing named slots stay intact. The [recovery report](audit/REMEDIATION_RECOVERY.md) covers conflicts, quota and session-only recovery.
 
 Migration keeps the earned salary and actual payroll count. It clears an unconfirmed repeated raise and stale one-time intents. Repairs are inferred only for unambiguous completed legacy projects. The national electricity indicator is reconciled with the saved map. Pending event IDs preserve order and use the current definitions. Older scores remain in their edition. Historical observations start at the next close. Missing prior decisions cannot be reconstructed.
 

@@ -50,7 +50,7 @@ Strategic projects can yield income immediately. Each completed strategic projec
 
 ## Output and growth
 
-The engine uses a behavioral signal to grow consumption. In the following equations, `L` is new private lending in millions of USD, `A` is staffing capacity from 0 to 1, `J` counts asset jobs, and `N` is the national unrest index. The [monetary model](MONETARY_MODEL.md) defines confidence, bad loans and price index `P`.
+The engine uses a behavioral signal to grow consumption. In the following equations, `L` is new private lending in millions of USD, `A` is staffing capacity from 0 to 1, `J` counts jobs at assets producing output, and `N` is the national unrest index. The [monetary model](MONETARY_MODEL.md) defines confidence, bad loans and price index `P`.
 
 ```text
 load = 0.55(corporate − 22) + 0.20(excise − 15) + 0.32(sum of four additional rates)
@@ -59,7 +59,7 @@ signal = clamp(−1 + (h − 6)/5 + (confidence − 45)/16 + (capacity − 20)/2
                − badLoanPct/20 − N/35, −14, 11)
 ```
 
-Informality starts at 40 points. Each turn adds `0.12 load + (c − 40)/65` and subtracts 0.75 for a small-business allowance, bounded to 8–85. The updated value feeds the next tax base.
+Informality starts at 40 points. Each turn adds `0.12 load + (c − 40)/65` and subtracts up to 0.75 for a small-business allowance, bounded to 8–85. The updated value feeds the next tax base. Multiply the small-business, industry, farm and export bonuses by the weighted additional tax rate divided by ten percentage points, capped at one. With zero additional tax all four bonuses are zero.
 
 The following half-year flows use USD millions. `D` counts surviving agreements. `K` sums outward journal rows in `development`, `projects` and `grid`, converting SYP at the closing parallel rate. `Q` is gross industrial output in millions. The implementation rounds each flow in dollars.
 
@@ -68,9 +68,9 @@ The following half-year flows use USD millions. `D` counts surviving agreements.
 | Consumption | Previous consumption / previous P × √(1 + signal/100) × P, initially using 8,700 and 1 |
 | Investment | (1,500 + L + foreign investment + 30 for industry allowance) × P + K |
 | Foreign investment | Confidence + 12D |
-| Government | Operating SYP less overdraft interest, converted at closing FX and divided by one million |
+| Government | Operating SYP less overdraft interest and pay above the indexed opening wage per post, converted at closing FX and divided by one million |
 | Exports | (1,350 + 0.4Q + 45 for export allowance + 15D) × P |
-| Essential import base E | max(300, 800 − 0.05 × bread batches + 3 × (24 − h)) |
+| Essential import base E | 800 − 0.05 × whole bread batches consumed + 3 × (24 − h), consuming only down to a floor of 300 |
 | Imports | (E + 550) × P + imported production inputs + 0.35K |
 
 Half-year output is consumption + investment + government + exports − imports. Nominal GDP sums the latest two halves. Real GDP sums each half divided by its own price index. The missing prior half defaults to $10.7B at index 1. Growth compares real GDP with two turns earlier, using $21.4B until that observation exists. In the default example, $11.833467741B + $10.7B gives $22.533467741B nominal. Deflating the latest half by 1.084407 gives about $21.612B real and 0.99% growth. Real capital starts at $50B, retains 98.5% per half and adds investment divided by P.

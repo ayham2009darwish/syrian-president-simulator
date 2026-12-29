@@ -1,5 +1,7 @@
 # Contribution roadmap
 
+The [rules 2.1 review register](REMEDIATION.md) maps both rounds of QA to the implementation and focused checks. For the next review, compare equal-budget policies, run physical-device checks and measure cold startup under constrained conditions. Keep the scoring changes separate from straightforward accounting fixes during upstream review.
+
 | Order | Candidate | Review gate |
 |---|---|---|
 | 1 | Provincial repair and grant caps, clearance, southern ceiling | Review physical units separately from service bonuses and upkeep |
