@@ -1165,7 +1165,7 @@ export function executeTurnLifecycle(
   const failCheck = checkFailStates(next);
   if (failCheck.isFailed) {
     next.isGameOver = true;
-    next.failState = failCheck;
+    next.failState = { ...failCheck, failedTurn: currentState.turnNumber, failedYear: currentState.calendarYear };
   } else if (next.turnNumber > MAX_TURNS) {
     // Generational Projection Engine triggers upon successful MAX_TURNS completion
     next.isGameOver = true;

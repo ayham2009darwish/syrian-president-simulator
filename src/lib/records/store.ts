@@ -45,12 +45,13 @@ function safeReadJson(storage: RecordsStorageLike | null, key: string): unknown 
   }
 }
 
-function safeWriteJson(storage: RecordsStorageLike | null, key: string, value: unknown): void {
-  if (!storage) return;
+function safeWriteJson(storage: RecordsStorageLike | null, key: string, value: unknown): boolean {
+  if (!storage) return typeof window === 'undefined';
   try {
     storage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Never throw on quota exceeded or disabled storage.
+    return false;
   }
 }
 
@@ -221,9 +222,10 @@ export function createRecordsStore(
     if (runsState.some((existing) => existing.id === clean.id)) {
       return false;
     }
-    runsState = trimLatestRuns([clean, ...runsState]);
+    const updated = trimLatestRuns([clean, ...runsState]);
+    if (!updated.includes(clean) || !safeWriteJson(getStore(), runsKey, updated)) return false;
+    runsState = updated;
     runsStore.set(runsState);
-    safeWriteJson(getStore(), runsKey, runsState);
     return true;
   }
 

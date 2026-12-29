@@ -28,7 +28,8 @@
     const runId = $gameStore.runMeta?.runId;
     if (!runId) return null;
     const run = $runsListStore.find(r => r.id === runId);
-    if (!run) return null;
+    if (!run || run.outcome !== 'complete' || run.resultId !== $gameStore.centuryEnding?.id ||
+        run.details?.finalScore !== $gameStore.centuryEnding?.finalScore) return null;
     const idx = sortTopRuns($runsListStore, 10, scoreVersion(run)).findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   });

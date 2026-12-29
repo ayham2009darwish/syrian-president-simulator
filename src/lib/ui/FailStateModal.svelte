@@ -5,7 +5,7 @@
   import { startNewGame } from '../stores/new-game';
   import { focusTrap } from './actions/focus-trap';
   import StatTile from './kit/StatTile.svelte';
-  import { MAX_TURNS } from '../engine/constants';
+  import { playedTurn as getPlayedTurn } from '../records/main-achievements';
   import { shellLayout } from './shell/viewport';
   import { fx } from './fx/feedback';
   import KbdHint from './flow/KbdHint.svelte';
@@ -19,14 +19,15 @@
   let isDesktop = $derived(layout === 'desktop');
 
   let failState = $derived($gameStore.failState);
-  let playedTurn = $derived(Math.min($gameStore.turnNumber, MAX_TURNS));
+  let playedTurn = $derived(getPlayedTurn($gameStore));
+  let failedYear = $derived(failState?.failedYear ?? $gameStore.calendarYear);
 
   const runsListStore = mainRecords.runs;
   let currentRunRank = $derived.by(() => {
     const runId = $gameStore.runMeta?.runId;
     if (!runId) return null;
     const run = $runsListStore.find(r => r.id === runId);
-    if (!run) return null;
+    if (!run || run.outcome !== 'collapse' || run.resultId !== failState?.type || run.turns !== playedTurn) return null;
     const idx = sortTopRuns($runsListStore, 10, scoreVersion(run)).findIndex((r) => r.id === runId);
     return idx >= 0 ? idx + 1 : null;
   });
@@ -111,7 +112,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 font-bold text-[var(--c-neg)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
           <span>نهاية المحاكاة · انهيار سيادي</span>
           <span class="num font-medium text-[var(--c-muted)]">
-            الدور <bdi dir="ltr">{String(playedTurn).padStart(2, '0')}</bdi> · <bdi dir="ltr">{$gameStore.calendarYear}</bdi>
+            الدور <bdi dir="ltr">{String(playedTurn).padStart(2, '0')}</bdi> · <bdi dir="ltr">{failedYear}</bdi>
           </span>
         </div>
       </header>
@@ -124,7 +125,7 @@
           </h2>
           <div class="flex flex-wrap items-center gap-2.5">
             <span class="num block text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[12px]'}">
-              سقطت الدولة في الدور <bdi dir="ltr">{playedTurn}</bdi> (<bdi dir="ltr">{$gameStore.calendarYear}</bdi>)
+              سقطت الدولة في الدور <bdi dir="ltr">{playedTurn}</bdi> (<bdi dir="ltr">{failedYear}</bdi>)
             </span>
             {#if currentRunRank !== null}
               <span class="inline-flex items-center gap-1.5 border border-[var(--c-accent)] bg-[var(--c-chip-bg)] px-2 py-0.5 font-heading text-xs font-bold text-[var(--c-accent)]">
@@ -140,7 +141,7 @@
           <StatTile
             label="الدور الأخير"
             value={String(playedTurn).padStart(2, '0')}
-            delta={String($gameStore.calendarYear)}
+            delta={String(failedYear)}
           />
           <StatTile
             label="الاحتياطي"

@@ -574,6 +574,9 @@ export interface EventCard {
 }
 
 export interface FailStateResult {
+  /** The decision that caused collapse may precede the advanced calendar. */
+  failedTurn?: number;
+  failedYear?: number;
   isFailed: boolean;
   type?: 'SOVEREIGN_INSOLVENCY' | 'URBAN_INSURRECTION' | 'SECURITY_MUTINY' | 'BALKANIZATION_CASCADE' | 'CRISIS_DEFAULT_COLLAPSE';
   titleAr?: string;

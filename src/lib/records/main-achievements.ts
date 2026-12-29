@@ -211,11 +211,17 @@ export function evaluateMainAchievements(
   return out;
 }
 
+/** Crisis failures use the current turn. A turn-close failure records the
+ * half-year that was signed before the calendar advanced. */
+export function playedTurn(state: GameState): number {
+  return Math.min(state.failState?.failedTurn ?? state.turnNumber, MAX_TURNS);
+}
+
 export function computeMainRunScore(state: GameState): number {
   if (state.centuryEnding) {
     return 1000 + state.centuryEnding.finalScore * 10;
   }
-  return Math.min(state.turnNumber, MAX_TURNS) * 20;
+  return playedTurn(state) * 20;
 }
 
 export function buildMainRunRecord(state: GameState, endedAt = Date.now()): RunRecord | null {
@@ -245,7 +251,7 @@ export function buildMainRunRecord(state: GameState, endedAt = Date.now()): RunR
   }
 
   if (state.failState?.isFailed) {
-    const turnsReached = Math.min(state.turnNumber, MAX_TURNS);
+    const turnsReached = playedTurn(state);
     return {
       id: meta.runId,
       startedAt: meta.startedAt,
