@@ -509,6 +509,8 @@ console.log('=== GTM analytics consent gating & lifecycle tracking ===');
     let sawOutcome = false;
     for (let t = 0; t < 40; t++) {
       if (get(gameStore).isGameOver) break;
+      // A pending crisis now blocks the next commit, including after reload.
+      for (const card of get(gameStore).activeEvents) gameStore.triggerUnresolvedCrisisPenalty(card.id);
       const d = freshDraft();
       d.moneyPrintingSYP = 500_000_000_000;
       d.gridCapExUSD = 150_000_000;

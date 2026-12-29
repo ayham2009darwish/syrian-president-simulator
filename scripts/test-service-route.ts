@@ -9,11 +9,13 @@ const services = ['university','hospital','waste'] as const;
 const {state, violations, violationMessages} = runLegalGame(34, s => {
   const d = phoenixPolicy(s);
   d.taxes = {...taxDefaults, personal:6, consumption:3, property:3};
-  d.wageBumpPercent = s.turnNumber % 4 === 0 ? 5 : 0;
-  if (s.turnNumber % 3 === 0 && s.macro.reservesUSD > 260e6 && s.turnNumber < 37) {
+  // Version 3 values improvements above 90% employment. Alternate public
+  // investments each year and review salaries every other year.
+  d.wageBumpPercent = s.turnNumber % 4 === 0 ? 10 : 0;
+  if (s.turnNumber % 2 === 1 && s.macro.reservesUSD > 135e6 && s.turnNumber < 37) {
     const province = Object.values(s.governorates)
       .sort((a,b) => a.reconstructionScore - b.reconstructionScore)[0].id;
-    d.construction = {province, sector:services[s.turnNumber / 3 % 3], builder:'local'};
+    d.construction = {province, sector:services[((s.turnNumber - 1) / 2 + 1) % services.length], builder:'local'};
   }
   return d;
 }, (s, _event, opts) => survivalEventPicker(opts, s, 'phoenix'));

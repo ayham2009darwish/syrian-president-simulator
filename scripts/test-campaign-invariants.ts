@@ -120,7 +120,10 @@ function checkTurn(before: GameState, d: TurnDirectives, view: ReturnType<typeof
     const output = (sector: string) => i.assets.filter(a => a.sector === sector).reduce((n,a) => n + a.output, 0);
     const delta = (item: string) => (i.inventory[item] ?? 0) - (before.industry?.inventory[item] ?? 0);
     assert.equal(delta('flour'), output('mill') - output('bakery'));
-    assert.equal(delta('bread'), output('bakery'));
+    const available = (before.industry?.inventory.bread ?? 0) + output('bakery');
+    const demandCap = Math.floor((500e6 + (24 - m.dailyPowerHours) * 3e6) / 50_000);
+    assert.equal(i.breadConsumed, Math.min(available, demandCap));
+    assert.equal(delta('bread') + i.breadConsumed!, output('bakery'));
   }
   const rows = s.transactions!;
   assert.ok(rows.some(r => r.category === 'taxes' && r.destination === 'treasurySYP'));
@@ -167,7 +170,7 @@ function play(seed: number, farm: boolean) {
   const baseline = mainRecords.getCounter('lifetimeTurns');
   const sectors = farm ? ['mill','bakery','irrigation'] as const : ['cement','materials','power'] as const;
   const projects = new Set<string>();
-  let options = 0, trade = 0;
+  let options = 0, trade = 0, totalBread = 0, consumed = 0;
   for (let turn = 1; turn <= 40; turn++) {
     const before = currentCampaign().game;
     assert.equal(before.isGameOver, false);
@@ -192,6 +195,8 @@ function play(seed: number, farm: boolean) {
     gameStore.commitTurn(d);
     const run = currentCampaign();
     checkTurn(before, d, view, run.game);
+    totalBread += run.game.industry!.assets.filter(a => a.sector === 'bakery').reduce((n,a) => n + a.output, 0);
+    consumed += run.game.industry!.breadConsumed ?? 0;
     trade += run.game.transactions!.filter(r => r.source === 'trade').length;
     while (run.game.activeEvents.length) {
       const open = run.game;
@@ -212,7 +217,10 @@ function play(seed: number, farm: boolean) {
   const run = currentCampaign();
   const s = run.game;
   assert.ok(options > 0 && trade > 0 && projects.size > 0 && s.industry!.jobs > 0);
-  if (farm) assert.ok(s.industry!.inventory.bread > 0);
+  if (farm) {
+    assert.ok(totalBread > 0 && consumed > 0);
+    assert.equal(s.industry!.inventory.bread, totalBread - consumed);
+  }
   assert.ok(s.isGameOver && s.centuryEnding && s.runMeta?.recorded);
   assert.equal(s.centuryEnding.finalScore, nationalScore(s).finalScore);
   assert.equal(mainRecords.getCounter('lifetimeTurns'), baseline + 40);
