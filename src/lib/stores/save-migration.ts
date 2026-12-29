@@ -1,7 +1,8 @@
 import { builders, sectors } from '../engine/development';
 import { allowances, creditNames, partners, difficultyNames } from '../engine/policy';
 import { syncNationalPower } from '../engine/energy';
-import { validScoreHistory } from '../engine/national-score';
+import { ACCOUNT_NAMES, CATEGORY_NAMES } from '../engine/ledger';
+import { SCORE_VERSION, validScoreHistory } from '../engine/national-score';
 import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
 import { MAX_TURNS, BASELINE_GOVERNORATES } from '../engine/constants';
@@ -14,7 +15,8 @@ import { hydrateLoadedMainRunMeta } from './main-records';
 export const LEGACY_GAME = 'president_game_state_v1';
 export const LEGACY_DRAFT = 'syria_president_draft_v1';
 export const CAMPAIGN_KEY = 'president_campaign_v2';
-export const RULES_VERSION = '2.0';
+export const PREVIOUS_RULES = '2.0';
+export const RULES_VERSION = '2.1';
 
 export function requireSave(condition: unknown): asserts condition {
   if (!condition) throw new Error('ملف الحفظ غير مكتمل أو غير متوافق مع هذا الإصدار.');
@@ -28,7 +30,7 @@ export function parseSave(raw: string): unknown {
   requireSave(raw.length <= 8_000_000);
   return JSON.parse(raw, (key, value) => {
     requireSave(key !== '__proto__' && key !== 'constructor' && key !== 'prototype');
-    requireSave(typeof value !== 'number' || Number.isFinite(value));
+    requireSave(typeof value !== 'number' || (Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER));
     return value;
   });
 }
@@ -72,6 +74,31 @@ function numericFields(value: unknown, fields: string) {
 }
 
 function validateExtensions(s: GameState) {
+  if (s.transactions !== undefined) {
+    requireSave(Array.isArray(s.transactions));
+    const seen = new Set<string>();
+    for (const row of s.transactions) {
+      requireSave(record(row) && typeof row.id === 'string' && row.id && !seen.has(row.id));
+      seen.add(row.id);
+      requireSave(numericFields(row, 'turn amount balanceBefore balanceAfter') &&
+        Number.isInteger(row.turn) && row.turn >= 1 && row.turn <= s.turnNumber &&
+        typeof row.account === 'string' && Object.hasOwn(ACCOUNT_NAMES, row.account) &&
+        typeof row.category === 'string' && Object.hasOwn(CATEGORY_NAMES, row.category) &&
+        (row.currency === 'SYP' || row.currency === 'USD') && row.account.endsWith(row.currency) &&
+        row.amount > 0 && typeof row.recurring === 'boolean' &&
+        (row.relatedDecisionId === undefined || typeof row.relatedDecisionId === 'string'));
+      const incoming = row.destination === row.account && row.source === row.category;
+      const outgoing = row.source === row.account && row.destination === row.category;
+      requireSave((incoming || outgoing) &&
+        row.balanceBefore + (incoming ? row.amount : -row.amount) === row.balanceAfter);
+    }
+  }
+  for (const value of [
+    (s.industry as { breadConsumed?: number } | undefined)?.breadConsumed,
+    (s.workforce as { integrationRemaining?: number } | undefined)?.integrationRemaining,
+    (s.workforce as { integratedThisTurn?: number } | undefined)?.integratedThisTurn,
+  ]) requireSave(value === undefined || (Number.isFinite(value) && value >= 0));
+
   requireSave(s.difficulty === undefined || Object.hasOwn(difficultyNames, s.difficulty));
   const industry = s.industry;
   if (industry !== undefined) {
@@ -86,6 +113,8 @@ function validateExtensions(s: GameState) {
         Number.isInteger(asset.duration) && asset.duration > 0 && asset.progress >= 0 &&
         asset.progress <= asset.duration && asset.priceUSD >= 0 && asset.output >= 0 && asset.employed >= 0 &&
         asset.condition >= 0 && asset.condition <= 1);
+      const idle = (asset as { idleTurns?: number }).idleTurns;
+      requireSave(idle === undefined || (Number.isInteger(idle) && idle >= 0));
       ids.add(asset.id);
     }
   }
@@ -120,12 +149,19 @@ function validateExtensions(s: GameState) {
   }
 }
 
-export function readGame(input: unknown, legacy = false): GameState {
+export function readGame(input: unknown, legacy = false, upgrading = legacy): GameState {
   requireSave(record(input) && record(input.governorates) && Object.keys(input.governorates).length);
   requireSave(Number.isInteger(input.turnNumber) && Number(input.turnNumber) >= 1 &&
     Number(input.turnNumber) <= MAX_TURNS + 1 && typeof input.isGameOver === 'boolean');
   requireSave(record(input.macro));
   const baseline = createInitialGameState();
+  if (!legacy) {
+    // An opening budget is never a substitute for missing checkpoint data.
+    requireSave(numericFields(input, 'calendarYear seed') &&
+      (input.season === 'H1_HARVEST' || input.season === 'H2_WINTER') &&
+      numericFields(input.macro, 'treasurySYP reservesUSD dailyPowerHours civicTrust') &&
+      Array.isArray(input.activeEvents));
+  }
   // Detect unbooked completed legacy repairs before filling new ledger fields.
   if (legacy) migrateProvincialCapital(input as unknown as GameState);
   fill(input, baseline);
@@ -133,6 +169,12 @@ export function readGame(input: unknown, legacy = false): GameState {
   requireSave(Number.isSafeInteger(state.seed) && Number.isInteger(state.calendarYear));
   for (const [id, gov] of Object.entries(state.governorates)) {
     requireSave(Object.hasOwn(baseline.governorates, id) && gov.id === id);
+    if (upgrading) {
+      gov.strategicProject = {
+        ...structuredClone(baseline.governorates[id].strategicProject),
+        isExecuted: gov.strategicProject.isExecuted,
+      };
+    }
     requireSave(gov.population >= 0 && gov.mineSaturationPct >= 0 && gov.mineSaturationPct <= 100);
     requireSave(gov.dailyBlackoutHours >= 0 && gov.dailyBlackoutHours <= 24);
     requireSave(gov.powerShockHours === undefined ||
@@ -147,10 +189,28 @@ export function readGame(input: unknown, legacy = false): GameState {
       energy.conventionalMW === state.macro.gridCapacityMW);
   }
   validateExtensions(state);
+  const power = state.macro.dailyPowerHours;
   syncNationalPower(state);
+  requireSave(legacy || state.macro.dailyPowerHours === power);
+  if (state.failState !== null) {
+    requireSave(record(state.failState) && typeof state.failState.isFailed === 'boolean');
+    const { failedTurn, failedYear } = state.failState;
+    if (failedTurn !== undefined || failedYear !== undefined) {
+      requireSave(failedTurn === state.turnNumber - 1 &&
+        failedYear === state.calendarYear - (state.season === 'H1_HARVEST' ? 1 : 0));
+    }
+  }
+  if (state.centuryEnding !== null) {
+    requireSave(record(state.centuryEnding) && typeof state.centuryEnding.id === 'string' &&
+      Number.isFinite(state.centuryEnding.finalScore));
+  }
   requireSave(state.enactedDecrees?.every(id => typeof id === 'string'));
   requireSave(state.facilities.every(record));
-  if (state.scoreHistory !== undefined) requireSave(validScoreHistory(state.scoreHistory, state));
+  if (state.scoreHistory !== undefined) {
+    requireSave(validScoreHistory(state.scoreHistory, state));
+    if (upgrading) state.scoreHistory.version = SCORE_VERSION;
+    requireSave(state.scoreHistory.version === SCORE_VERSION);
+  }
   if (state.runMeta) requireSave(record(state.runMeta));
   if (state.lastTurnAudit) requireSave(record(state.lastTurnAudit));
   if (legacy) upgradeLegacyGame(state);
@@ -160,7 +220,10 @@ export function readGame(input: unknown, legacy = false): GameState {
   state.activeEvents = state.activeEvents.flatMap(event => {
     requireSave(record(event) && typeof event.id === 'string');
     const id = event.id;
-    if (state.flags['event_resolved_' + id] || state.flags['event_failed_' + id]) return [];
+    if (state.flags['event_resolved_' + id] || state.flags['event_failed_' + id]) {
+      requireSave(legacy);
+      return [];
+    }
     const card = ALL_EVENTS.find(c => c.id === id);
     requireSave(card && !seen.has(id));
     seen.add(id);

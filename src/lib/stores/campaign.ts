@@ -1,10 +1,13 @@
-import { writable } from 'svelte/store';
+import { get, writable } from 'svelte/store';
 import { createInitialGameState } from '../engine/baseline';
 import { getDefaultTurnDirectives } from '../engine/turn-manager';
 import type { GameState, TurnDirectives } from '../engine/types';
-import { attachFreshMainRunMeta } from './main-records';
+import { MAX_TURNS } from '../engine/constants';
+import { replayCampaign } from './replay';
+import { withStorageLock } from './storage-lock';
+import { attachFreshMainRunMeta, separateRestoredRun } from './main-records';
 import {
-  CAMPAIGN_KEY, LEGACY_DRAFT, LEGACY_GAME, RULES_VERSION, parseSave, readDraft, readGame, requireSave
+  CAMPAIGN_KEY, LEGACY_DRAFT, LEGACY_GAME, PREVIOUS_RULES, RULES_VERSION, parseSave, readDraft, readGame, requireSave
 } from './save-migration';
 
 export type Action =
@@ -44,22 +47,56 @@ export function startCampaign(game: GameState, draft = getDefaultTurnDirectives(
 
 export function decodeCampaign(raw: string): Campaign {
   const data = parseSave(raw) as Campaign;
-  requireSave(data?.schema === 2 && data.engineVersion === RULES_VERSION &&
+  const upgrading = data?.engineVersion === PREVIOUS_RULES;
+  requireSave(data?.schema === 2 && (upgrading || data.engineVersion === RULES_VERSION) &&
     typeof data.name === 'string' && data.name.length <= 80 &&
     typeof data.autosave === 'boolean' && typeof data.ironman === 'boolean' &&
     Array.isArray(data.decisions) && data.decisions.length <= 512);
-  data.game = readGame(data.game);
-  data.initial = readGame(data.initial);
+  data.game = readGame(data.game, false, upgrading);
+  data.initial = readGame(data.initial, false, upgrading);
   requireSave(data.initial.seed === data.game.seed && data.initial.turnNumber <= data.game.turnNumber);
   data.draft = readDraft(data.draft);
+  let turn = data.initial.turnNumber;
+  let queue = data.initial.activeEvents.map(event => event.id);
   for (const step of data.decisions) {
-    requireSave(Number.isInteger(step?.turn) && Array.isArray(step.pending) &&
+    requireSave(step?.turn === turn && turn <= MAX_TURNS && Array.isArray(step.pending) &&
       step.pending.every(id => typeof id === 'string') &&
       [step.treasurySYP, step.reservesUSD, step.trust, step.power].every(Number.isFinite));
     const a = step.action;
-    if (a?.kind === 'turn') a.directives = readDraft(a.directives);
-    else requireSave((a?.kind === 'penalty' || (a?.kind === 'option' && typeof a.optionId === 'string')) &&
-      typeof a.eventId === 'string');
+    if (a?.kind === 'turn') {
+      requireSave(!queue.length);
+      a.directives = readDraft(a.directives);
+      turn++;
+    } else {
+      requireSave((a?.kind === 'penalty' || (a?.kind === 'option' && typeof a.optionId === 'string')) &&
+        typeof a.eventId === 'string' && queue.includes(a.eventId));
+      requireSave(JSON.stringify(queue.filter(id => id !== a.eventId)) === JSON.stringify(step.pending));
+    }
+    queue = step.pending;
+  }
+  // Old logs cannot be re-simulated under revised economics. Check their
+  // chronology and final receipt before rebasing from the actual checkpoint.
+  const final = data.decisions.at(-1);
+  const { game, initial } = data;
+  // Only a new or upgraded baseline can legitimately predate the journal.
+  if (!upgrading && data.decisions.some(step => step.action.kind === 'turn')) {
+    requireSave(Array.isArray(game.transactions));
+  }
+  requireSave(turn === game.turnNumber && JSON.stringify(queue) === JSON.stringify(game.activeEvents.map(e => e.id)) &&
+    game.macro.treasurySYP === (final?.treasurySYP ?? initial.macro.treasurySYP) &&
+    game.macro.reservesUSD === (final?.reservesUSD ?? initial.macro.reservesUSD) &&
+    game.macro.civicTrust === (final?.trust ?? initial.macro.civicTrust) &&
+    game.macro.dailyPowerHours === (final?.power ?? initial.macro.dailyPowerHours) &&
+    game.isGameOver === Boolean(game.failState?.isFailed || game.centuryEnding) &&
+    (turn <= MAX_TURNS || game.isGameOver) && (!game.centuryEnding || turn === MAX_TURNS + 1));
+  if (upgrading) {
+    if (game.failState?.isFailed && final?.action.kind === 'turn') {
+      game.failState.failedTurn = final.turn;
+      game.failState.failedYear = game.calendarYear - (game.season === 'H1_HARVEST' ? 1 : 0);
+    }
+    data.engineVersion = RULES_VERSION;
+    data.initial = structuredClone(game);
+    data.decisions = [];
   }
   return data;
 }
@@ -68,7 +105,11 @@ type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function loadCampaign(storage: StorageLike): Campaign {
   const current = storage.getItem(CAMPAIGN_KEY);
-  if (current !== null) return decodeCampaign(current);
+  if (current !== null) {
+    const decoded = decodeCampaign(current);
+    replayCampaign(decoded);
+    return decoded;
+  }
   const old = storage.getItem(LEGACY_GAME);
   if (old === null) return startCampaign(attachFreshMainRunMeta(createInitialGameState()));
   const game = readGame(parseSave(old), true);
@@ -77,17 +118,49 @@ export function loadCampaign(storage: StorageLike): Campaign {
 }
 
 export const saveWarning = writable('');
+export const saveConflict = writable(false);
+export const retryNeeded = writable(false);
+export const recoveryPrefix = CAMPAIGN_KEY + '_recovery_';
+const fallbackKey = CAMPAIGN_KEY + '_pending';
+const conflictMessage = 'تغيّرت الحملة في نافذة أخرى. أعد تحميل آخر حفظ قبل المتابعة.';
 let storage: StorageLike | undefined;
+// Compare the full serialized revision, including identity and uncommitted drafts.
+let expected: string | null = null;
+let backupNeeded = false;
+
+function markConflict() {
+  saveConflict.set(true);
+  saveWarning.set(conflictMessage);
+}
+
 function openCampaign(): Campaign {
   if (typeof window !== 'undefined') {
     try {
-      const loaded = loadCampaign(window.localStorage);
-      storage = window.localStorage;
+      const local = window.localStorage;
+      expected = local.getItem(CAMPAIGN_KEY);
+      const loaded = loadCampaign(local);
+      backupNeeded = !!expected && JSON.parse(expected).engineVersion === PREVIOUS_RULES;
+      storage = local;
+      separateRestoredRun(loaded.game, loaded.initial);
+      // A quota failure may have left a newer locked checkpoint in this tab.
+      // Ignore it if any tab has advanced or replaced the durable campaign.
+      try {
+        const pending = JSON.parse(window.sessionStorage.getItem(fallbackKey) ?? 'null');
+        if (pending && pending.base === expected) {
+          const recovered = decodeCampaign(pending.raw);
+          if (recovered.ironman && recovered.game.runMeta?.runId === loaded.game.runMeta?.runId) {
+            replayCampaign(recovered);
+            retryNeeded.set(true);
+            return recovered;
+          }
+        }
+      } catch { /* disabled session storage or an unusable fallback */ }
       return loaded;
     } catch {
-      // The subscriptions will start immediately. Do not bind a writer to
-      // invalid or unknown data, including an invalid v1 draft.
-      saveWarning.set('تعذّر فتح الحفظ. بقي الملف الأصلي محفوظاً. صدّر نسخة أو استعد حملة من قائمة الحفظ.');
+      // Never bind the initial subscriptions to an unreadable checkpoint.
+      storage = undefined;
+      backupNeeded = expected !== null;
+      saveWarning.set('تعذّر فتح الحفظ. بقي الملف الأصلي محفوظاً. نزّل بيانات الاسترداد أو استعد حملة من قائمة الحفظ.');
     }
   }
   return startCampaign(attachFreshMainRunMeta(createInitialGameState()));
@@ -98,21 +171,68 @@ export function currentCampaign(): Campaign {
   return active;
 }
 
+export function progressionBlocked(): boolean {
+  return get(saveConflict) || (active.ironman && get(retryNeeded));
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('storage', event => {
+    if (event.key !== CAMPAIGN_KEY && event.key !== null) return;
+    if (storage && storage.getItem(CAMPAIGN_KEY) !== expected) markConflict();
+  });
+  window.addEventListener('beforeunload', event => {
+    if (!get(retryNeeded)) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+}
+
+function writeCheckpoint(local: StorageLike, raw: string) {
+  if (get(saveConflict) || local.getItem(CAMPAIGN_KEY) !== expected) {
+    markConflict();
+    throw new Error(conflictMessage);
+  }
+  if (backupNeeded && expected !== null) {
+    // Failure here leaves the original in place, including the old decision log.
+    const key = recoveryPrefix + Date.now();
+    local.setItem(key, expected);
+    backupNeeded = false;
+  }
+  if (raw !== expected) local.setItem(CAMPAIGN_KEY, raw);
+  expected = raw;
+  storage = local;
+  retryNeeded.set(false);
+  saveWarning.set('');
+  try { window.sessionStorage.removeItem(fallbackKey); } catch { /* optional */ }
+}
+
+function warnFailedAutosave() {
+  if (get(saveConflict)) return;
+  retryNeeded.set(true);
+  if (active.ironman) {
+    try {
+      window.sessionStorage.setItem(fallbackKey, JSON.stringify({ base: expected, raw: JSON.stringify(active) }));
+    } catch { /* Retry still holds the full checkpoint in memory. */ }
+    saveWarning.set('تعذّر حفظ المسار المغلق. توقّفت القرارات مؤقتاً. أبقِ النافذة مفتوحة ووفّر مساحة ثم أعد محاولة الحفظ.');
+  } else {
+    saveWarning.set('تعذّر الحفظ التلقائي. أعد المحاولة أو صدّر نسخة من الحملة قبل إغلاق اللعبة.');
+  }
+}
+
 // Svelte publishes game and draft synchronously in succession. A single write
 // at the end of that call stack checkpoints both, including ordered crises.
 let queued = false;
 function scheduleSave(): void {
-  if (!storage || queued) return;
+  if (!storage || queued || get(saveConflict)) return;
   queued = true;
   queueMicrotask(() => {
     queued = false;
-    if (!active.autosave && !active.ironman) return;
-    try {
-      storage!.setItem(CAMPAIGN_KEY, JSON.stringify(active));
-      saveWarning.set('');
-    } catch {
-      saveWarning.set('تعذّر الحفظ التلقائي. صدّر نسخة من الحملة قبل إغلاق اللعبة.');
-    }
+    const run = active;
+    if (!run.autosave && !run.ironman && !backupNeeded) return;
+    void withStorageLock(CAMPAIGN_KEY, () => {
+      if (run !== active || (!run.autosave && !run.ironman && !backupNeeded)) return;
+      writeCheckpoint(storage!, JSON.stringify(run));
+    }).catch(warnFailedAutosave);
   });
 }
 
@@ -122,6 +242,7 @@ export function saveDraft(draft: TurnDirectives): void {
 }
 
 export function activateCampaign(campaign: Campaign): void {
+  separateRestoredRun(campaign.game, campaign.initial);
   active = campaign;
   scheduleSave();
 }
@@ -138,18 +259,14 @@ export function recordDecision(action: Action, next: GameState): void {
 
 /** Persist a switch or autosave preference immediately. If storage is unavailable or
  * contains an unreadable save, avoid replacing it. Named saves remain independent. */
-export function checkpoint(c: Campaign, restoring = false): void {
-  if (!storage && restoring && typeof window !== 'undefined') {
-    // Recovery is the only explicit operation allowed to replace a bad v2
-    // checkpoint. Back it up first. v1 inputs are never overwritten.
-    const local = window.localStorage;
-    const bad = local.getItem(CAMPAIGN_KEY);
-    if (bad !== null) local.setItem(CAMPAIGN_KEY + '_recovery_' + Date.now(), bad);
-    storage = local;
+export async function checkpoint(c: Campaign, restoring = false): Promise<void> {
+  const local = storage ?? (restoring && typeof window !== 'undefined' ? window.localStorage : null);
+  if (!local) throw new Error('تعذّر الوصول إلى الحفظ التلقائي.');
+  if (restoring) {
+    replayCampaign(c);
+    separateRestoredRun(c.game, c.initial);
   }
-  if (!storage) throw new Error('تعذّر الوصول إلى الحفظ التلقائي.');
   const raw = JSON.stringify(c);
   decodeCampaign(raw);
-  storage.setItem(CAMPAIGN_KEY, raw);
-  saveWarning.set('');
+  await withStorageLock(CAMPAIGN_KEY, () => writeCheckpoint(local, raw));
 }

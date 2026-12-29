@@ -2,7 +2,7 @@ import { setDifficulty } from '../engine/policy';
 import { writable } from 'svelte/store';
 import type { GameState, TurnDirectives } from '../engine/types';
 import { createInitialGameState } from '../engine/baseline';
-import { activateCampaign, currentCampaign, recordDecision, startCampaign, type Campaign } from './campaign';
+import { activateCampaign, currentCampaign, progressionBlocked, recordDecision, startCampaign, type Campaign } from './campaign';
 import { executeTurnLifecycle } from '../engine/turn-manager';
 import { resolveEventOption, applyUnresolvedCrisisPenalty } from '../engine/events';
 import { checkFailStates } from '../engine/fail-states';
@@ -47,6 +47,7 @@ function createGameStore() {
       set(campaign.game);
     },
     commitTurn: (directives: TurnDirectives) => {
+      if (progressionBlocked()) return;
       let prevState: GameState | null = null;
       let nextState: GameState | null = null;
       update((current) => {
@@ -62,6 +63,7 @@ function createGameStore() {
       }
     },
     chooseEventOption: (eventId: string, optionId: string) => {
+      if (progressionBlocked()) return;
       let prevState: GameState | null = null;
       let nextState: GameState | null = null;
       update((current) => {
@@ -91,6 +93,7 @@ function createGameStore() {
       }
     },
     triggerUnresolvedCrisisPenalty: (eventId: string) => {
+      if (progressionBlocked()) return;
       let prevState: GameState | null = null;
       let nextState: GameState | null = null;
       update((current) => {
