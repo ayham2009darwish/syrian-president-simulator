@@ -36,7 +36,7 @@ With the production build on a local server, use Python Playwright with its brow
 python scripts/test-mobile-matrix.py --url http://127.0.0.1:3000/ --screenshots /tmp/simulator-matrix
 ```
 
-The [matrix](../scripts/test-mobile-matrix.py) passed 18 simulated layouts. It starts a game, skips the guided tour, checks the RTL map, opens and closes Treasury, rotates the review in both directions, signs the turn, opens the ledger, reloads a pending crisis and confirms a decision. A pending crisis must block the next signature before and after reload. The script checks horizontal overflow at five stages and records unhandled page errors.
+The [matrix](../scripts/test-mobile-matrix.py) passed 18 simulated layouts. It starts a game, skips the guided tour, checks the RTL map, opens and closes Treasury, checks both mortgage amounts inside their borders, rotates the review in both directions, signs the turn, opens the ledger, reloads a pending crisis and confirms a decision. A pending crisis must block the next signature before and after reload. The script checks horizontal overflow at six stages and records unhandled page errors.
 
 | Engine | Profiles passed | Coverage |
 |---|---:|---|
@@ -47,3 +47,8 @@ The [matrix](../scripts/test-mobile-matrix.py) passed 18 simulated layouts. It s
 The Android tests vary CSS size and density using one Galaxy browser profile. No named iPhone 18 Pro Max profile was available. The larger layout approximates a future screen size. These checks use reduced motion and a clean browser context with service workers blocked. They do not measure actual device speed, Samsung Internet, mobile file permissions, browser toolbar movement or screen-reader speech. See the [recovery tests](audit/REMEDIATION_RECOVERY.md) for separate offline cache checks.
 
 Examples from the runs include a [portrait review](screenshots/mobile-review.png), [landscape confirmation](screenshots/mobile-review-landscape.png) and [restored crisis](screenshots/mobile-crisis.png).
+
+
+## Arabic financial controls
+
+Run `python scripts/test-mobile-finance.py --url http://127.0.0.1:3000/` using the browser environment above. For an offline test pass `--html` with the path to the standalone HTML file. The script edits four revenue controls and checks the decision count, currency direction and account labels. A disposable campaign with zero political credit and a carried twelve-point commitment exercises the hearing and speech. The signature remains disabled after the first eight points and becomes available after the remaining four.
