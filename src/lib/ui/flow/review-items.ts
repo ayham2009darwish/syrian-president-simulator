@@ -1,8 +1,9 @@
+import { FINANCING_COST } from '../../engine/financing';
 import { MARTIAL_LAW } from '../../engine/governance';
 import { martialSummary, oppositionDecree } from '../panels/shared';
 import { builders, quoteContract, sectors } from '../../engine/development';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
-import { number, setTrade, taxKeys, tradeAction, usd } from '../sections/treasury/development-view';
+import { number, setTrade, taxKeys, tradeAction, tradeWarning, usd } from '../sections/treasury/development-view';
 import { reforms } from '../../engine/workforce';
 import { quoteDemining } from '../../engine/spatial';
 import { derived } from 'svelte/store';
@@ -124,6 +125,7 @@ function jumpToProvince(govId: string | null): void {
 
 export function buildReviewGroups(game: GameState, draft: TurnDirectives): ReviewTrayGroup[] {
   const budget = calculateTurnBudget(game, draft);
+  const warning = tradeWarning(budget.tradeSettlement);
   const taxItems: ReviewTrayItem[] = [];
   const debtItems: ReviewTrayItem[] = [];
   const governanceItems: ReviewTrayItem[] = [];
@@ -309,8 +311,10 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'construction', section: 'tax',
       title: `${sectors[order.sector].name} · ${game.governorates[order.province].nameAr}`,
-      costText: `−${usd(quote.costUSD)}`, costTone: 'neg',
-      note: `${builders[order.builder].name} · ${number(quote.costSYP / 1e9)} مليار ل.س · مرة واحدة`,
+      costText: budget.constructionFunded ? `−${usd(quote.costUSD)}` : 'لن يبدأ العقد', costTone: 'neg',
+      note: `${builders[order.builder].name} · أثر العرض على الفساد +${number(budget.bidCorruption)} نقطة. ` +
+        (budget.constructionFunded ? `${number(quote.costSYP / 1e9)} مليار ل.س عند البدء فقط`
+          : 'التمويل غير متاح عند التعاقد. لا تُدفع قيمة العقد ويبقى أثر العرض.'),
       onJump: () => jumpToOption('construction', 'tax'),
       onCancel: () => draftStore.setField('construction', undefined),
     });
@@ -384,7 +388,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         title: `توقيع قرض خارجي: ${sloan.titleAr}`,
         costText: accepted ? `+$${formatMillionUSD(sloan.disbursementUSD)}M` : 'التوقيع مرفوض',
         costTone: accepted ? 'pos' : 'neg',
-        note: !accepted ? 'لا تُتاح قيمة القرض للإنفاق هذا الدور' : sloan.politicalCapitalCost > 0 ? `-${sloan.politicalCapitalCost} رصيد · يبدأ السداد الدور التالي` : 'يبدأ سداد الفائدة من الدور التالي',
+        note: !accepted ? 'لا تُتاح قيمة القرض للإنفاق هذا الدور' :
+          `−${FINANCING_COST.loanLeverage} استقلال سيادي · −${sloan.politicalCapitalCost} رصيد · تبدأ الفائدة في الدور التالي. ${warning}`,
         onJump: () => jumpToOption('loans', 'emergency'),
         onCancel: () => draftStore.toggleLoan(loanId),
       });
@@ -400,7 +405,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         title: `رهن سيادي: ${smort.titleAr}`,
         costText: `+$${formatMillionUSD(smort.immediateCashUSD)}M`,
         costTone: 'pos',
-        note: smort.sovereigntyPenaltyAr,
+        note: `−${FINANCING_COST.mortgageLeverage} استقلال سيادي · −${FINANCING_COST.mortgageTrust} ثقة شعبية. ${smort.sovereigntyPenaltyAr} ${warning}`,
         onJump: () => jumpToOption('mortgages', 'emergency'),
         onCancel: () => draftStore.toggleMortgage(mortgageId),
       });

@@ -330,7 +330,7 @@
                           {item.title}
                         </span>
                         {#if item.note}
-                          <span class="mt-0.5 line-clamp-1 text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}">{item.note}</span>
+                          <span class="mt-0.5 block whitespace-normal text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}">{item.note}</span>
                         {/if}
                       </button>
                       {#if item.costText}

@@ -1,6 +1,13 @@
 import { PARIS_DEBT_USD, RUSSIA_DEBT_USD } from './constants';
 import type { GameState, TurnDirectives } from './types';
 
+export const FINANCING_COST = {
+  loanLeverage: 8,
+  mortgageLeverage: 14,
+  mortgageTrust: 5,
+  parisLeverage: 8,
+} as const;
+
 export function repaymentLeverage(paidUSD: number, leverage: number): number {
   return Math.max(0, Math.min(65 - leverage, Math.floor(paidUSD / 100_000_000) * 2));
 }

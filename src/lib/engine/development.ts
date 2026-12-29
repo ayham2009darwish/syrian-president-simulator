@@ -1,4 +1,5 @@
 import type { GameState, TurnDirectives } from './types';
+import { canAffordDirectiveCost } from './currency';
 import { commissionCapital } from './provincial-capital';
 import { PRNG } from './prng';
 
@@ -101,8 +102,8 @@ export function develop(state: GameState, d: TurnDirectives) {
   const stock = industry.inventory;
   const order = d.construction;
   const quote = quoteContract(state, order);
-  const accepted = quote && order && state.macro.reservesUSD >=
-    quote.costUSD + Math.max(0, quote.costSYP - Math.max(0, state.macro.treasurySYP)) / Math.max(1, state.macro.parallelRateSYP);
+  const accepted = quote && order && canAffordDirectiveCost(state.macro.reservesUSD,
+    state.macro.treasurySYP, quote.costUSD, quote.costSYP, state.macro.parallelRateSYP);
   if (accepted) industry.assets.push(asset(order, state.turnNumber, quote.duration, quote.value));
   industry.importedUSD = industry.upkeepUSD = industry.outputUSD = industry.soldUSD = industry.jobs = 0;
   if (!industry.assets.length && !stock.cement) return { costUSD: 0, costSYP: 0 };

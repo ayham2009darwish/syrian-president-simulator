@@ -733,6 +733,7 @@ export function auditSemiannualBudget(
   }
 
   return {
+    tradeSettlement: agreements.settlement,
     grossCapturedUSD,
     discretionaryCapturedUSD,
     expendedUSD,

@@ -1,4 +1,6 @@
-import { updateRelations } from './policy';
+import { payroll } from './payroll';
+import { canAffordDirectiveCost } from './currency';
+import { reviewCorruption, updateRelations, type TradeSettlement } from './policy';
 import { quoteContract } from './development';
 import { LOCAL_GRID } from './energy';
 import { SOUTHERN_TERMS } from './southern-accord';
@@ -9,10 +11,11 @@ import {
   allocateLoanTermination, resolvePoliticalPlan, resolvePatronageExecution,
 } from './revenues';
 import { computeFacilityTurn, getFacilityDef } from './facilities';
-import { acceptedLoans, loanRestriction, requestedLoans } from './financing';
+import { FINANCING_COST, acceptedLoans, loanRestriction, requestedLoans } from './financing';
 import { BASELINE_MACRO } from './constants';
 
 export interface TurnBudget {
+  tradeSettlement: TradeSettlement;
   political: ReturnType<typeof resolvePoliticalPlan>;
   loanIds: string[];
   facilityIds: string[];
@@ -21,6 +24,8 @@ export interface TurnBudget {
   overBudget: boolean;
   constructionCoverUSD: number;
   constructionCovered: boolean;
+  constructionFunded: boolean;
+  bidCorruption: number;
   repaymentUSD: number;
   initialPC: number;
   initialUSD: number;
@@ -73,9 +78,11 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   let committedPC = initialPC - political.requestedBalance + requests.reduce((n, l) => n + l.politicalCapitalCost, 0);
   let cashUSD = gameState.macro.reservesUSD + loans.reduce((n, l) => n + l.disbursementUSD, 0);
   if (political.acceptedActions.includes('SMUGGLING_BORDER_SWEEP')) cashUSD += 15_000_000;
-  for (const mort of gameState.sovereignMortgages ?? []) {
-    if (!mort.isMortgaged && draft.executedMortgageIds?.includes(mort.id)) cashUSD += mort.immediateCashUSD;
-  }
+  const mortgages = (gameState.sovereignMortgages ?? []).filter(m => !m.isMortgaged && draft.executedMortgageIds?.includes(m.id));
+  for (const mortgage of mortgages) cashUSD += mortgage.immediateCashUSD;
+  snapshot.macro.sovereignLeverage = Math.max(0, (gameState.macro.sovereignLeverage ?? 65)
+    - loans.length * FINANCING_COST.loanLeverage - mortgages.length * FINANCING_COST.mortgageLeverage
+    - (political.acceptedActions.includes('REPUDIATE_PARIS') ? FINANCING_COST.parisLeverage : 0));
   snapshot.macro.reservesUSD = cashUSD;
   const termination = allocateLoanTermination(snapshot, draft);
   if (draft.terminatedLoanIds?.some(id => !termination.terminatedIds.includes(id))) {
@@ -166,7 +173,8 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
 
   // The quotation may only mutate the cloned foreign-relations ledger.
   snapshot.relations = structuredClone(gameState.relations);
-  committedUSD += updateRelations(snapshot, draft).feeUSD;
+  const { feeUSD, settlement: tradeSettlement } = updateRelations(snapshot, draft);
+  committedUSD += feeUSD;
   const contract = quoteContract(gameState, draft.construction);
   const constructionCoverUSD = Math.max(0, (contract?.costSYP ?? 0) - Math.max(0, initialSYP - committedSYP)) /
     Math.max(1, gameState.macro.parallelRateSYP);
@@ -231,14 +239,24 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     return costSYP > remainingSYP && canAffordWithFxCoverage(costUSD, costSYP);
   };
 
+  // Backing for the SYP invoice is required after every other commitment.
+  // Starting the contract also requires cash on hand before audit credits land.
   const constructionCovered = !draft.construction || (!!contract && remainingUSD >= constructionCoverUSD);
+  const constructionFunded = constructionCovered && !!contract && canAffordDirectiveCost(
+    cashUSD, initialSYP, contract.costUSD, contract.costSYP, parallelRate);
+  let bidCorruption = 0;
+  if (contract) {
+    snapshot.macro.civilServiceWageSYP = payroll(gameState.macro.civilServiceWageSYP, draft.wageBumpPercent, 1).monthlySYP;
+    snapshot.enactedDecrees = [...(gameState.enactedDecrees ?? []), ...political.acceptedActions];
+    bidCorruption = reviewCorruption(snapshot, draft) - reviewCorruption(snapshot, { ...draft, construction: undefined });
+  }
   if (!constructionCovered) {
     blockingReasons.push(`العقد يحتاج إلى غطاء بقيمة $${(constructionCoverUSD / 1e6).toFixed(2)}M لعجز الليرة بعد حجز المدفوعات بالدولار. يبقى العجز على الخزينة.`);
   }
 
   return {
-    political, loanIds, facilityIds, termination, repaymentUSD,
-    constructionCoverUSD, constructionCovered, blockingReasons,
+    political, loanIds, facilityIds, termination, repaymentUSD, tradeSettlement,
+    constructionCoverUSD, constructionCovered, constructionFunded, bidCorruption, blockingReasons,
     overBudget: remainingPC < 0 || remainingUSD < 0 || blockingReasons.length > 0,
     initialPC,
     initialUSD,

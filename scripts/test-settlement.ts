@@ -242,3 +242,78 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   }
 }
 console.log('PASS political order, asset proceeds, tranche funding, expert fees, buybacks, leverage and auction');
+
+{
+  const open = initial(26);
+  const mortgages = open.sovereignMortgages.map(m => m.id);
+  const jordan = choose(close(open, { partner: 'jordan' }), 'opt_absorb');
+  const controls = draft({ executedMortgageIds: mortgages });
+  const healthy = close(jordan, controls);
+  assert.equal(healthy.lastTurnAudit!.tradeSettlement!.leverage, 37);
+  assert.equal(charge(healthy, 'trade'), 4.65e6);
+  const risk = { ...controls, signedLoanIds: [gulf] };
+  const broken = close(jordan, risk);
+  const breach = broken.lastTurnAudit!.tradeSettlement!;
+  assert.deepEqual(breach, calculateTurnBudget(jordan, risk).tradeSettlement);
+  assert.deepEqual(breach.reasons, ['leverage']);
+  assert.deepEqual(breach.suspended, ['jordan']);
+  assert.equal(breach.withheldUSD, 4.65e6);
+  assert.equal(breach.leverage, 29);
+  assert.equal(charge(broken, 'trade'), 0);
+  assert.equal(broken.relations!.trust.jordan, 47);
+  const items = review(jordan, risk);
+  assert.match(items.find(i => i.id === 'loan_' + gulf)!.note!, /−8.*29.*30/);
+  assert.ok(items.filter(i => i.id.startsWith('mortgage_')).every(i => /−14.*−5.*الأردن/.test(i.note!)));
+  const iraq = choose(close(open, { ...risk, partner: 'iraq' }), 'opt_absorb');
+  const up = close(iraq, { extraDebtRepaymentUSD: 100e6 });
+  assert.equal(up.lastTurnAudit!.tradeSettlement!.leverage, 29);
+  assert.equal(up.macro.sovereignLeverage, 31);
+  assert.equal(charge(up, 'trade'), 0);
+  const down = close(jordan, { ...controls, signedFacilityIds: [iran] });
+  assert.equal(down.lastTurnAudit!.tradeSettlement!.leverage, 37);
+  assert.equal(down.macro.sovereignLeverage, 29);
+  assert.equal(charge(down, 'trade'), 4.65e6);
+}
+console.log('PASS settlement leverage across both threshold crossings, financing disclosures and withheld trade');
+{
+  const s = choose(close(initial(26)), 'opt_swap');
+  const construction = { province: 'aleppo', sector: 'rail', builder: 'local' } as const;
+  const auction = { dollarAuctionUSD: 285e6 };
+  const d = draft({ ...auction, construction });
+  const b = calculateTurnBudget(s, d);
+  assert.equal(b.constructionCoverUSD, 52e6);
+  assert.ok(b.remainingUSD >= 0 && b.remainingUSD < b.constructionCoverUSD);
+  for (const order of [d, draft({ construction, ...auction })]) {
+    const plan = calculateTurnBudget(s, order);
+    assert.ok(plan.overBudget);
+    assert.equal(plan.constructionCovered, false);
+    assert.equal(charge(close(s, order), 'development'), 0);
+    assert.equal(close(s, order).industry!.assets.length, 0);
+  }
+  assert.equal(close(s, { construction }).industry!.assets.length, 1);
+  const poor = choose(close(s, { dollarAuctionUSD: 300e6 }), 'opt_quiet_rotation');
+  for (const funds of [
+    draft({ oligarchDecisions: { syriatel_mtn: 'SETTLEMENT_80_20' } }),
+    draft({ signedFacilityIds: [imf], dieselSmuggling: 'CRACKDOWN' }),
+    draft({ signedLoanIds: [loan] }),
+  ]) {
+    const control = close(poor, funds);
+    for (const builder of ['joint', 'local', 'public', 'foreign', 'concession'] as const) {
+      const offer = { ...funds, construction: { ...construction, builder } };
+      const budget = calculateTurnBudget(poor, offer);
+      const n = close(poor, offer);
+      const funded = !!funds.signedLoanIds.length;
+      assert.equal(budget.constructionCovered, true);
+      assert.equal(budget.constructionFunded, funded);
+      assert.equal(n.industry!.assets.length, Number(funded));
+      assert.equal(n.transactions!.filter(t => t.category === 'development').length, funded ? 2 : 0);
+      assert.equal(budget.bidCorruption, n.macro.systemicCorruption - control.macro.systemicCorruption);
+      const cost = builder === 'joint' ? '0.1' : '0.3';
+      assert.equal(budget.bidCorruption.toFixed(1), cost);
+      const row = review(poor, offer).find(i => i.id === 'construction')!;
+      assert.ok(row.note?.includes('+' + cost));
+      if (!funded) assert.match(row.costText!, /لن يبدأ/);
+    }
+  }
+}
+console.log('PASS auction order, reserve backing, all builder and funding pairs, exposure on failed bids');

@@ -1,5 +1,5 @@
 import type { Economy, Observation } from './economy';
-import type { ExternalRelations, Partner, TaxPolicy, Credit } from './policy';
+import type { ExternalRelations, TradeSettlement, Partner, TaxPolicy, Credit } from './policy';
 export type Season = 'H1_HARVEST' | 'H2_WINTER';
 
 export type UnrestTier = 'CALM' | 'TENSE' | 'RIOT' | 'REVOLT';
@@ -340,6 +340,7 @@ export interface TurnExecutionPlan {
 }
 
 export interface RevenueAudit {
+  tradeSettlement?: TradeSettlement;
   grossCapturedUSD: number;
   discretionaryCapturedUSD: number;
   expendedUSD: number;

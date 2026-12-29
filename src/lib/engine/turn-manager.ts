@@ -13,7 +13,7 @@ import type {
   ProjectedStat,
   ProjectedTurnSummary,
 } from './types';
-import { repaymentLeverage } from './financing';
+import { FINANCING_COST, repaymentLeverage } from './financing';
 import { calculateTurnBudget } from './budget';
 import { auditSemiannualBudget } from './revenues';
 import {
@@ -304,7 +304,7 @@ export function simulateTurnTransitions(
       // Western/Gulf loan windows shut (gated in PHASE 2), leverage -8,
       // and technocrat panic costs civic trust.
       next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 4);
-      next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
+      next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.parisLeverage);
       next.macro.sovereignDebtUSD = Math.max(0, next.macro.sovereignDebtUSD - 4_600_000_000);
       journal.capture(next.macro, 'sovereignDebtUSD', 'repudiation', actId);
       next.flags.Debt_Repudiated_Paris = 1;
@@ -377,7 +377,7 @@ export function simulateTurnTransitions(
     loan.remainingPrincipalUSD = loan.disbursementUSD;
     next.macro.reservesUSD += loan.disbursementUSD;
     next.macro.sovereignDebtUSD = (next.macro.sovereignDebtUSD ?? 6_100_000_000) + loan.disbursementUSD;
-    next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 8);
+    next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.loanLeverage);
     next.macro.politicalCapital -= loan.politicalCapitalCost;
     journal.capture(next.macro, 'reservesUSD', 'loan', loan.id);
     journal.capture(next.macro, 'sovereignDebtUSD', 'loan', loan.id);
@@ -390,8 +390,8 @@ export function simulateTurnTransitions(
         mort.isMortgaged = true;
         next.macro.reservesUSD += mort.immediateCashUSD;
         journal.capture(next.macro, 'reservesUSD', 'mortgage', mort.id);
-        next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - 14);
-        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - 5);
+        next.macro.sovereignLeverage = Math.max(0, (next.macro.sovereignLeverage ?? 65) - FINANCING_COST.mortgageLeverage);
+        next.macro.civicTrust = Math.max(0, next.macro.civicTrust - FINANCING_COST.mortgageTrust);
       }
     }
   }
@@ -590,7 +590,7 @@ export function simulateTurnTransitions(
     extraDebtRepaymentUSD: budget.repaymentUSD,
     terminatedLoanIds: budget.termination.terminatedIds,
     // Failed bids retain their procurement exposure in institutionalReview.
-    construction: budget.constructionCovered ? directives.construction : undefined,
+    construction: budget.constructionFunded ? directives.construction : undefined,
   };
 
   const audit = auditSemiannualBudget(next, effectiveDirectives, {

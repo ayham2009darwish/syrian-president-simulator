@@ -1,7 +1,7 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
-  import { draftStore, budgetStore, projectedAuditStore } from '../../stores/draft-store';
+  import { calculateTurnBudget, draftStore, budgetStore, projectedAuditStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import ActionCard from '../kit/ActionCard.svelte';
   import ActionRow from '../kit/ActionRow.svelte';
@@ -37,7 +37,8 @@
     FacilityState,
   } from '../../engine/types';
   import { CONCESSIONAL_FACILITIES } from '../../engine/constants';
-  import { loanRestriction, PARIS_BLOCKED_LOAN_IDS } from '../../engine/financing';
+  import { tradeWarning } from '../sections/treasury/development-view';
+  import { FINANCING_COST, loanRestriction, PARIS_BLOCKED_LOAN_IDS } from '../../engine/financing';
   import { canSignFacility, getFacilityState, iranCouponUSD } from '../../engine/facilities';
 
   let selectedStat = $derived($uiStore.selectedStatForOptions);
@@ -454,6 +455,12 @@
     return fac
       ? canSignFacility($gameStore, fac.id, $budgetStore.remainingPC, $draftStore)
       : { ok: false, reasonAr: '' };
+  });
+  let modalTradeWarning = $derived.by(() => {
+    if (!modalSel || modalSel.kind === 'facility' || !$gameStore.relations?.deals.length) return '';
+    const field = modalSel.kind === 'loan' ? 'signedLoanIds' : 'executedMortgageIds';
+    const candidate = { ...$draftStore, [field]: [...$draftStore[field], modalSel.id] };
+    return tradeWarning(calculateTurnBudget($gameStore, candidate).tradeSettlement);
   });
   let modalConfirmOk = $derived.by(() => {
     if (modalSel?.kind === 'loan') {
@@ -883,6 +890,9 @@
   onconfirm={confirmModal}
   onclose={closeModal}
 >
+  {#if modalTradeWarning}
+    <p role="status" class="text-[12px] leading-relaxed text-[var(--c-neg)]">{modalTradeWarning}</p>
+  {/if}
   {#if modalLoan()}
     {@const loan = modalLoan()!}
     <div class="space-y-2">
@@ -896,6 +906,7 @@
           tone="neutral"
         />
         <FxChip text={`−${loan.politicalCapitalCost} رصيد سياسي`} tone="bad" />
+        <FxChip text={`−${FINANCING_COST.loanLeverage} استقلال سيادي فوراً`} tone="bad" />
       </div>
     </div>
   {:else if modalMortgage()}
@@ -907,6 +918,7 @@
       <p class="text-[11.5px] leading-relaxed text-[var(--c-neg)]">{mort.sovereigntyPenaltyAr}</p>
       <div class="fx">
         <FxChip text={`+$${mort.immediateCashUSD / 1_000_000}M`} tone="good" />
+        <FxChip text={`−${FINANCING_COST.mortgageLeverage} استقلال سيادي و−${FINANCING_COST.mortgageTrust} ثقة شعبية فوراً`} tone="bad" />
         <FxChip text={`−$${mort.turnRevenueLossUSD / 1_000_000}M / دور`} tone="bad" />
       </div>
     </div>

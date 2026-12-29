@@ -7,6 +7,15 @@ export const difficultyNames = {
 export const partners = { jordan: 'الأردن', iraq: 'العراق', turkey: 'تركيا', gulf: 'دول الخليج', bank: 'البنك الدولي' };
 export type Partner = keyof typeof partners;
 export interface TradeDeal { partner: Partner; start: number; end: number; tradeUSD: number }
+export const TRADE_LEVERAGE_MIN = 30;
+export const TRADE_CUSTOMS_MAX = 10;
+export interface TradeSettlement {
+  leverage: number;
+  customs: number;
+  withheldUSD: number;
+  suspended: Partner[];
+  reasons: ('leverage' | 'customs')[];
+}
 export interface ExternalRelations {
   trust: Record<Partner, number>; deals: TradeDeal[]; breaches: number; completed: number;
 }
@@ -60,28 +69,44 @@ export function updateRelations(s: GameState, d: TurnDirectives) {
       f.deals.push({ partner, start: t, end: t + 5, tradeUSD: Math.round(3e6 + f.trust[partner] * 30_000) });
     }
   }
+  // Capture the eligibility inputs now. Facilities and principal payments
+  // can move leverage across the threshold later in the same close.
+  const settlement: TradeSettlement = {
+    leverage: s.macro.sovereignLeverage, customs: d.taxes?.customs ?? 0,
+    withheldUSD: 0, suspended: [], reasons: [],
+  };
+  if (settlement.leverage < TRADE_LEVERAGE_MIN) settlement.reasons.push('leverage');
+  if (settlement.customs > TRADE_CUSTOMS_MAX) settlement.reasons.push('customs');
   for (const a of f.deals) {
     feeUSD += 1e6;
     if (t > a.start) {
-      const compliant = (d.taxes?.customs ?? 0) <= 10 && s.macro.sovereignLeverage >= 30;
+      const compliant = !settlement.reasons.length;
       if (compliant) revenueUSD += a.tradeUSD;
-      else f.breaches++;
+      else {
+        f.breaches++;
+        settlement.suspended.push(a.partner);
+        settlement.withheldUSD += a.tradeUSD;
+      }
       f.trust[a.partner] = cap(f.trust[a.partner] + (compliant ? 2 : -8));
       if (t === a.end && compliant) f.completed++;
     }
   }
   f.deals = f.deals.filter(a => a.end > t);
-  return { feeUSD, revenueUSD };
+  return { feeUSD, revenueUSD, settlement };
 }
 
-export function institutionalReview(s: GameState, d: TurnDirectives) {
+export function reviewCorruption(s: GameState, d: TurnDirectives) {
   // A persistent risk floor is conditional on payroll pressure, procurement and oversight.
   const wageCover = cap(s.macro.civilServiceWageSYP / Math.max(1, s.macro.monthlyFoodBasketSYP), 0, 1);
   const bidding = d.construction ? (d.construction.builder === 'joint' ? .5 : 1.5) : 0;
   const oversight = Number(s.enactedDecrees?.includes('ANTI_CORRUPTION_COMMISSION') ?? false) +
     Number(d.activePoliticalActions.includes('CABINET_HEARING')) + Number(d.workforceStrategy === 'RETRAIN');
   const exposure = Math.max(0, 1 + (1 - wageCover) * 2 + bidding - oversight * .6);
-  s.macro.systemicCorruption = cap(Math.max(exposure, s.macro.systemicCorruption + Math.max(0, exposure - 2) * .2));
+  return cap(Math.max(exposure, s.macro.systemicCorruption + Math.max(0, exposure - 2) * .2));
+}
+
+export function institutionalReview(s: GameState, d: TurnDirectives) {
+  s.macro.systemicCorruption = reviewCorruption(s, d);
   const capacity = s.workforce?.capacity ?? 1;
   for (const m of Object.values(s.ministries)) {
     const regular = BASELINE_MINISTRIES[m.id]?.allocatedBudgetSYP ?? 1;
