@@ -296,7 +296,7 @@ const SECONDARY_SPECS: StatSpec[] = [
     icon: 'meeple-group',
     formatValue: formatNumber,
     formatAbsDelta: (d) => formatNumber(d),
-    suffix: 'نسمة',
+    suffix: 'موظف',
   },
   {
     key: 'civilPayrollSYP',

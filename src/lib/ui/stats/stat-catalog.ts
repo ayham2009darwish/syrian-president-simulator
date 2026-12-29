@@ -70,22 +70,25 @@ const FMT_SUFFIX: Record<string, string> = {
   points: 'نقطة',
   per100: '/100',
   hours: 'س',
-  headcount: 'نسمة',
+  headcount: 'موظف',
 };
 
 export function suffixFor(fmt: StatFmt): string {
   return FMT_SUFFIX[fmt] ?? '';
 }
 
-/** The exact formatter set the dense table used (money, percentages, counts). */
+// Do not round the simulation state or the values used to evaluate thresholds.
+function decimal(v: number, precision: number): string {
+  return String(Number(v.toFixed(precision)));
+}
+
 export function fmtVal(fmt: StatFmt, v: number): string {
   switch (fmt) {
     case 'pct':
-      return `${v}%`;
+      return `${decimal(v, 2)}%`;
     case 'points':
-      return `${v}`;
     case 'per100':
-      return `${v}`;
+      return decimal(v, 2);
     case 'billion':
       return `${formatBillion(v)}B`;
     case 'mUSD':
@@ -97,7 +100,7 @@ export function fmtVal(fmt: StatFmt, v: number): string {
     case 'int':
       return formatNumber(v);
     case 'hours':
-      return `${v}`;
+      return decimal(v, 1);
     case 'headcount':
       return formatNumber(v);
     default:
@@ -107,19 +110,10 @@ export function fmtVal(fmt: StatFmt, v: number): string {
 
 /** Format an intermediate interpolated value to match the target precision. */
 export function fmtAnimatedVal(fmt: StatFmt, v: number, target: number): string {
-  switch (fmt) {
-    case 'pct':
-      return Number.isInteger(target) ? `${Math.round(v)}%` : `${v.toFixed(1)}%`;
-    case 'points':
-    case 'per100':
-      return `${Math.round(v)}`;
-    case 'usd':
-      return Number.isInteger(target) ? `$${Math.round(v)}` : `$${v.toFixed(1)}`;
-    case 'hours':
-      return Number.isInteger(target) ? `${Math.round(v)}` : v.toFixed(1);
-    default:
-      return fmtVal(fmt, v);
+  if (Number.isInteger(target) && ['pct', 'points', 'per100', 'hours', 'usd'].includes(fmt)) {
+    return fmtVal(fmt, Math.round(v));
   }
+  return fmtVal(fmt, v);
 }
 
 export function signed(n: number, digits = 1): string {
@@ -132,28 +126,8 @@ export function signedPct(pctChange: number): string {
 
 /** Format an absolute delta in the stat's own unit and precision. */
 export function fmtAbsDelta(fmt: StatFmt, absDiff: number): string {
-  switch (fmt) {
-    case 'billion':
-      return `${formatBillion(absDiff)}B`;
-    case 'mUSD':
-      return `$${(absDiff / 1_000_000).toFixed(1)}M`;
-    case 'bUSD':
-      return `$${(absDiff / 1_000_000_000).toFixed(2)}B`;
-    case 'usd':
-      return `$${Number.isInteger(absDiff) ? absDiff : absDiff.toFixed(1)}`;
-    case 'pct':
-      return Number.isInteger(absDiff) ? `${absDiff}%` : `${absDiff.toFixed(1)}%`;
-    case 'points':
-    case 'per100':
-      return `${Math.round(absDiff)}`;
-    case 'hours':
-      return `${Number.isInteger(absDiff) ? absDiff : absDiff.toFixed(1)}س`;
-    case 'int':
-    case 'headcount':
-      return formatNumber(absDiff);
-    default:
-      return `${Math.round(absDiff)}`;
-  }
+  const value = fmtVal(fmt, absDiff);
+  return fmt === 'hours' ? value + ' س' : value;
 }
 
 // ── Projected-turn stat tiles (general tab) ────────────────────────────────

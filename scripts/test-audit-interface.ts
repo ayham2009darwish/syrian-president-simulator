@@ -1,3 +1,4 @@
+import { fmtVal, fmtAnimatedVal, fmtAbsDelta, suffixFor } from '../src/lib/ui/stats/stat-catalog';
 import assert from 'node:assert/strict';
 import { createInitialGameState } from '../src/lib/engine/baseline';
 import { phoenixCriteria, projectCenturyOutcome } from '../src/lib/engine/century-engine';
@@ -21,6 +22,16 @@ assert.ok(canQueueDecree(12, -4, true));
 assert.ok(!canQueueDecree(1, -4));
 assert.ok(!canQueueDecree(12, 11));
 assert.ok(canQueueDecree(12, 12));
+
+for (const fmt of ['per100', 'points', 'pct'] as const) {
+  const expected = fmt === 'pct' ? '32.18%' : '32.18';
+  assert.equal(fmtVal(fmt, 32.18119472685703), expected);
+  assert.equal(fmtAnimatedVal(fmt, 32.18119472685703, 32.18), expected);
+  assert.equal(fmtAbsDelta(fmt, 32.18119472685703), expected);
+}
+assert.equal(fmtVal('hours', 15.800000000003), '15.8');
+assert.equal(fmtVal('headcount', 1460000), '1,460,000');
+assert.equal(suffixFor('headcount'), 'موظف');
 
 const state = createInitialGameState(20241208);
 for (const level of Object.keys(difficultyRules) as (keyof typeof difficultyRules)[]) {

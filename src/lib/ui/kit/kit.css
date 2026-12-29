@@ -984,6 +984,14 @@
   color: var(--c-muted);
   min-width: 0;
 }
+.oc-kpi-grid .tile {
+  container-type: inline-size;
+}
+.oc-kpi-grid .tile-val {
+  font-size: clamp(14px, 12cqi, var(--kit-tile-fs));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .tile-val {
   font-size: var(--kit-tile-fs);
   font-weight: 700;

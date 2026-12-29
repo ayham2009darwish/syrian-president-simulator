@@ -122,18 +122,21 @@
     <div class="oc-kpi-grid">
       {#each KPI_STATS as spec, i (spec.key)}
         {@const stat = p[spec.key]}
+        {@const currentText = fmtVal(spec.fmt, stat.current)}
+        {@const projectedText = fmtVal(spec.fmt, stat.projected)}
+        {@const changed = stat.isChanged && currentText !== projectedText}
         <KpiTile
           label={spec.labelAr}
           icon={spec.icon}
           fmt={spec.fmt}
-          value={fmtVal(spec.fmt, stat.current)}
+          value={currentText}
           suffix={suffixFor(spec.fmt)}
-          projected={stat.isChanged ? fmtVal(spec.fmt, stat.projected) : ''}
+          projected={changed ? projectedText : ''}
           pctChange={stat.pctChange}
-          pctText={stat.isChanged ? signedPct(stat.pctChange) : ''}
-          delta={stat.isChanged ? fmtAbsDelta(spec.fmt, Math.abs(stat.projected - stat.current)) : ''}
-          deltaArrow={stat.isChanged ? (stat.projected > stat.current ? '▲' : '▼') : ''}
-          changed={stat.isChanged}
+          pctText={changed ? signedPct(stat.pctChange) : ''}
+          delta={changed ? fmtAbsDelta(spec.fmt, Math.abs(stat.projected - stat.current)) : ''}
+          deltaArrow={changed ? (stat.projected > stat.current ? '▲' : '▼') : ''}
+          {changed}
           beneficial={stat.isBeneficial}
           valueTone={kpiValueTone(spec.statId, spec.key, stat.current)}
           fillClass={METER_FILL[meterTone(spec.statId, spec.key, stat.current)]}
@@ -141,7 +144,7 @@
           max={spec.range?.max ?? Number.NaN}
           dangerAt={spec.range?.dangerAt}
           current={stat.current}
-          projectedValue={stat.isChanged ? stat.projected : null}
+          projectedValue={changed ? stat.projected : null}
           explainer={explainerFor(spec.statId)}
           statId={spec.statId}
           selected={selectedStat === spec.statId}
