@@ -2,7 +2,7 @@
   import { gameStore } from '../../stores/game-store';
   import CardDialog from './CardDialog.svelte';
   import FxChip from '../kit/FxChip.svelte';
-  import { allEffectChips, decreePcCost, decreeTypeLabel } from './decree-meta';
+  import { allEffectChips, canQueueDecree, decreePcCost, decreeTypeLabel } from './decree-meta';
   import type { PoliticalDecreeItem } from '../panels/shared';
 
   interface Props {
@@ -26,7 +26,7 @@
   }: Props = $props();
 
   let costPC = $derived(decree ? decreePcCost(decree.id, $gameStore) : 0);
-  let canAfford = $derived(isActive || costPC <= remainingPC);
+  let canAfford = $derived(canQueueDecree(costPC, remainingPC, isActive));
   let chips = $derived(decree ? allEffectChips(decree) : []);
   let confirmLabel = $derived(
     isActive
@@ -71,7 +71,7 @@
           {decreeTypeLabel(decree.behavior)}
         </span>
         <span class="oc-kit-num font-bold text-[var(--c-text-2)]">
-          المتاح بعد الحصيلة: {Math.max(0, Math.floor(remainingPC))} نقطة
+          {remainingPC < 0 ? 'العجز الحالي' : 'الرصيد المتاح'} <bdi dir="ltr">{Math.abs(Math.floor(remainingPC))}</bdi> نقطة
         </span>
       </div>
     </div>

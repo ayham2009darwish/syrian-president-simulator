@@ -18,6 +18,7 @@
   import {
     DECREE_CATEGORIES,
     cardEffectChips,
+    canQueueDecree,
     decreeCategoryOf,
     decreePcCost,
     decreeTypeLabel,
@@ -90,7 +91,7 @@
   }
 
   function canAfford(id: string): boolean {
-    return isActive(id) || decreePcCost(id, $gameStore) <= $budgetStore.remainingPC;
+    return canQueueDecree(decreePcCost(id, $gameStore), $budgetStore.remainingPC, isActive(id));
   }
 
   function cardState(dec: PoliticalDecreeItem): DecreeCardState {
@@ -157,9 +158,8 @@
 
   function confirmModal(): void {
     if (modalDecree) {
-      const costPC = decreePcCost(modalDecree.id, $gameStore);
       const active = isActive(modalDecree.id);
-      if (active || costPC <= $budgetStore.remainingPC) {
+      if (canAfford(modalDecree.id)) {
         fx(active ? 'cancel' : 'confirm');
         draftStore.togglePoliticalAction(modalDecree.id);
       } else {
@@ -198,9 +198,13 @@
   />
 
   <div class="flex flex-col gap-2 pt-2">
-    {#if afterPC < SAFE_PC_FLOOR}
+    {#if afterPC < 0}
+      <p role="status" class="border border-[var(--c-neg)] bg-[var(--c-ev-bg)] px-2.5 py-2 text-xs font-bold leading-relaxed text-[var(--c-neg)]">
+        ينقصك <bdi dir="ltr">{-afterPC}</bdi> من الرصيد السياسي لتثبيت الدور. أضف قراراً يمنحك رصيداً أو أزل قراراً مكلّفاً من الحصيلة.
+      </p>
+    {:else if afterPC < SAFE_PC_FLOOR}
       <p class="border border-[var(--c-neg)] bg-[var(--c-ev-bg)] px-2.5 py-1.5 text-[11px] font-bold leading-snug text-[var(--c-neg)]">
-        تحذير: الرصيد السياسي بعد الحصيلة أقل من السقف الآمن (20) — قد تتعطل المراسيم اللاحقة.
+        الرصيد السياسي بعد القرارات أقل من 20 نقطة. قد لا يكفي لبعض المراسيم لاحقاً.
       </p>
     {/if}
 

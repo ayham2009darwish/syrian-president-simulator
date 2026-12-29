@@ -20,6 +20,7 @@
   import {
     allEffectChips,
     cardEffectChips,
+    canQueueDecree,
     decreeCategoryOf,
     decreePcCost,
     decreeTypeLabel,
@@ -175,7 +176,7 @@
   }
 
   function canAffordDecree(id: string): boolean {
-    return isDecreeActive(id) || decreePcCost(id) <= $budgetStore.remainingPC;
+    return canQueueDecree(decreePcCost(id), $budgetStore.remainingPC, isDecreeActive(id));
   }
 
   let availableRepudiations = $derived(
@@ -567,9 +568,8 @@
 
   function confirmRepudiation(): void {
     if (repudiateModal) {
-      const costPC = decreePcCost(repudiateModal.id);
       const active = isDecreeActive(repudiateModal.id);
-      if (active || costPC <= $budgetStore.remainingPC) {
+      if (canAffordDecree(repudiateModal.id)) {
         fx(active ? 'cancel' : 'confirm');
         draftStore.togglePoliticalAction(repudiateModal.id);
         if (!active && repudiateModal.id === 'REPUDIATE_PARIS') {
@@ -1001,7 +1001,7 @@
       <div class="flex items-center justify-between gap-2 border-t border-[var(--c-line)] pt-2 text-[11px] text-[var(--c-muted)]">
         <span>{decreeTypeLabel(repudiateModal.behavior)}</span>
         <span class="oc-kit-num font-bold">
-          المتاح بعد الحصيلة: {Math.max(0, Math.floor($budgetStore.remainingPC))} نقطة
+          {$budgetStore.remainingPC < 0 ? 'العجز الحالي' : 'الرصيد المتاح'} <bdi dir="ltr">{Math.abs(Math.floor($budgetStore.remainingPC))}</bdi> نقطة
         </span>
       </div>
     </div>

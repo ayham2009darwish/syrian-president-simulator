@@ -17,7 +17,7 @@
     type AvailabilityTier,
   } from '../../kit/reorder';
   import DecreeConfirmDialog from '../../decrees/DecreeConfirmDialog.svelte';
-  import { decreePcCost } from '../../decrees/decree-meta';
+  import { canQueueDecree, decreePcCost } from '../../decrees/decree-meta';
   import { fx } from '../../fx/feedback';
   import { DECREES, pcShortageText, type PoliticalDecreeItem } from '../../panels/shared';
   import { isSectionOptionRelated } from '../../shell/section-nav';
@@ -178,7 +178,7 @@
   let martialConfirmOpen = $state(false);
   let martialActive = $derived($draftStore.activePoliticalActions.includes('MARTIAL_LAW'));
   let martialCostPC = decreePcCost('MARTIAL_LAW');
-  let martialCanAfford = $derived(martialActive || martialCostPC <= $budgetStore.remainingPC);
+  let martialCanAfford = $derived(canQueueDecree(martialCostPC, $budgetStore.remainingPC, martialActive));
   let martialLocked = $derived(!martialCanAfford);
   let martialLockReason = $derived(
     martialLocked ? pcShortageText(martialCostPC, $budgetStore.remainingPC) : ''

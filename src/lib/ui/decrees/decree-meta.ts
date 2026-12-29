@@ -183,6 +183,12 @@ export function decreePcCost(id: string, state?: GameState): number {
   return DECREE_PC_COSTS[id] ?? 0;
 }
 
+// A carried commitment can make the draft negative. Permit recovery in steps.
+// The budget still rejects signing a turn that has an outstanding shortfall.
+export function canQueueDecree(costPC: number, remainingPC: number, active = false): boolean {
+  return active || costPC <= 0 || costPC <= remainingPC;
+}
+
 // ── Cash-for-legitimacy actions ────────────────────────────────────────────
 export type BenefactorId = 'populistGrant' | 'charityFund' | 'importSurge';
 

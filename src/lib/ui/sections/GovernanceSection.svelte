@@ -86,9 +86,9 @@
         <ResultStrip
           label="الرصيد السياسي"
           fromValue={String(initialPC)}
-          value={String(shownAfterPC)}
+          value={afterPC < 0 ? `−${-afterPC}` : String(afterPC)}
           valueTone={afterPC < SAFE_PC_FLOOR ? 'neg' : 'accent'}
-          delta={pcDelta !== 0 ? signedPc(pcDelta) : ''}
+          delta={pcDelta !== 0 && afterPC >= 0 ? signedPc(pcDelta) : ''}
           deltaTone={pcDelta > 0 ? 'neg' : pcDelta < 0 ? 'pos' : 'muted'}
           barPct={freePct}
           markerPct={safeMarkerPct}

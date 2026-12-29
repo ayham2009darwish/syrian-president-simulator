@@ -7,9 +7,20 @@ import { difficultyRules, difficultySummary } from '../src/lib/engine/difficulty
 import { checkFailStates } from '../src/lib/engine/fail-states';
 import { setDifficulty } from '../src/lib/engine/policy';
 import { executeTurnLifecycle, getDefaultTurnDirectives } from '../src/lib/engine/turn-manager';
+import { canQueueDecree } from '../src/lib/ui/decrees/decree-meta';
 import { localEffects } from '../src/lib/ui/flow/event-effects';
 import { modeBadge, modeSeverity } from '../src/lib/ui/map/map-modes';
 import { regionalMap } from '../src/lib/ui/map/region-layers';
+
+// The previous UI compared a gain of eight against a shortfall of twelve,
+// leaving the player unable to recover through two smaller gains.
+assert.ok(canQueueDecree(-8, -12));
+assert.ok(canQueueDecree(-4, -4));
+assert.ok(canQueueDecree(0, -4));
+assert.ok(canQueueDecree(12, -4, true));
+assert.ok(!canQueueDecree(1, -4));
+assert.ok(!canQueueDecree(12, 11));
+assert.ok(canQueueDecree(12, 12));
 
 const state = createInitialGameState(20241208);
 for (const level of Object.keys(difficultyRules) as (keyof typeof difficultyRules)[]) {
