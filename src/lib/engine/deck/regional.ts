@@ -1,5 +1,7 @@
 import type { EventCard, EventGovernorateDelta, EventMinistryId, GameState } from '../types';
 
+export const ONCE_PER_EVENT = 'تُحتسب الآثار المعروضة مرة واحدة.';
+
 /** Authoring units only. The shared resolver receives whole USD, new SYP,
  * points of the named indices and absolute counts of skilled workers. */
 type Outcome = {
@@ -42,7 +44,7 @@ export function regional(
       effectCompetence: effect.competence ?? 0,
       governorateEffects: effect.local ? [{ governorateId: province, ...effect.local }] : undefined,
       followUpId: effect.followUp && 'event_' + effect.followUp,
-      customEffectAr: effect.followUp ? 'يتطلب القرار متابعة بعد دورين.' : 'تُحتسب الآثار المعروضة مرة واحدة.',
+      customEffectAr: effect.followUp ? 'يتطلب القرار متابعة بعد دورين.' : ONCE_PER_EVENT,
     })),
   };
 }
