@@ -8,6 +8,7 @@
   import { draftStore, budgetStore, staffingPreview, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
   import { uiStore } from '../stores/ui-store';
   import GameIcon from './GameIcon.svelte';
+  import BidiText from './controls/BidiText.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
   import TurnResultsView from './TurnResultsView.svelte';
   import { focusTrap } from './actions/focus-trap';
@@ -354,16 +355,16 @@
                         title={`الانتقال إلى ${group.labelAr}`}
                         class="pressable flex min-h-11 min-w-0 flex-1 flex-col justify-center py-1 text-start transition-colors hover:text-[var(--c-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--c-accent)]"
                       >
-                        <span class="line-clamp-2 whitespace-normal font-medium leading-[1.45] text-[var(--c-text)] {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12.5px]'}">
-                          {item.title}
+                        <span class="whitespace-normal [overflow-wrap:anywhere] font-medium leading-[1.5] text-[var(--c-text)] {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12.5px]'}">
+                          <BidiText text={item.title} />
                         </span>
                         {#if item.note}
-                          <span class="mt-0.5 block whitespace-normal text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}">{item.note}</span>
+                          <span class="mt-0.5 block whitespace-normal text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-xs)]' : 'text-[11px]'}"><BidiText text={item.note} /></span>
                         {/if}
                       </button>
                       {#if item.costText}
-                        <b dir="ltr" class="num min-w-[78px] shrink-0 whitespace-nowrap text-right font-bold {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12px]'} {costToneClass(item.costTone)}">
-                          {item.costText}
+                        <b dir="rtl" class="num min-w-0 max-w-[36%] shrink-0 whitespace-normal text-end font-bold {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12px]'} {costToneClass(item.costTone)}">
+                          <BidiText text={item.costText} />
                         </b>
                       {/if}
                       <button
@@ -552,7 +553,7 @@
               {/if}
               {#if afterTreasury < 0}
                 <p class="font-bold leading-[1.45]">
-                  سيبقى في الخزينة عجز قدره <bdi dir="ltr">{formatBillionSYP(-afterTreasury)}B SP</bdi>. لا طباعة تلقائية. تُحتسب فائدة ٥٪ على العجز في بداية الدور التالي.
+                  العجز المتوقع <bdi dir="ltr">{formatBillionSYP(-afterTreasury)}</bdi> مليار ل.س. لا تُطبع النقود تلقائياً. تُحتسب فائدة <bdi dir="ltr">5%</bdi> على العجز في بداية الدور التالي.
                 </p>
               {/if}
             </div>

@@ -71,8 +71,8 @@ export function buildShellAlerts(
       id: 'treasury-negative',
       severity: 'high',
       icon: 'money-stack',
-      title: 'الخزينة العامة في العجز',
-      detail: `الرصيد ${formatBillion(treasury)} مليار ل.س — راجع الخزينة والإنفاق`,
+      title: 'عجز في الخزينة العامة',
+      detail: `يبلغ العجز ${formatBillion(-treasury)} مليار ل.س. راجع بنود الإنفاق.`,
       run: () => openSection('tax', 'spending'),
     });
   }
@@ -85,7 +85,9 @@ export function buildShellAlerts(
       severity: pc < 8 ? 'high' : 'warn',
       icon: 'crown-coin',
       title: 'الرصيد السياسي حرج',
-      detail: `${Math.round(pc)} نقطة فقط — المراسيم والقرارات الكبرى مهددة`,
+      detail: pc === 0
+        ? 'نفد رصيدك السياسي. جرّب جلسة المساءلة أو ألغِ قراراً مكلّفاً.'
+        : `رصيدك السياسي ${Math.round(pc)} من 200. راجع كلفة المراسيم قبل اعتمادها.`,
       run: () => openSection('decrees', 'decrees'),
     });
   }

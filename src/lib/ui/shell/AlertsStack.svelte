@@ -4,6 +4,7 @@
   import { uiStore } from '../../stores/ui-store';
   import { fx } from '../fx/feedback';
   import GameIcon from '../GameIcon.svelte';
+  import BidiText from '../controls/BidiText.svelte';
   import { buildShellAlerts, type AlertSeverity, type ShellAlert } from './alerts';
   import { shellLayout } from './viewport';
 
@@ -113,7 +114,7 @@
             {alert.title}
           </b>
           <span class="mt-0.5 block text-[11.5px] min-[1600px]:text-[12.5px] leading-snug text-[var(--c-muted)]">
-            {alert.detail}
+            <BidiText text={alert.detail} />
           </span>
         </button>
         <button
@@ -185,7 +186,7 @@
                 {alert.title}
               </b>
               <span class="mt-0.5 block text-[12px] leading-snug text-[var(--c-muted)]">
-                {alert.detail}
+                <BidiText text={alert.detail} />
               </span>
             </button>
             <button

@@ -137,8 +137,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'corporateTaxRate',
       section: 'tax',
-      title: `ضريبة أرباح الشركات: 22% ← ${draft.corporateTaxRate}%`,
-      costText: draft.corporateTaxRate > 22 ? 'رفع الجباية' : 'تخفيف ضريبي',
+      title: `ضريبة أرباح الشركات من 22% إلى ${draft.corporateTaxRate}%`,
+      costText: draft.corporateTaxRate > 22 ? 'رفع الضريبة' : 'خفض الضريبة',
       costTone: 'muted',
       onJump: () => jumpToOption('corporateTaxRate', 'tax'),
       onCancel: () => draftStore.setField('corporateTaxRate', 22),
@@ -149,7 +149,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'telecomExciseRate',
       section: 'tax',
-      title: `رسم الإنفاق على الاتصالات: 15% ← ${draft.telecomExciseRate}%`,
+      title: `رسم الاتصالات من 15% إلى ${draft.telecomExciseRate}%`,
       costText: draft.telecomExciseRate > 15 ? 'رفع الرسم' : 'تخفيف الرسم',
       costTone: 'muted',
       onJump: () => jumpToOption('telecomExciseRate', 'tax'),
@@ -161,7 +161,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'nassibTransitFeeUSD',
       section: 'tax',
-      title: `رسوم الترانزيت البري بالمعابر: $${draft.nassibTransitFeeUSD}/شاحنة`,
+      title: 'رسم عبور الشاحنة في معبر نصيب',
       costText: `$${draft.nassibTransitFeeUSD}`,
       costTone: draft.nassibTransitFeeUSD > 450 ? 'pos' : 'muted',
       onJump: () => jumpToOption('nassibTransitFeeUSD', 'tax'),
@@ -173,7 +173,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     taxItems.push({
       id: 'remittanceCaptureSpread',
       section: 'tax',
-      title: `هامش اقتطاع الحوالات الخارجية: ${draft.remittanceCaptureSpread}%`,
+      title: 'نسبة الاقتطاع من الحوالات الخارجية',
       costText: `${draft.remittanceCaptureSpread}%`,
       costTone: draft.remittanceCaptureSpread > 15 ? 'neg' : draft.remittanceCaptureSpread <= 8 ? 'pos' : 'muted',
       onJump: () => jumpToOption('remittanceCaptureSpread', 'tax'),

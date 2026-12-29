@@ -72,7 +72,7 @@
           dimmed={Boolean(selectedStat) && !row.related}
         >
           {#snippet chips()}
-            <FxChip text={`+${corporateTaxB.toFixed(2)}B SP/دور`} tone="good" />
+            <FxChip text={`+${corporateTaxB.toFixed(2)} مليار ل.س للخزينة`} tone="good" />
             <FxChip text={`امتثال ${Math.round(complianceRate * 100)}%`} />
             <FxChip
               text={$draftStore.corporateTaxRate > 25 ? 'يقلص الاستثمار' : 'يشجع الامتثال'}
@@ -80,7 +80,7 @@
             />
           {/snippet}
           {#snippet explainer()}
-            معدل الضريبة ({$draftStore.corporateTaxRate}%). رفعه يزيد إيرادات الخزينة بSP لكن يقلص الاستثمار وقد يحفز التهرب الضريبي.
+            تُحصّل الضريبة بالليرة السورية. رفعها يزيد إيرادات الخزينة وقد يضعف الاستثمار ويزيد التهرّب.
           {/snippet}
         </Lever>
       {:else if row.item === 'telecomExciseRate'}
@@ -102,20 +102,20 @@
           dimmed={Boolean(selectedStat) && !row.related}
         >
           {#snippet chips()}
-            <FxChip text={`+${telecomExciseB.toFixed(2)}B SP/دور`} tone="good" />
+            <FxChip text={`+${telecomExciseB.toFixed(2)} مليار ل.س للخزينة`} tone="good" />
             <FxChip
               text={$draftStore.telecomExciseRate > 20 ? 'ضغط معيشي متصاعد' : 'عبء معتدل'}
               tone={$draftStore.telecomExciseRate > 20 ? 'bad' : 'good'}
             />
           {/snippet}
           {#snippet explainer()}
-            رسم استهلاكي ({$draftStore.telecomExciseRate}%). جباية سريعة ومباشرة بـSP للخزينة، لكن رفعه يثقل كاهل المواطنين ويزيد الاحتقان المعيشي.
+            يدخل رسم الاتصالات إلى الخزينة بالليرة السورية. رفعه يزيد العبء على المستهلكين.
           {/snippet}
         </Lever>
       {:else if row.item === 'nassibTransitFeeUSD'}
-        <!-- All Crossings Transit Fee -->
+        <!-- Nassib truck transit fee -->
         <Lever
-          title="رسوم الترانزيت بكافة المعابر الحدودية"
+          title="رسم عبور الشاحنة في معبر نصيب"
           display={`$${$draftStore.nassibTransitFeeUSD}`}
           value={$draftStore.nassibTransitFeeUSD}
           min={200}
@@ -131,20 +131,20 @@
           dimmed={Boolean(selectedStat) && !row.related}
         >
           {#snippet chips()}
-            <FxChip text={`+$${transitRevenueM.toFixed(2)}M دولار/دور`} tone="good" />
+            <FxChip text={`+$${transitRevenueM.toFixed(2)}M للاحتياطي`} tone="good" />
             <FxChip
               text={transitRevenueM > 0 ? 'إيراد معبر نصيب' : 'لا إيراد متوقع'}
               tone={transitRevenueM > 0 ? 'good' : 'neutral'}
             />
           {/snippet}
           {#snippet explainer()}
-            تعرفة ${$draftStore.nassibTransitFeeUSD} على الشاحنات الأجنبية في معبر نصيب لتعظيم عوائد النقد الأجنبي المباشرة ($) للخزينة.
+            تدفع كل شاحنة أجنبية <bdi dir="ltr">${$draftStore.nassibTransitFeeUSD}</bdi>. تُضاف حصيلة الرسوم بالدولار إلى الاحتياطي.
           {/snippet}
         </Lever>
       {:else if row.item === 'remittanceCaptureSpread'}
         <!-- Remittance Capture Spread -->
         <Lever
-          title="هامش اقتطاع الحوالات للمصرف المركزي"
+          title="نسبة الاقتطاع من الحوالات الخارجية"
           display={`${$draftStore.remittanceCaptureSpread}%`}
           value={$draftStore.remittanceCaptureSpread}
           min={5}
@@ -161,15 +161,15 @@
         >
           {#snippet chips()}
             <FxChip
-              text={`+$${remittanceCapturedM}M دولار/دور`}
+              text={`+$${remittanceCapturedM}M للاحتياطي`}
               tone={$draftStore.remittanceCaptureSpread > 15 ? 'bad' : 'good'}
             />
             <FxChip
               text={$draftStore.remittanceCaptureSpread > 15
-                ? 'اقتطاع طوارئ قسري (سيولة إنقاذية قصوى)'
+                ? 'اقتطاع طارئ يخفض الثقة'
                 : $draftStore.remittanceCaptureSpread <= 7
-                  ? 'تحفيز المغتربين والقنوات الرسمية (+ثقة)'
-                  : 'اقتطاع اعتيادي مستقر (الحالة المحايدة)'}
+                  ? 'ثقة شعبية +2'
+                  : 'اقتطاع اعتيادي'}
               tone={$draftStore.remittanceCaptureSpread > 15
                 ? 'bad'
                 : $draftStore.remittanceCaptureSpread <= 7
@@ -178,9 +178,11 @@
             />
           {/snippet}
           {#snippet explainer()}
-            {$draftStore.remittanceCaptureSpread <= 15
-              ? `نسبة اقتطاع اعتيادية (${$draftStore.remittanceCaptureSpread}%). تحقق جباية دولارية بقيمة +${remittanceCapturedM}M للخزينة عبر القنوات المصرفية الرسمية بأمان ودون إثارة مقاطعة المغتربين.`
-              : `اقتطاع طوارئ استثنائي (${$draftStore.remittanceCaptureSpread}%): يوفر للمصرف المركزي سيولة دولارية إنقاذية ضخمة تصل إلى +${remittanceCapturedM}M كاش لإنقاذ الاحتياطي ومنع العجز عن سداد الديون واستيراد القمح والفيول، مقابل كلفة مقبولة على الثقة الشعبية ونشاط الصرافة غير النظامي.`}
+            {#if $draftStore.remittanceCaptureSpread > 15}
+              يرفع الاقتطاع الطارئ الاحتياطي، لكنه يخفض الثقة ويرفع سعر الدولار في السوق الموازية.
+            {:else}
+              يُضاف المبلغ المقتطع إلى احتياطي الدولار. تحصل على نقطتَي ثقة إذا لم تتجاوز النسبة <bdi dir="ltr">7%</bdi>.
+            {/if}
           {/snippet}
         </Lever>
       {/if}
