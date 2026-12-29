@@ -3,7 +3,7 @@ import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
 import { supplyElectricity, syncNationalPower } from './energy';
 import { applyRepair } from './provincial-capital';
-import { payroll } from './payroll';
+import { INTEGRATION_BATCH } from './workforce';
 import { Journal } from './ledger';
 import type {
   GameState,
@@ -269,12 +269,14 @@ export function simulateTurnTransitions(
       }
     } else if (actId === 'CABINET_HEARING') {
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 8);
-      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + 3);
+      const repeated = currentState.flags.lastCabinetHearing === currentState.turnNumber - 1;
+      next.flags.lastCabinetHearing = currentState.turnNumber;
+      next.macro.civicTrust = Math.min(100, next.macro.civicTrust + (repeated ? 2 : 3));
       Object.values(next.ministries).forEach((m) => {
-        m.competence = Math.min(100, m.competence + 2);
+        m.competence = Math.min(100, m.competence + (repeated ? 1 : 2));
       });
       Object.values(next.governorates).forEach((g) => {
-        g.prri = Math.max(0, g.prri - 2);
+        g.prri = Math.max(0, g.prri - (repeated ? 1 : 2));
       });
     } else if (actId === 'UNITY_SPEECH') {
       next.macro.politicalCapital = Math.min(200, next.macro.politicalCapital + 4);
@@ -759,11 +761,6 @@ export function simulateTurnTransitions(
   next.macro.m2MoneySupplySYP += audit.seignioragePrintedSYP;
   journal.capture(next.macro, 'm2MoneySupplySYP', 'printing', 'moneyPrintingSYP');
 
-  // Update civil service wage
-  next.macro.civilServiceWageSYP = payroll(
-    next.macro.civilServiceWageSYP, directives.wageBumpPercent, 1
-  ).monthlySYP;
-
   // Update parallel exchange rate
   const fxDrainUSD = Math.max(0, -audit.netUSDDelta);
   next.macro.parallelRateSYP = calculateParallelRate(
@@ -831,7 +828,8 @@ export function simulateTurnTransitions(
   // =========================================================================
   // Socio-economic and policy impacts on provincial living conditions & unrest
   // 1. Civil service wage bump alleviates household hardship nationwide
-  const wageRelief = Math.round((directives.wageBumpPercent / 25) * 3); // +25% -> -3, +50% -> -6, +75% -> -9, +100% -> -12
+  const wageRelief = next.macro.civilServiceWageSYP > currentState.macro.civilServiceWageSYP
+    ? Math.round((directives.wageBumpPercent / 25) * 3) : 0; // +25% -> -3, +50% -> -6, +75% -> -9, +100% -> -12
 
   // 2. Food subsidies directly govern bread availability and bakery panic (matching UI descriptors)
   let foodSubsidyDelta = 0;
@@ -840,7 +838,8 @@ export function simulateTurnTransitions(
 
   // 3. Public employment restructuring & militia integration
   let workforceDelta = 0;
-  if (directives.workforceStrategy === 'ABSORB_MILITIAS') workforceDelta = -4;
+  const placed = (next.workforce?.integratedThisTurn ?? 0) / INTEGRATION_BATCH;
+  if (placed > 0) workforceDelta = -Math.round(4 * placed);
   else if (directives.workforceStrategy === 'RETIRE') workforceDelta = 7;
   const staffingGap = Math.max(0, 1 - (next.workforce?.capacity ?? 1));
   if (staffingGap > 0) {
@@ -970,9 +969,9 @@ export function simulateTurnTransitions(
   // (+compliance/turn up to a cap while ABSORB is chosen, decaying otherwise).
   {
     const bonus = next.macro.militiaAbsorptionBonus ?? 0;
-    if (directives.workforceStrategy === 'ABSORB_MILITIAS') {
+    if (placed > 0) {
       next.macro.militiaAbsorptionBonus =
-        Math.round(Math.min(GROWTH_TUNING.absorptionMax, bonus + GROWTH_TUNING.absorptionStep) * 100) / 100;
+        Math.min(GROWTH_TUNING.absorptionMax, bonus + GROWTH_TUNING.absorptionStep * placed);
     } else if (bonus > 0) {
       next.macro.militiaAbsorptionBonus =
         Math.round(Math.max(0, bonus - GROWTH_TUNING.absorptionStep) * 100) / 100;
@@ -995,6 +994,9 @@ export function calculateProjectedTurnSummary(
 export function previewTurn(state: GameState, directives: TurnDirectives) {
   const projected = simulateTurnTransitions(state, directives);
   return {
+    staffing: { paid: projected.macro.civilServiceHeadcount!, workforce: projected.workforce!,
+      wage: projected.macro.civilServiceWageSYP, fx: projected.macro.parallelRateSYP,
+      treasury: projected.macro.treasurySYP, output: projected.economy?.realGDPUSD },
     economy: projected.economy,
     relations: projected.relations,
     industry: projected.industry,

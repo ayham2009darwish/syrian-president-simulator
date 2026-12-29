@@ -1,3 +1,4 @@
+import { publicDebt } from './public-debt';
 import { specializations } from './demography';
 import { BASELINE_MACRO } from './constants';
 import { allowanceStrength, cap, taxDefaults } from './policy';
@@ -78,7 +79,12 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
   const projectCost = s.transactions?.filter(t => t.category === 'development' || t.category === 'projects' || t.category === 'grid')
     .reduce((n,t) => n + (t.source === t.account ? t.amount / (t.currency === 'SYP' ? m.parallelRateSYP : 1) : 0), 0) ?? 0;
   const investmentUSD = Math.round((1.5 * B + lending + foreignInvestmentUSD + (tax.allowance === 'industry' ? 30 * M * relief : 0)) * priceIndex + projectCost);
-  const governmentUSD = Math.round((a.operatingExpendedSYP - a.overdraftInterestSYP) / Math.max(m.parallelRateSYP, 1));
+  // Value services at a constant base wage per post. A cost-of-living
+  // transfer raises the cash bill, not the volume of public services.
+  const excessPay = Math.max(0, m.civilServiceWageSYP - BASELINE_MACRO.civilServiceWageSYP * priceIndex)
+    * (m.civilServiceHeadcount ?? 0) * 6;
+  const governmentUSD = Math.round(Math.max(0, a.operatingExpendedSYP - a.overdraftInterestSYP - excessPay) /
+    Math.max(m.parallelRateSYP, 1));
   const exportsUSD = Math.round((1.35 * B + assets.outputUSD * .4 + (tax.allowance === 'export' ? 45 * M * relief : 0)
     + (s.relations?.deals.length ?? 0) * 15 * M) * priceIndex);
   const demand = 800 * M + (24 - m.dailyPowerHours) * 3 * M;
@@ -93,7 +99,7 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
   const realGDPUSD = Math.round(half / priceIndex + last / (prev?.priceIndex ?? 1));
   const history = s.statistics ??= [];
   const growthPct = (realGDPUSD / (history.at(-2)?.gdp ?? 21.4 * B) - 1) * 100;
-  const debtUSD = m.sovereignDebtUSD + m.iranOilDebtUSD + Math.max(0,-m.treasurySYP) / Math.max(1,m.parallelRateSYP);
+  const debtUSD = publicDebt(m).total;
   const debtRatioPct = 100 * debtUSD / Math.max(1, nominalGDPUSD);
   const coverageMonths = m.reservesUSD * 6 / (essentialImports * priceIndex);
   const participationPct = cap(48 + (prev?.educationPct ?? 50) * .12 + confidence / 20);

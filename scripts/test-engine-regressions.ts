@@ -433,7 +433,7 @@ console.log('=== ENGINE#22: ABSORB / PRUNE act on the current headcount ===');
   });
   check(
     'absorb builds on the +8 000 nationalisation headcount',
-    nation.macro.civilServiceHeadcount === Math.round((1_400_000 + 8000) * 1.2),
+    nation.macro.civilServiceHeadcount === 1_400_000 + 8000 + 35_000,
     `${nation.macro.civilServiceHeadcount}`
   );
 }

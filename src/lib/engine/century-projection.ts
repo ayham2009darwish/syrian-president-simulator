@@ -1,3 +1,4 @@
+import { publicDebt } from './public-debt';
 import { mean, nationalIndicators } from './national-score';
 import { PRNG } from './prng';
 import type { GameState } from './types';
@@ -33,7 +34,7 @@ export function projectionInput(state: GameState) {
       population: Math.max(1, provinces.reduce((sum, p) => sum + p.population, 0)),
       industryUSD: Math.max(0, e.industryUSD),
       capitalUSD,
-      debtUSD: Math.max(0, m.sovereignDebtUSD + m.iranOilDebtUSD + Math.max(0, -m.treasurySYP) / Math.max(1, m.parallelRateSYP)),
+      debtUSD: publicDebt(m).total,
       education: rate(e.educationPct),
       institutions: rate((m.civicTrust + 100 - m.systemicCorruption + 100 - m.nationalRRI) / 3),
       infrastructure: rate(50 * power + 0.5 * mean(regions.map(r => r.service))),

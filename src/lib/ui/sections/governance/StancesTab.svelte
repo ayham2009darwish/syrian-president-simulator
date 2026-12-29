@@ -42,16 +42,15 @@
     openExplainers = { ...openExplainers, [key]: !openExplainers[key] };
   }
 
-  import { reforms, staffingQuote } from '../../../engine/workforce';
-  import { payroll } from '../../../engine/payroll';
+  import { reforms } from '../../../engine/workforce';
+  import { staffingPreview } from '../../../stores/draft-store';
   import type { WorkforceStrategy } from '../../../engine/types';
-  let wage = $derived(payroll($gameStore.macro.civilServiceWageSYP, $draftStore.wageBumpPercent, 1).monthlySYP);
-  let preview = $derived(staffingQuote($gameStore, $draftStore.workforceStrategy, wage));
+  let preview = $derived($staffingPreview);
   const options = Object.keys(reforms) as WorkforceStrategy[];
   const descriptions: Record<WorkforceStrategy, string> = {
     MAINTAIN: 'الحفاظ على الملاك الحالي.',
     PRUNE_CIVIL_SERVICE: 'تدقيق دفعة واحدة من السجلات دون فصل موظفين فعليين.',
-    ABSORB_MILITIAS: 'توسيع الملاك بنسبة 20% لتخفيف التوتر.',
+    ABSORB_MILITIAS: 'استيعاب ما يصل إلى ٣٥ ألفاً في الدور. يتوقف أثر القرار عند استيعاب جميع المرشحين.',
     RETIRE: 'خروج 5% من العاملين مع تعويض ثلاثة أشهر واحتمال تراجع الخدمات.',
     RETRAIN: 'رفع الإنتاجية وتدريب الباحثين عن عمل.',
     RECRUIT: 'تعيين ما يصل إلى 35 ألف شخص لسد الشواغر.',
@@ -247,7 +246,11 @@
             {/each}
           </p>
           <dl class="my-2 grid grid-cols-[1fr_auto] gap-x-2 border-y border-[var(--c-line)] py-2 tabular-nums">
-            <dt>الوظائف المدفوعة قبل ضمّ الأصول</dt>
+            <dt>المستوعبون هذا الدور</dt>
+            <dd><bdi dir="ltr">{preview.workforce.integratedThisTurn?.toLocaleString('en-US')}</bdi></dd>
+            <dt>المتبقّون للاستيعاب</dt>
+            <dd><bdi dir="ltr">{preview.workforce.integrationRemaining?.toLocaleString('en-US')}</bdi></dd>
+            <dt>الوظائف المدفوعة بعد ضمّ الأصول</dt>
             <dd><bdi dir="ltr">{preview.paid.toLocaleString('en-US')}</bdi></dd>
             <dt>قدرة الخدمات</dt>
             <dd><bdi dir="ltr">{Math.round(preview.workforce.capacity * 100)}%</bdi></dd>

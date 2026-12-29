@@ -2,7 +2,7 @@ import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
 import { LOCAL_GRID } from './energy';
 import { staffingQuote } from './workforce';
-import { payroll } from './payroll';
+import { fundedPayroll } from './payroll';
 import { quoteDemining } from './spatial';
 import { postTotal, type Journal } from './ledger';
 import type {
@@ -646,11 +646,14 @@ export function auditSemiannualBudget(
   // 5. DOMESTIC CURRENCY EXPENDITURES (SYP)
   // ---------------------------------------------------------
   // The headcount here already includes any nationalisations.
-  const wage = payroll(macro.civilServiceWageSYP, directives.wageBumpPercent, 1).monthlySYP;
-  const staffing = staffingQuote(state, directives.workforceStrategy, wage);
+  const currentWage = macro.civilServiceWageSYP;
+  const allocation = staffingQuote(state, directives.workforceStrategy, currentWage);
+  const { monthlySYP, costSYP: civilPayrollSYP } = fundedPayroll(currentWage, directives.wageBumpPercent,
+    allocation.paid, state.economy?.realGDPUSD, macro.parallelRateSYP, macro.treasurySYP);
+  const staffing = monthlySYP === currentWage ? allocation : staffingQuote(state, directives.workforceStrategy, monthlySYP);
   state.workforce = staffing.workforce;
   macro.civilServiceHeadcount = staffing.paid;
-  const civilPayrollSYP = payroll(wage, 0, staffing.paid).costSYP;
+  macro.civilServiceWageSYP = monthlySYP;
 
   const militaryPayrollSYP = 28_000_000_000;
 

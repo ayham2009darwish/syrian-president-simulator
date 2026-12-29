@@ -80,13 +80,13 @@ export const DECREES: PoliticalDecreeItem[] = [
   {
     id: 'CABINET_HEARING',
     titleAr: 'جلسة مساءلة حكومية علنية ونشر الذمة المالية',
-    descAr: 'استدعاء وزراء المالية والتجارة والكهرباء لمساءلة مفتوحة أمام وسائل الإعلام وبثها للرأي العام.',
+    descAr: 'جلسة علنية. عند تكرارها في دورين متتاليين تصبح المكاسب +2 للثقة و+1 للكفاءة وينخفض الاحتقان نقطة واحدة.',
     costAr: 'صفر رصيد سياسي (مجاني)',
-    gainAr: 'يرفع الرصيد السياسي (+8) والثقة الشعبية (+3) وكفاءة الوزارات (+2)',
+    gainAr: 'يرفع الرصيد السياسي (+8) والثقة الشعبية (حتى +3) وكفاءة الوزارات (حتى +2)',
     category: 'POLITICAL',
     behavior: 'PERIODIC',
 
-    icon: 'podium',    effectsAr: [{ text: 'رصيد سياسي +8', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية +3', tone: 'good', scope: 'national' }, { text: 'كفاءة الوزارات +2', tone: 'good', scope: 'national' }, { text: 'احتقان المحافظات -2', tone: 'good', scope: 'national' }]
+    icon: 'podium',    effectsAr: [{ text: 'رصيد سياسي +8', tone: 'good', scope: 'national' }, { text: 'ثقة شعبية حتى +3', tone: 'good', scope: 'national' }, { text: 'كفاءة الوزارات حتى +2', tone: 'good', scope: 'national' }, { text: 'احتقان المحافظات حتى -2', tone: 'good', scope: 'national' }]
   },
   {
     id: 'UNITY_SPEECH',

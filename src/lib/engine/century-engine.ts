@@ -1,6 +1,6 @@
 import { hasSouthernReconciliation } from './southern-accord';
 import type { GameState, CenturyEnding } from './types';
-import { nationalScore } from './national-score';
+import { nationalIndicators, nationalScore } from './national-score';
 
 /**
  * Preserve the campaign achievement IDs at handover. The subsequent 80 years
@@ -36,6 +36,7 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
     avgReconstruction >= 0.65 &&
     macro.sovereignLeverage >= 50 &&
     macro.sovereignDebtUSD <= 10_000_000_000 &&
+    nationalIndicators(state).debtRatioPct <= 100 &&
     macro.dailyPowerHours >= 12
   ) {
     id = 'sovereign_phoenix';

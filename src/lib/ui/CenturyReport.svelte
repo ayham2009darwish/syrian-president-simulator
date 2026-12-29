@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { publicDebt } from '../engine/public-debt';
+  import { SCORE_VERSION } from '../engine/national-score';
   import { onMount } from 'svelte';
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
@@ -21,7 +23,9 @@
   let isDesktop = $derived(layout === 'desktop');
 
   let ending = $derived($gameStore.centuryEnding);
-  let debtB = $derived(($gameStore.macro.sovereignDebtUSD / 1_000_000_000).toFixed(1));
+  const billion = (usd: number) => (usd / 1e9).toFixed(2);
+  let debt = $derived(publicDebt($gameStore.macro));
+  let debtB = $derived(billion(debt.total));
 
   const runsListStore = mainRecords.runs;
   let currentRunRank = $derived.by(() => {
@@ -157,13 +161,19 @@
           />
         </div>
 
+        <p class="mt-2 text-sm leading-6">
+          مكوّنات الدين العام بمليارات الدولارات — الدين السيادي <bdi dir="ltr">{billion(debt.external)}</bdi>،
+          والنفط <bdi dir="ltr">{billion(debt.oil)}</bdi>،
+          والسحب على المكشوف <bdi dir="ltr">{billion(debt.overdraft)}</bdi>.
+        </p>
+
         <!-- Ruled historical retrospective narrative -->
         <div class="mt-5 space-y-5 text-start text-[var(--c-text)] phone-l:mt-3.5 phone-l:space-y-3.5">
-          {#if ending.scoreVersion === 2}
+          {#if ending.scoreVersion === SCORE_VERSION}
             <NationalScore />
             <CenturyProjection />
           {:else}
-            <p>تقرير خيالي محفوظ وفق إصدار التقييم الأول.</p>
+            <p>تقرير محفوظ وفق إصدار التقييم {ending.scoreVersion ?? 1}. لم يُعَد احتساب النتيجة.</p>
           {/if}
           <section class="space-y-2">
             <GroupDivider label="حصيلة العهد عند انتقال السلطة" />

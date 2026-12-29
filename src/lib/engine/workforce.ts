@@ -14,7 +14,11 @@ export type MinistryWorkforce = {
   role: string; actualEmployees: number; requiredEmployees: number;
   authorizedPositions: number; vacancyRate: number; productivity: number; averageSalary: number;
 };
+// A scenario pool, independent of the number already on payroll.
+export const INTEGRATION_BATCH = 35_000;
+export const INTEGRATION_POOL = 4 * INTEGRATION_BATCH;
 export interface Workforce {
+  integrationRemaining?: number; integratedThisTurn?: number;
   uncheckedDuplicates: number; auditBatch: number; removed: number;
   displaced: number; absorbed: number; retirees: number; productivity: number;
   capacity: number; programSYP: number; units: MinistryWorkforce[];
@@ -32,6 +36,8 @@ export function staffingQuote(s: GameState, action: WorkforceStrategy | null, wa
   const real = Math.max(0, paid - w.uncheckedDuplicates);
   const target = Math.round(BASELINE_CIVIL_SERVICE_HEADCOUNT * 0.95);
   w.programSYP = 0;
+  w.integrationRemaining ??= INTEGRATION_POOL;
+  w.integratedThisTurn = 0;
   if (action === 'PRUNE_CIVIL_SERVICE') {
     const verified = Math.min(w.uncheckedDuplicates, w.auditBatch, paid);
     w.uncheckedDuplicates -= verified;
@@ -39,7 +45,9 @@ export function staffingQuote(s: GameState, action: WorkforceStrategy | null, wa
     paid -= verified;
     w.programSYP = verified * wage;
   } else if (action === 'ABSORB_MILITIAS') {
-    paid += Math.round(paid * 0.20);
+    w.integratedThisTurn = Math.min(w.integrationRemaining, INTEGRATION_BATCH);
+    w.integrationRemaining -= w.integratedThisTurn;
+    paid += w.integratedThisTurn;
   } else if (action === 'RETIRE') {
     const departures = Math.floor(real * 0.05);
     const retirees = Math.floor(departures * 0.6);

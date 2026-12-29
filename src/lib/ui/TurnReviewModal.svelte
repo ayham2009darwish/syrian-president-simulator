@@ -4,7 +4,7 @@
   import { gameStore } from '../stores/game-store';
   import DecisionComparison from './flow/DecisionComparison.svelte';
   import TransactionList from './stats/TransactionList.svelte';
-  import { draftStore, budgetStore, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
+  import { draftStore, budgetStore, staffingPreview, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
   import { uiStore } from '../stores/ui-store';
   import GameIcon from './GameIcon.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
@@ -483,6 +483,9 @@
                 </div>
               {/if}
             </section>
+          {/if}
+          {#if $draftStore.wageBumpPercent > 0 && $staffingPreview.wage === $gameStore.macro.civilServiceWageSYP}
+            <p role="alert" class="font-bold text-[var(--c-neg)]">تتجاوز الزيادة سقف الأجور. سيبقى الراتب كما هو هذا الدور.</p>
           {/if}
           <TransactionList rows={$projectedTransactionsStore} title="تفاصيل القيود المتوقعة" />
         </div>

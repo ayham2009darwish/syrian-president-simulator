@@ -713,7 +713,11 @@ export function survivalEventPicker(
 
 export function phoenixPolicy(state: GameState): TurnDirectives {
   const d = getDefaultTurnDirectives();
-  d.wageBumpPercent = state.macro.nationalRRI > 55 ? 10 : 5;
+  // Budget for pay reviews every two years. A negative opening treasury
+  // triggers a pause until receipts recover under the debt-to-GDP rule.
+  d.wageBumpPercent = state.turnNumber % 4 === 0 && state.macro.treasurySYP > 0
+    ? (state.macro.nationalRRI > 55 ? 10 : 5) : 0;
+  d.taxes = { personal: 4, consumption: 3, property: 0, customs: 0, allowance: 'none' };
   d.foodSubsidyLevel = state.macro.nationalRRI > 35 ? 'GENEROUS' : 'STANDARD';
   d.wheatProcurement = 'MARKET_PARITY';
   d.nassibTransitFeeUSD = 700;

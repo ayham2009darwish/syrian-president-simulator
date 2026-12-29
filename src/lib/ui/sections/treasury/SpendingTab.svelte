@@ -1,7 +1,8 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../../stores/game-store';
-  import { payroll } from '../../../engine/payroll';
+  import { staffingPreview } from '../../../stores/draft-store';
+  import { fundedPayroll, payroll } from '../../../engine/payroll';
   import { draftStore, budgetStore, projectedTurnStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
   import {
@@ -328,10 +329,11 @@
 
   let staff = $derived($projectedTurnStore.civilServiceHeadcount.projected);
   let current = $derived($gameStore.macro.civilServiceWageSYP);
-  let first = $derived(payroll(current, $draftStore.wageBumpPercent, staff));
-  let second = $derived(payroll(first.monthlySYP, $draftStore.wageRecurring ? $draftStore.wageBumpPercent : 0, staff));
+  let first = $derived(payroll($staffingPreview.wage, 0, staff));
+  let second = $derived(fundedPayroll(first.monthlySYP, $draftStore.wageRecurring ? $draftStore.wageBumpPercent : 0,
+    staff, $staffingPreview.output, $staffingPreview.fx, $staffingPreview.treasury));
   let wageUsdDelta = $derived(Math.round((first.monthlySYP - current) / Math.max(1, $gameStore.macro.parallelRateSYP)));
-  let wageRelief = $derived(previewWageUnrestRelief($draftStore.wageBumpPercent));
+  let wageRelief = $derived(first.monthlySYP > current ? previewWageUnrestRelief($draftStore.wageBumpPercent) : 0);
   let wageCostB = $derived(formatBillion(first.costSYP - payroll(current, 0, staff).costSYP));
 </script>
 
@@ -379,7 +381,7 @@
               />
             {/snippet}
             {#snippet explainer()}
-              ترفع الزيادة بنسبة <bdi dir="ltr">{$draftStore.wageBumpPercent}%</bdi> الراتب الاسمي وقد تخفّف الاحتقان. تعتمد القوة الشرائية على الأسعار وسعر الصرف.
+              قد ترفع الزيادة بنسبة <bdi dir="ltr">{$draftStore.wageBumpPercent}%</bdi> الراتب الاسمي وقد تخفّف الاحتقان. تعتمد القوة الشرائية على الأسعار وسعر الصرف.
             {/snippet}
           </Lever>
           {#if $draftStore.wageBumpPercent > 0}
@@ -418,6 +420,10 @@
                   {/each}
                 </tbody>
               </table>
+              <p>يُقدّر الدور الثاني بثبات عدد الموظفين. سقف الأجور نصف السنوي ١٠٪ من الناتج الحقيقي كحد أقصى، وينخفض مع عجز الخزينة.</p>
+              {#if first.monthlySYP === current || second.suspended}
+                <p role="status" class="font-bold text-[var(--c-neg)]">تعليق الزيادة لتجاوز سقف الأجور في {first.monthlySYP === current ? 'الدور الأول' : ''}{second.suspended ? (first.monthlySYP === current ? ' والثاني' : 'الدور الثاني') : ''}. يبقى الراتب السابق.</p>
+              {/if}
               <p class="mt-2 text-[var(--c-text-2)]">الراتب الشهري يعادل <bdi dir="ltr">${$projectedTurnStore.realWageUSD.projected.toLocaleString('en-US')}</bdi> بسعر الصرف المتوقع لهذا الدور.</p>
               {#if $projectedTurnStore.treasurySYP.projected < 0}
                 <p class="mt-1 border-s-2 border-[var(--c-neg)] ps-2 font-bold text-[var(--c-neg)]">تنبيه — الرصيد المتوقع للخزينة سالب بعد تنفيذ القرارات.</p>

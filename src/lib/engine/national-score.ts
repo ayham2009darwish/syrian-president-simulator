@@ -1,8 +1,9 @@
+import { publicDebt } from './public-debt';
 import type { GameState } from './types';
 
 /** A row contains the eleven *unrounded* pillar contributions at one close.
  * The column order and targets are part of the versioned scoring rules. */
-export const SCORE_VERSION = 2;
+export const SCORE_VERSION = 3;
 export const EXCELLENCE_TARGET = 94.9;
 export type ScoreHistory = { version: typeof SCORE_VERSION; rows: number[][] };
 
@@ -43,7 +44,7 @@ export function nationalIndicators(state: GameState): Indicators {
     educationPct: e?.educationPct ?? 40 + capacity * 0.48,
     healthPct: e?.healthPct ?? hospitals,
     environmentPct: e?.environmentPct ?? 100 - mean(provinces.map(g => g.mineSaturationPct)),
-    debtRatioPct: e?.debtRatioPct ?? 100 * (m.sovereignDebtUSD + m.iranOilDebtUSD) / Math.max(1, realGDPUSD),
+    debtRatioPct: e?.debtRatioPct ?? 100 * publicDebt(m).total / Math.max(1, realGDPUSD),
     inflationPct: e?.inflationPct ?? m.annualInflationPct,
   };
 }
@@ -80,8 +81,8 @@ function pillars(state: GameState) {
       metric('ساعات الكهرباء الوطنية', m.dailyPowerHours, 24, 0, ' س'),
       metric('متوسط التغذية المحلية', mean(localPower), 24, 0, ' س')),
     pillar('مستوى المعيشة', 10,
-      metric('التوظيف', e.employmentPct, 90, 40),
-      metric('الفقر', e.povertyPct, 25, 100),
+      metric('التوظيف', e.employmentPct, 98, 65),
+      metric('الفقر', e.povertyPct, 15, 60),
       metric('مقدار التضخم أو الانكماش', Math.abs(e.inflationPct), 4, 75)),
     pillar('النزاهة المؤسسية', 10,
       metric('الفساد', m.systemicCorruption, 5, 100),
@@ -126,7 +127,7 @@ export function nationalScore(state: GameState) {
 
 export function validScoreHistory(history: ScoreHistory, state: GameState): boolean {
   const limits = pillars(state);
-  return history?.version === SCORE_VERSION && Array.isArray(history.rows) &&
+  return (Number(history?.version) === 2 || history?.version === SCORE_VERSION) && Array.isArray(history.rows) &&
     history.rows.length < state.turnNumber && history.rows.every(row =>
       Array.isArray(row) && row.length === limits.length &&
       row.every((x, i) => Number.isFinite(x) && x >= 0 && x <= limits[i].maximum));
