@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PhoenixGoals from '../stats/PhoenixGoals.svelte';
   import SubTabs, { type SubTabItem } from '../kit/SubTabs.svelte';
   import StatsPanel from '../panels/StatsPanel.svelte';
   import { sectionNav, type ReportsTab } from '../shell/section-nav';
@@ -24,6 +25,7 @@
   </div>
 
   <div class="pt-2">
+    {#if tab === 'general'}<PhoenixGoals />{/if}
     <StatsPanel />
   </div>
 </div>

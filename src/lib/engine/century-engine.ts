@@ -1,6 +1,30 @@
 import { hasSouthernReconciliation } from './southern-accord';
 import type { GameState, CenturyEnding } from './types';
-import { nationalScore } from './national-score';
+import { mean, nationalScore } from './national-score';
+
+type Requirement = '≥' | '<' | '≤';
+
+function goal(label: string, value: number, rule: Requirement, target: number, unit: string, scale = 1) {
+  // Compare engine units first. In particular 0.6493 must not round up to 65%.
+  const met = rule === '≥' ? value >= target : rule === '<' ? value < target : value <= target;
+  return { label, value, rule, target, unit, scale, met, gap: met ? 0 : Math.abs(target - value) };
+}
+
+/** The live report and the handover share the exact same requirements. */
+export function phoenixCriteria(state: GameState) {
+  const { macro } = state;
+  const { finalScore, version: scoreVersion } = nationalScore(state);
+  const avgReconstruction = mean(Object.values(state.governorates).map(g => g.reconstructionScore));
+  const goals = [
+    goal('التقييم الوطني', finalScore, '≥', 80, 'نقطة'),
+    goal('الفساد', macro.systemicCorruption, '<', 40, 'نقطة'),
+    goal('متوسط تعافي المحافظات', avgReconstruction, '≥', 0.65, '٪', 100),
+    goal('الرافعة السيادية', macro.sovereignLeverage, '≥', 50, 'نقطة'),
+    goal('الدين السيادي', macro.sovereignDebtUSD, '≤', 10_000_000_000, 'دولار'),
+    goal('التغذية الكهربائية اليومية', macro.dailyPowerHours, '≥', 12, 'ساعة'),
+  ];
+  return { goals, met: goals.every(g => g.met), finalScore, scoreVersion, avgReconstruction };
+}
 
 /**
  * Preserve the campaign achievement IDs at handover. The subsequent 80 years
@@ -9,20 +33,11 @@ import { nationalScore } from './national-score';
  */
 export function projectCenturyOutcome(state: GameState): CenturyEnding {
   const { macro, governorates } = state;
-  const governorateList = Object.values(governorates);
-  // Guarded: an empty governorate map produced NaN here, and because every
-  // ending branch compares finalScore, a NaN made all of them false — silently
-  // falling through to the 'hollowed_republic' default instead of failing loudly.
-  const avgReconstruction =
-    governorateList.length > 0
-      ? governorateList.reduce((acc, g) => acc + g.reconstructionScore, 0) / governorateList.length
-      : 0;
+  const { met, avgReconstruction, finalScore, scoreVersion } = phoenixCriteria(state);
 
   const suwayda = governorates['as_suwayda'];
   const hasHistoricAccord = hasSouthernReconciliation(state);
   const hasHighSecession = (suwayda?.suwaydaSecessionProb ?? 0) >= 60;
-
-  const { finalScore, version: scoreVersion } = nationalScore(state);
 
   // Determine National Generational Ending
   let id = 'hollowed_republic';
@@ -30,14 +45,7 @@ export function projectCenturyOutcome(state: GameState): CenturyEnding {
   let subtitleAr = 'دولة الحد الأدنى والعيش على تحويلات المغتربين';
   let reportAr = 'انتهى العهد دون انهيار، لكن التحدي أمام الحكومة التالية هو توسيع فرص العمل والإنتاج المحلي.';
 
-  if (
-    finalScore >= 80 &&
-    macro.systemicCorruption < 40 &&
-    avgReconstruction >= 0.65 &&
-    macro.sovereignLeverage >= 50 &&
-    macro.sovereignDebtUSD <= 10_000_000_000 &&
-    macro.dailyPowerHours >= 12
-  ) {
+  if (met) {
     id = 'sovereign_phoenix';
     titleAr = 'العنقاء السيادية: النهضة السورية الكبرى';
     subtitleAr = 'استعادة الإنتاج الصناعي، السيادة النقدية، وبناء دولة المؤسسات';
