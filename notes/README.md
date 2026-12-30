@@ -12,10 +12,9 @@ gameplay.
 
 ## Status of the original audit
 
-`FACT_CHECK_REPORT.md` (repo root, git-tracked) is a May 2026 audit of an earlier
-design. Its own header now records that its primary source is git-ignored and
-absent, and that its headline scores were withdrawn. **The files in `facts/`
-supersede it.** Where they disagree, `facts/` is newer and better sourced.
+The [current report](../FACT_CHECK_REPORT.md) links to the archived May audit.
+References in these notes to numbered audit rows describe that earlier version.
+Check the revision before relying on descriptions of game mechanics.
 
 ## Conventions
 
