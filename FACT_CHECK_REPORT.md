@@ -59,6 +59,8 @@ The table below compares Table 1 of source B (31 December 2024) with [BASELINE_G
 
 Source B prints a national total of **108,197**. Its displayed rows sum to 108,198, consistent with independent rounding. The game is $9M above the printed total and $8M above the row sum. All 14 game values match rounding to $10M for amounts above $1B and retaining the three smaller amounts at $1M precision.
 
+**Source discrepancy.** B, Table 5 (p. 20) assigns $5,578M, $6,840M, $5,959M and $5,757M to Raqqa, Idleb, Deir-ez-Zor and Al-Hasakeh respectively. Table 1 (p. 8) assigns the same amounts differently. We retain Table 1 pending clarification. Matching it cannot settle which allocation is correct.
+
 The former population total of 23,462,346 used 446,493 for As-Suwayda. Substituting 650,000 adds 203,507. The code counts some displacement by origin. Treat the sum as a scenario population pending a consistent residence-based dataset. Do not add host, displaced or returnee counts to it.
 
 To reproduce the input rows from the repository root after installing dependencies, run
@@ -75,11 +77,28 @@ These are leads from the repository’s research notes. The older verification l
 | --- | --- |
 | 1.4 [Reserves](notes/facts/partial-fx-reserves.md) | $320M is the base setting. The earlier $320–450M range lacks an identified primary series. Verify date, liquidity and exclusions before quoting import cover. |
 | 1.6 [Power](notes/facts/outdated-electricity-grid.md) | The 2,250 MW setting needs a dated operational capacity source. Separate available MW, installed MW and daily hours supplied. |
-| 1.7–1.8 [Poverty and expenditure](notes/facts/partial-poverty-and-food-basket.md) | Withdraw the claim that 90% lived below $3/day. Household hardship and individual monetary poverty have different denominators. The note reports 21.1% for 2024 at $3 in 2021 PPP. Verify the survey vintage before publication. |
-| 1.9 [Remittances](notes/facts/remittances.md) | The note cites about $1B annually. The previous $2.2B informal estimate needs an identifiable year and channel definition. Do not equate gross transfers with central bank receipts. |
+| 1.7–1.8 [Poverty and expenditure](notes/facts/partial-poverty-and-food-basket.md) | Withdraw the claim that 90% lived below $3/day. Household hardship and individual monetary poverty have different denominators. The [October 2026 Macro Poverty Outlook](https://thedocs.worldbank.org/en/doc/65cf93926fdb3ea23b72f277fc249a72-0500042021/related/mpo-syr.pdf), p. 2, gives 20.9% for 2024 at $3 (2021 PPP), differing from the note’s 21.1%. This URL changes with the edition. |
+| 1.9 [Remittances](notes/facts/remittances.md) | Source A, p. 8, attributes an estimate of $8B received by households in 2023 to the central bank. The note’s $1B estimate requires reconciliation by year and coverage. The previous $2.2B informal estimate needs an identifiable year and channel definition. Do not equate gross transfers with central bank receipts. |
 | 1.10 [Staffing and wages](notes/facts/civil-service-wage.md) | Base headcount is 1.4M. One monthly wage of 4,050 covers 21.3% of the 19,000 household basket. This ratio alone cannot establish household poverty. |
 | 2.1–2.9 [Legal instruments](notes/facts/decrees-13-16-illicit-wealth.md) | The alleged May 2025 founding instrument remains unverified. A decree numbered 13 in 2026 cannot resolve a 2025 attribution. Check [19 and 20](notes/facts/decrees-19-20-transitional-justice.md) and [59, 98, 100 and 101](notes/facts/decrees-59-98-100-101.md) separately by year and issuing authority. |
 | 3–5 Provincial risks, trade and events | Population, mine prevalence, fees, commodity shares and event probabilities still need dated sources. [Regional background](notes/facts/suwayda-and-al-lajat.md) does not validate game probabilities. |
 | 6–7 Assets and earlier fixes | Obtain dated transaction records for valuations. Reproduce earlier software fixes against the current engine separately from historical verification. |
 
 For future updates, record the source edition, page or table, reference period, units, population covered and engine revision. Keep a model assumption explicitly labelled when no comparable observation exists.
+
+## 5. سجل مصادر الأزمات | 30 كانون الأول 2026
+
+تستخدم [بطاقات اللعبة](src/lib/engine/deck/research-events.ts) سياقاً منشوراً لبناء قرارات افتراضية. اختار المصمم تكاليفها وعتبات ظهورها وآثارها. لا تتنبأ البطاقات بتكرار الوقائع أو مواعيدها.
+
+| البطاقة | الدليل وحدوده |
+| --- | --- |
+| إثبات الإرث في الغوطة | يشرح المصدر A، ص 8، أثر نقص الوثائق المدنية على حقوق الإرث والسكن. ربط الأزمة بإنجاز المسح العقاري في ريف دمشق اختيار للعبة. |
+| تدعيم المساكن في حلب | يعرض المصدر B، ص 22 و25، أضرار السكن وتكاليف مقاومة الزلازل. انتهاء بدل الإيجار بعد دورين نتيجة افتراضية لا تظهر إلا عند تمويله. |
+| فائض الظهيرة في القامشلي | تناقش [دراسة IDOS، القسم 5.4، ص 14–15](https://www.idos-research.de/fileadmin/user_upload/pdfs/publikationen/discussion_paper/2026/DP_6.2026.pdf) فاقد الطاقة الشمسية في بعض الأنظمة. تجربة البطاريات محلية ولا تُضاف قدرة الألواح المنفصلة إلى الشبكة الوطنية. |
+| توقف ضخ علوك | نقلت [زمان الوصل](https://www.zamanalwsl.net/news/article/180743) في 30 كانون الأول 2026 عن سانا توقف الضخ إثر عطل كهربائي. خبر [سانا عن تجهيزات الصيانة](https://sana.sy/governorates/alhassakeh/2679325/) منفصل ولا يثبت عودة الضخ. |
+
+### مواد للبحث قبل إضافة أحداث أخرى
+
+- تحققت [منصة تأكد](https://www.verify-sy.com/ar/factcheck/rif-dimashq-electricity-meter-settlement) في 17 كانون الأول 2026 من تعميم عدادات ريف دمشق. تبدأ مهلة الأيام العشرة عند تبليغ السكان. يمكن بناء قرار حول ترتيب تركيب العدادات. التعميم لا يثبت انقطاعاً في الحسكة.
+- يناقش [تلفزيون سوريا](https://www.syria.tv/ثلاث-مطالبات-وشقة-واحدة-ما-الذي-يستحقه-المهجّرون-من-إعادة-الإعمار؟) حقوق المهجّرين، وتعرض [الوطن](https://alwatan.sy/بوابة-دمشق-استثمار-أم-تنمية؟-الشي/) رأياً حول فرص العمل في مشروع بوابة دمشق. يصلح الرأيان لصياغة خيارات التفاوض. لا يثبتان ملكية شقة بعينها أو عدد الوظائف المحققة.
+- تنقل [زمان الوصل](https://www.zamanalwsl.net/news/article/180750) توضيحاً للمصرف المركزي بشأن توثيق تصريف العملات الأجنبية. يجب فصل هذا الإجراء عن استبدال العملة المحلية وعن تقدير انتشار المخالفات.
