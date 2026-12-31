@@ -14,6 +14,7 @@ import { DEVELOPMENT_EVENTS } from './development-events';
 import { REGIONAL_CHAINS } from './regional-chains';
 
 export {
+  RESEARCH_EVENTS,
   REGIONAL_CHAINS,
   DEVELOPMENT_EVENTS,
   MASTER_EVENTS,
