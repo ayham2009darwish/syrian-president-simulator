@@ -1,6 +1,7 @@
 <script lang="ts">
+  import AdditionalTaxes from './AdditionalTaxes.svelte';
   import { flip } from 'svelte/animate';
-  import { draftStore, projectedTurnStore, projectedTransactionsStore } from '../../../stores/draft-store';
+  import { draftStore, projectedAuditStore, projectedTurnStore, projectedTransactionsStore } from '../../../stores/draft-store';
   import { uiStore } from '../../../stores/ui-store';
   import FxChip from '../../kit/FxChip.svelte';
   import GroupDivider from '../../kit/GroupDivider.svelte';
@@ -41,7 +42,7 @@
   function receipts(category: 'corporate' | 'telecom' | 'transit' | 'remittances') {
     return $projectedTransactionsStore.find(t => t.category === category)?.amount ?? 0;
   }
-  let complianceRate = $derived($projectedTurnStore.taxCompliancePct.projected / 100);
+  let complianceRate = $derived($projectedAuditStore.compliance?.applied ?? $projectedTurnStore.taxCompliancePct.projected / 100);
   let corporateTaxB = $derived(receipts('corporate') / 1e9);
   let telecomExciseB = $derived(receipts('telecom') / 1e9);
   let transitRevenueM = $derived(receipts('transit') / 1e6);
@@ -49,6 +50,10 @@
 </script>
 
 <div class="flex flex-col gap-2" role="tabpanel" aria-label="الإيرادات">
+  <details class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3 text-sm">
+    <summary class="min-h-11 cursor-pointer py-3 font-bold text-[var(--c-accent)]">الضرائب الإضافية والإعفاءات · الامتثال {Math.round(complianceRate * 100)}%</summary>
+    <AdditionalTaxes />
+  </details>
   {#each displayRows as row (row.key)}
     <div animate:flip={{ duration: flipDuration() }}>
       {#if row.kind === 'divider'}

@@ -1,6 +1,7 @@
 <script lang="ts">
+  import AdditionalTaxes from './AdditionalTaxes.svelte';
   import { builders, quoteContract, sectors, type Contract, type Sector } from '../../../engine/development';
-  import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, allowances, creditNames, partners, taxDefaults, taxLabels, type Credit, type Partner, type TaxPolicy } from '../../../engine/policy';
+  import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, creditNames, partners, taxDefaults, type Credit, type Partner } from '../../../engine/policy';
   import {
     calculateTurnBudget, draftStore, economyPreview, industryPreview,
     projectedAuditStore, projectedTransactionsStore, projectedTurnStore, relationsPreview,
@@ -9,7 +10,7 @@
   import { uiStore } from '../../../stores/ui-store';
   import GameIcon from '../../GameIcon.svelte';
   import { sectionNav } from '../../shell/section-nav';
-  import { materialNames, number, setTaxes, setTrade, taxKeys, tradeAction, tradeWarning, usd } from './development-view';
+  import { materialNames, number, setTrade, tradeAction, tradeWarning, usd } from './development-view';
 
   const pages = [
     ['construction', 'التعاقد', 'brick-wall'],
@@ -54,7 +55,7 @@
   let leverage = $derived(settlement?.leverage ?? game.macro.sovereignLeverage);
   let closingLeverage = $derived($projectedTurnStore.sovereignLeverage.projected);
 
-  function amount(category: 'trade' | 'taxes' | 'agreements') {
+  function amount(category: 'trade' | 'agreements') {
     return $projectedTransactionsStore.find(row => row.category === category)?.amount ?? 0;
   }
 </script>
@@ -236,37 +237,7 @@
     </section>
   {:else if page === 'policy'}
     <section>
-      <h3>الضرائب الإضافية <small>مستمر حتى التعديل</small></h3>
-      {#each taxKeys as key}
-        <label class="rate">
-          {taxLabels[key]}
-          <input type="range" min="0" max="20" step="1" value={taxes[key]} aria-label={taxLabels[key]}
-            aria-valuetext={taxes[key] + '%'} oninput={e => setTaxes({ ...taxes, [key]: e.currentTarget.valueAsNumber })} />
-          <bdi dir="ltr">{taxes[key]}%</bdi>
-        </label>
-      {/each}
-      <p>تتدرج حوافز الإعفاء مع معدل الضريبة الإضافية المرجّح، وتنعدم عند تصفيرها.</p>
-      <label>الإعفاء الضريبي
-        <select value={taxes.allowance} onchange={e => setTaxes({ ...taxes, allowance: e.currentTarget.value as TaxPolicy['allowance'] })}>
-          {#each Object.entries(allowances) as [id, label]}
-            <option value={id}>{label}</option>
-          {/each}
-        </select>
-      </label>
-      <div class="line receipt" aria-live="polite">التحصيل المتوقع <strong>{number(amount('taxes') / 1e9)} مليار ل.س</strong></div>
-      {#if economy}
-        <dl class="metrics">
-          {@render metric('ثقة المستثمرين المتوقعة', number(economy.confidence), 'من 100')}
-          {@render metric('النشاط غير الرسمي المتوقع', number(economy.informalPct) + '%')}
-        </dl>
-      {/if}
-      <p>تتراوح كل ضريبة بين <bdi dir="ltr">0%</bdi> و<bdi dir="ltr">20%</bdi>. قد تخفض المعدلات العالية ثقة المستثمرين وتزيد النشاط غير الرسمي.</p>
-      {#if taxes.customs > 10}
-        <p class="danger">تتجاوز الجمارك سقف الاتفاقات التجارية. تفقد الاتفاقات السارية عائد الدور وتنخفض الثقة.</p>
-      {/if}
-      {#if draft.taxes}
-        <button type="button" class="kit-btn sec" onclick={() => draftStore.setField('taxes', undefined)}>تصفير الضرائب وإلغاء الإعفاء</button>
-      {/if}
+      <AdditionalTaxes />
     </section>
     <section>
       <h3>الائتمان المصرفي <small>مستمر حتى التعديل</small></h3>
@@ -434,7 +405,7 @@
     border-radius: 0;
     font: inherit;
   }
-  label:focus-within, summary, .receipt strong { color: var(--c-accent); }
+  label:focus-within, summary { color: var(--c-accent); }
   :is(select, input, button, summary):focus-visible {
     outline: 2px solid var(--c-accent);
     outline-offset: 2px;
@@ -444,10 +415,7 @@
   input[type=checkbox] { width: 20px; height: 20px; }
   .toggle { min-height: 44px; cursor: pointer; }
   .toggle bdi { margin-inline-start: auto; }
-  .rate { display: grid; align-items: center; grid-template-columns: 6em 1fr 3em; }
-  .rate bdi { text-align: left; }
-  input[type=range] { height: 44px; width: 100%; }
-  .quote, .receipt { background: var(--c-strip); padding: 10px; }
+  .quote { background: var(--c-strip); padding: 10px; }
   .quote { border-inline-start: 3px solid var(--c-accent); }
   .metrics { gap: 1px; background: var(--c-line); border: 1px solid var(--c-line); }
   .metrics div { padding: 7px 9px; background: var(--c-bg); }

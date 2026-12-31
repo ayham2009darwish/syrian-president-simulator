@@ -3,6 +3,10 @@
   import { get } from 'svelte/store';
   import { progressionBlocked } from '../stores/campaign';
   import { gameStore } from '../stores/game-store';
+  import TurnBalance from './TurnBalance.svelte';
+  import { MAX_TURNS } from '../engine/constants';
+  import { overdraftInterest, OVERDRAFT_RATE } from '../engine/treasury';
+  import DraftComparison from './DraftComparison.svelte';
   import DecisionComparison from './flow/DecisionComparison.svelte';
   import TransactionList from './stats/TransactionList.svelte';
   import { draftStore, budgetStore, staffingPreview, previewRangesStore, projectedTurnStore, projectedTransactionsStore } from '../stores/draft-store';
@@ -325,6 +329,8 @@
 
         <!-- Scrollable tray body -->
         <div class="scroll-area min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 py-2.5 phone-l:space-y-2 phone-l:py-2">
+          <TurnBalance />
+          <DraftComparison />
           <!-- Empty state or grouped queued decisions -->
           {#if !hasAnyActions}
             <div class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3.5 py-3 text-start">
@@ -553,7 +559,7 @@
               {/if}
               {#if afterTreasury < 0}
                 <p class="font-bold leading-[1.45]">
-                  العجز المتوقع <bdi dir="ltr">{formatBillionSYP(-afterTreasury)}</bdi> مليار ل.س. لا تُطبع النقود تلقائياً. تُحتسب فائدة <bdi dir="ltr">5%</bdi> على العجز في بداية الدور التالي.
+                  العجز المتوقع <bdi dir="ltr">{formatBillionSYP(-afterTreasury)}</bdi> مليار ل.س. لا تُطبع النقود تلقائياً. {#if $gameStore.turnNumber < MAX_TURNS}فائدة الدور التالي إن بقي العجز <bdi dir="ltr">{formatBillionSYP(overdraftInterest(afterTreasury))}</bdi> مليار ل.س (<bdi dir="ltr">{OVERDRAFT_RATE * 100}%</bdi>).{/if}
                 </p>
               {/if}
             </div>
