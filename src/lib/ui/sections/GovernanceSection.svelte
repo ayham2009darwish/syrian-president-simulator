@@ -14,7 +14,8 @@
     type GovernanceTab,
   } from '../shell/section-nav';
 
-  const SAFE_PC_FLOOR = 20;
+  import Council from './governance/Council.svelte';
+  import { politicalMargin } from '../../stores/political-margin';
 
   let tab = $derived($sectionNav.governanceTab);
   let selectedStat = $derived($uiStore.selectedStatForOptions);
@@ -36,9 +37,9 @@
   let afterPC = $derived(Math.floor($budgetStore.remainingPC));
   let shownAfterPC = $derived(Math.max(0, afterPC));
   let pcDelta = $derived(initialPC - afterPC);
-  let barScale = $derived(Math.max(initialPC, shownAfterPC, SAFE_PC_FLOOR, 1));
+  let barScale = $derived(Math.max(initialPC, shownAfterPC, $politicalMargin, 1));
   let freePct = $derived(Math.min(100, (shownAfterPC / barScale) * 100));
-  let safeMarkerPct = $derived(Math.min(100, (SAFE_PC_FLOOR / barScale) * 100));
+  let safeMarkerPct = $derived(Math.min(100, ($politicalMargin / barScale) * 100));
 
   function signedPc(delta: number): string {
     return delta > 0 ? `−${delta}` : delta < 0 ? `+${Math.abs(delta)}` : '0';
@@ -87,11 +88,11 @@
           label="الرصيد السياسي"
           fromValue={String(initialPC)}
           value={afterPC < 0 ? `−${-afterPC}` : String(afterPC)}
-          valueTone={afterPC < SAFE_PC_FLOOR ? 'neg' : 'accent'}
+          valueTone={afterPC < $politicalMargin ? 'neg' : 'accent'}
           delta={pcDelta !== 0 && afterPC >= 0 ? signedPc(pcDelta) : ''}
           deltaTone={pcDelta > 0 ? 'neg' : pcDelta < 0 ? 'pos' : 'muted'}
           barPct={freePct}
-          markerPct={safeMarkerPct}
+          markerPct={$politicalMargin ? safeMarkerPct : undefined}
         />
       </div>
     {/if}
@@ -100,6 +101,7 @@
   {#key tab}
     <div class="oc-tab-enter flex flex-col gap-2 {tab === 'decrees' ? 'pt-0' : 'pt-2'}">
       {#if tab === 'decrees'}
+        <Council />
         <DecreesTab />
       {:else if tab === 'stances'}
         <StancesTab />

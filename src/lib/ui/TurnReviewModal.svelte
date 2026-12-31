@@ -3,6 +3,7 @@
   import { get } from 'svelte/store';
   import { progressionBlocked } from '../stores/campaign';
   import { gameStore } from '../stores/game-store';
+  import Council from './sections/governance/Council.svelte';
   import TurnBalance from './TurnBalance.svelte';
   import { MAX_TURNS } from '../engine/constants';
   import { overdraftInterest, OVERDRAFT_RATE } from '../engine/treasury';
@@ -331,11 +332,12 @@
         <div class="scroll-area min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 py-2.5 phone-l:space-y-2 phone-l:py-2">
           <TurnBalance />
           <DraftComparison />
+          <Council review />
           <!-- Empty state or grouped queued decisions -->
           {#if !hasAnyActions}
             <div class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3.5 py-3 text-start">
               <p class="font-medium leading-[1.55] text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12.5px]'}">
-                لا توجد قرارات معدّلة — ستسري السياسات الافتراضية لهذا الدور.
+                لا توجد قرارات معدّلة. تسري السياسات الحالية لهذا الدور.
               </p>
               {#if $gameStore.turnNumber === 1}
                 <p class="mt-1 text-[12.5px] leading-relaxed text-[var(--c-text-2)]">

@@ -1,5 +1,6 @@
 <script lang="ts">
   import AdditionalTaxes from './AdditionalTaxes.svelte';
+  import { onMount, untrack } from 'svelte';
   import { builders, quoteContract, sectors, type Contract, type Sector } from '../../../engine/development';
   import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, creditNames, partners, taxDefaults, type Credit, type Partner } from '../../../engine/policy';
   import {
@@ -25,7 +26,10 @@
   let game = $derived($gameStore);
   let draft = $derived($draftStore);
   let pending = $derived(draft.construction);
-  let order = $derived<Contract>(pending ?? {
+  // Council referrals prefill a quote only. A queued contract remains unchanged.
+  const referral = untrack(() => $sectionNav.suggestedContract);
+  onMount(() => { if (referral) sectionNav.suggestContract(); });
+  let order = $derived<Contract>(referral ?? pending ?? {
     sector: 'cement', province: $uiStore.selectedGovernorateId ?? 'aleppo', builder: 'local',
   });
   let recipe = $derived(sectors[order.sector]);

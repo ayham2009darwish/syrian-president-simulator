@@ -1,3 +1,4 @@
+import type { Contract } from '../../engine/development';
 import { get, writable } from 'svelte/store';
 import { uiStore } from '../../stores/ui-store';
 import {
@@ -26,6 +27,7 @@ export type ReportsTab = 'general' | 'dashboard' | 'ministries' | 'commissions' 
 export interface SectionNavState {
   treasuryTab: TreasuryTab;
   developmentPage: DevelopmentPage;
+  suggestedContract?: Contract;
   governanceTab: GovernanceTab;
   reportsTab: ReportsTab;
 }
@@ -44,6 +46,7 @@ function createSectionNavStore() {
     subscribe,
     setTreasuryTab: (tab: TreasuryTab) =>
       update((s) => (s.treasuryTab === tab ? s : { ...s, treasuryTab: tab })),
+    suggestContract: (suggestedContract?: Contract) => update(s => ({ ...s, suggestedContract })),
     setDevelopmentPage: (developmentPage: DevelopmentPage) =>
       update((s) => ({ ...s, developmentPage })),
     setGovernanceTab: (tab: GovernanceTab) =>

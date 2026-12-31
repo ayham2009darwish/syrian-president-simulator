@@ -64,7 +64,7 @@ export function branchCampaign(campaign: Campaign, until: number): Campaign {
   const fresh = createInitialRunMeta(game);
   game.runMeta = { ...fresh, ...game.runMeta, runId: fresh.runId, startedAt: fresh.startedAt, recorded: false };
   return {
-    ...campaign, game, name: campaign.name.slice(0, 60) + ' · مسار ' + game.turnNumber,
+    ...campaign, council: undefined, game, name: campaign.name.slice(0, 60) + ' · مسار ' + game.turnNumber,
     initial: structuredClone(campaign.initial),
     draft: getDefaultTurnDirectives(),
     decisions: structuredClone(campaign.decisions.slice(0, until))

@@ -1,3 +1,4 @@
+import { validCouncil, type Council } from '../engine/council';
 import { get, writable } from 'svelte/store';
 import { createInitialGameState } from '../engine/baseline';
 import { getDefaultTurnDirectives } from '../engine/turn-manager';
@@ -36,6 +37,7 @@ export interface Campaign {
   game: GameState;
   draft: TurnDirectives;
   decisions: Decision[];
+  council?: Council;
 }
 
 export function startCampaign(game: GameState, draft = getDefaultTurnDirectives()): Campaign {
@@ -52,6 +54,7 @@ export function decodeCampaign(raw: string): Campaign {
     typeof data.name === 'string' && data.name.length <= 80 &&
     typeof data.autosave === 'boolean' && typeof data.ironman === 'boolean' &&
     Array.isArray(data.decisions) && data.decisions.length <= 512);
+  requireSave(data.council === undefined || validCouncil(data.council));
   data.game = readGame(data.game, false, upgrading);
   data.initial = readGame(data.initial, false, upgrading);
   requireSave(data.initial.seed === data.game.seed && data.initial.turnNumber <= data.game.turnNumber);
@@ -167,6 +170,17 @@ function openCampaign(): Campaign {
 }
 
 let active = openCampaign();
+const members = writable<Council>(active.council ?? {});
+export const councilStore = {
+  subscribe: members.subscribe,
+  save(value: Council) {
+    if (progressionBlocked() || !validCouncil(value)) return false;
+    active.council = structuredClone(value);
+    members.set(active.council);
+    scheduleSave();
+    return true;
+  },
+};
 export function currentCampaign(): Campaign {
   return active;
 }
@@ -244,6 +258,7 @@ export function saveDraft(draft: TurnDirectives): void {
 export function activateCampaign(campaign: Campaign): void {
   separateRestoredRun(campaign.game, campaign.initial);
   active = campaign;
+  members.set(active.council ?? {});
   scheduleSave();
 }
 
@@ -254,6 +269,10 @@ export function recordDecision(action: Action, next: GameState): void {
     treasurySYP: m.treasurySYP, reservesUSD: m.reservesUSD, trust: m.civicTrust, power: m.dailyPowerHours
   });
   active.game = next;
+  if (active.council?.reminder && active.council.reminder.due < next.turnNumber) {
+    delete active.council.reminder;
+    members.set(active.council);
+  }
   scheduleSave();
 }
 

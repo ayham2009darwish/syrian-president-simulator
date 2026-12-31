@@ -36,8 +36,6 @@
   } from '../../panels/shared';
   import { isSectionOptionRelated } from '../../shell/section-nav';
 
-  /** Below this threshold, later-turn decrees can be blocked. */
-
   const sweepCost = POLITICAL_COST.SMUGGLING_BORDER_SWEEP;
   let hearingGain = $derived(hearingCredit($gameStore, $draftStore));
 
