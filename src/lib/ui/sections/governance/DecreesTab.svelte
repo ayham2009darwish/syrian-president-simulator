@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { BORDER_SWEEP } from '../../../engine/directives';
+  import { POLITICAL_COST, hearingTerms } from '../../../engine/governance';
+  import { MAX_TURNS } from '../../../engine/constants';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../../stores/game-store';
   import { draftStore, budgetStore } from '../../../stores/draft-store';
+  import { politicalMargin } from '../../../stores/political-margin';
   import { uiStore } from '../../../stores/ui-store';
   import ActionCard from '../../kit/ActionCard.svelte';
   import DoneRow from '../../kit/DoneRow.svelte';
@@ -26,14 +30,16 @@
     type DecreeCategoryId,
   } from '../../decrees/decree-meta';
   import {
-    DECREES, cabinetHearing, oppositionDecree,
+    DECREES, cabinetHearing, hearingCredit, oppositionDecree,
     pcShortageText,
     type PoliticalDecreeItem,
   } from '../../panels/shared';
   import { isSectionOptionRelated } from '../../shell/section-nav';
 
   /** Below this threshold, later-turn decrees can be blocked. */
-  const SAFE_PC_FLOOR = 20;
+
+  const sweepCost = POLITICAL_COST.SMUGGLING_BORDER_SWEEP;
+  let hearingGain = $derived(hearingCredit($gameStore, $draftStore));
 
   /**
    * Decrees & political actions belonging to الحكم › المراسيم:
@@ -43,7 +49,7 @@
   let governanceDecrees = $derived(DECREES.filter(
     (d) => !d.id.startsWith('REPUDIATE_') && d.id !== 'MARTIAL_LAW'
   ).map(d => d.id === 'OPPOSITION_SEATS' ? oppositionDecree($gameStore.ministries)
-    : d.id === 'CABINET_HEARING' ? cabinetHearing($gameStore) : d));
+    : d.id === 'CABINET_HEARING' ? cabinetHearing($gameStore, hearingGain) : d));
 
   let selectedStat = $derived($uiStore.selectedStatForOptions);
   let activeCategory = $state<'all' | DecreeCategoryId>('all');
@@ -90,8 +96,12 @@
     return $draftStore.activePoliticalActions.includes(id);
   }
 
+  function displayedCost(id: string): number {
+    return id === 'CABINET_HEARING' ? -hearingGain : decreePcCost(id, $gameStore);
+  }
+
   function canAfford(id: string): boolean {
-    return canQueueDecree(decreePcCost(id, $gameStore), $budgetStore.remainingPC, isActive(id));
+    return canQueueDecree(displayedCost(id), $budgetStore.remainingPC, isActive(id));
   }
 
   function cardState(dec: PoliticalDecreeItem): DecreeCardState {
@@ -202,9 +212,9 @@
       <p role="status" class="border border-[var(--c-neg)] bg-[var(--c-ev-bg)] px-2.5 py-2 text-xs font-bold leading-relaxed text-[var(--c-neg)]">
         ينقصك <bdi dir="ltr">{-afterPC}</bdi> من الرصيد السياسي لتثبيت الدور. أضف قراراً يمنحك رصيداً أو أزل قراراً مكلّفاً من الحصيلة.
       </p>
-    {:else if afterPC < SAFE_PC_FLOOR}
+    {:else if afterPC < $politicalMargin}
       <p class="border border-[var(--c-neg)] bg-[var(--c-ev-bg)] px-2.5 py-1.5 text-[11px] font-bold leading-snug text-[var(--c-neg)]">
-        الرصيد السياسي بعد القرارات أقل من 20 نقطة. قد لا يكفي لبعض المراسيم لاحقاً.
+        الرصيد السياسي بعد القرارات أقل من {$politicalMargin} نقطة. قد لا يكفي لبعض المراسيم لاحقاً.
       </p>
     {/if}
 
@@ -220,7 +230,7 @@
               {@const cat = decreeCategoryOf(dec)}
               {@const state = cardState(dec)}
               {@const locked = state === 'locked'}
-              {@const pcCost = decreePcCost(dec.id, $gameStore)}
+              {@const pcCost = displayedCost(dec.id)}
               {@const costMeta = costDisplay(pcCost)}
               {@const expanded = Boolean(expandedIds[dec.id])}
               {@const lockReason = locked ? pcShortageText(pcCost, $budgetStore.remainingPC) : ''}
@@ -267,7 +277,7 @@
           <div data-decree-id={dec.id} data-state="queued">
             <DoneRow
               title={dec.titleAr}
-              cost={doneCostText(decreePcCost(dec.id, $gameStore))}
+              cost={doneCostText(displayedCost(dec.id))}
               removable={true}
               removeLabel="إزالة"
               dimmed={Boolean(selectedStat) && !related}
@@ -275,6 +285,31 @@
                 draftStore.togglePoliticalAction(dec.id);
               }}
             />
+            {#if dec.id === BORDER_SWEEP && $gameStore.turnNumber < MAX_TURNS}
+              <div class="border border-t-0 border-[var(--c-line)] px-3 pb-2 text-xs">
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
+                  <input
+                    type="checkbox"
+                    class="size-5 shrink-0 accent-[var(--c-accent)]"
+                    checked={$draftStore.borderSweepRecurring === true}
+                    aria-describedby="sweep-duration"
+                    onchange={e => draftStore.setField('borderSweepRecurring', e.currentTarget.checked)}
+                  />
+                  تكرار حملة ضبط الحدود كل دور
+                </label>
+                <p id="sweep-duration" role="status" class="leading-relaxed text-[var(--c-text-2)]">
+                  {#if $draftStore.borderSweepRecurring}
+                    ستحجز الحملة <bdi dir="ltr">{sweepCost}</bdi> نقطة سياسية في مسودة الدور التالي. يمكنك إيقاف التكرار دون إلغاء حملة هذا الدور.
+                  {:else}
+                    حملة واحدة هذا الدور. لن تُحجز نقاط للحملة التالية.
+                  {/if}
+                </p>
+              </div>
+            {:else if dec.id === 'CABINET_HEARING' && hearingGain < hearingTerms($gameStore).pc}
+              <p class="px-2 py-1 text-xs text-[var(--c-text-2)]">
+                يُحتسب من مكافأة الجلسة <bdi dir="ltr">{hearingGain}</bdi> فقط لبلوغ سقف الرصيد قبل الإنفاق.
+              </p>
+            {/if}
           </div>
         {/each}
       </div>
@@ -289,7 +324,7 @@
           <div data-decree-id={dec.id} data-state="enacted">
             <DoneRow
               title={dec.titleAr}
-              cost={doneCostText(decreePcCost(dec.id, $gameStore))}
+              cost={doneCostText(displayedCost(dec.id))}
               removable={false}
               statusLabel="نافذ"
               dimmed={Boolean(selectedStat) && !related}

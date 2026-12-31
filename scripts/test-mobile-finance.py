@@ -65,6 +65,7 @@ def shortfall(page):
             state.enactedDecrees = ['ANTI_CORRUPTION_COMMISSION'];
         }
         save.draft.activePoliticalActions = ['SMUGGLING_BORDER_SWEEP'];
+        save.draft.borderSweepRecurring = true;
         localStorage.president_campaign_v2 = JSON.stringify(save);
     }""")
     page.reload()

@@ -152,8 +152,10 @@ const gulf = 'loan_gulf_swf', east = 'loan_eastern_credit';
 const commission = 'ANTI_CORRUPTION_COMMISSION', portal = 'PROPERTY_RESTITUTION_PORTAL';
 const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hearing = 'CABINET_HEARING';
 {
-  const open = draft({ activePoliticalActions: [commission, portal, council, sweep] });
-  const s = choose(close(initial(), open), 'opt_absorb');
+  const open = draft({ activePoliticalActions: [commission, portal, council, sweep], borderSweepRecurring: true });
+  const opening = initial();
+  opening.macro.politicalCapital -= 3; // Keep 5 spendable after the opening recovery.
+  const s = choose(close(opening, open), 'opt_absorb');
   assert.equal(s.macro.politicalCapital, 5);
   const carried = carryForward(open);
   assert.throws(() => validate(s, carried), /over-budget/);
@@ -167,14 +169,15 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
     assert.equal(plan.remainingPC, 1);
     const n = close(s, d);
     assert.equal(charge(n, 'sweep'), 15e6);
-    assert.equal(n.macro.politicalCapital, 1);
+    assert.equal(n.lastTurnAudit?.politicalRecoveryPC, 3);
+    assert.equal(n.macro.politicalCapital, 4);
     assert.equal(charge(n, 'allowance', 'SYP'), extra.populistGrant ? 7.5e9 : 0);
     const control = close(s, { ...d, activePoliticalActions: d.activePoliticalActions.filter(a => a !== sweep) });
     assert.equal(control.macro.systemicCorruption - n.macro.systemicCorruption, 4);
   }
 }
 {
-  const s = choose(close(choose(close(initial()), 'opt_swap')), 'opt_oem_repair');
+  const s = choose(close(choose(close(initial(16)), 'opt_swap')), 'opt_oem_repair');
   assert.equal(s.macro.politicalCapital, 35);
   for (const action of ['FOREIGN_LIQUIDATION', 'SETTLEMENT_80_20'] as const) {
     const ab = draft({ activePoliticalActions: [commission, portal],
@@ -184,7 +187,7 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
     validate(s, ba);
     const n = close(s, ab);
     assert.deepEqual(close(s, ba), n);
-    assert.equal(calculateTurnBudget(s, ab).remainingPC, n.macro.politicalCapital);
+    assert.equal(calculateTurnBudget(s, ab).remainingPC, n.macro.politicalCapital - (n.lastTurnAudit?.politicalRecoveryPC ?? 0));
     assert.equal(charge(n, 'assets'), action === 'FOREIGN_LIQUIDATION' ? 520e6 : 350e6);
     assert.equal(charge(n, 'assets', 'SYP'), action === 'FOREIGN_LIQUIDATION' ? 0 : 40e9);
     const short = { ...ab, oligarchDecisions: { syriatel_mtn: action } };
@@ -198,7 +201,9 @@ const council = 'TRIBAL_CUSTOMS_COUNCIL', sweep = 'SMUGGLING_BORDER_SWEEP', hear
   }
 }
 {
-  const s = choose(close(initial(26), { signedLoanIds: [loan, east] }), 'opt_absorb');
+  const opening = initial(26);
+  opening.macro.politicalCapital -= 3;
+  const s = choose(close(opening, { signedLoanIds: [loan, east] }), 'opt_absorb');
   assert.equal(s.macro.politicalCapital, 15);
   const queued = draft({ activePoliticalActions: [council], terminatedLoanIds: [east] });
   assert.equal(calculateTurnBudget(s, queued).remainingPC, 7);

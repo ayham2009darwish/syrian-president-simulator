@@ -1,11 +1,12 @@
 // Shared data + helpers for command panels (ported from MinistryDrawer, tabs removed).
 // Filter dimming follows the top-bar stat drill-down via selectedStatForOptions.
 
-import { hearingTerms, MARTIAL_LAW, oppositionTerms } from '../../engine/governance';
+import { hearingTerms, MARTIAL_LAW, oppositionTerms, POLITICAL_COST } from '../../engine/governance';
 import { BASELINE_MINISTRIES, IRAN_OIL_COUPON_USD } from '../../engine/constants';
-import type { GameState } from '../../engine/types';
+import { resolvePoliticalPlan } from '../../engine/revenues';
+import type { GameState, TurnDirectives } from '../../engine/types';
 
-export type DecreeBehaviorType = 'ONE_TIME' | 'CONTINUOUS_TOGGLE' | 'PERIODIC';
+export type DecreeBehaviorType = 'ONE_TIME' | 'CONTINUOUS_TOGGLE' | 'PERIODIC' | 'OPTIONAL_REPEAT';
 
 export interface PoliticalDecreeItem {
   id: string;
@@ -60,17 +61,26 @@ const martialCost = `الثقة −${activation.trust} عند التفعيل ث�
 const martialRelief = `احتقان كل محافظة −${activation.relief} عند التفعيل ثم −${upkeep.relief} كل دور`;
 export const martialSummary = `${martialCost}. ${martialRelief}. الاحتقان الوطني هو متوسط المحافظات. إنهاء الطوارئ يعيد ${liftTrust} ثقة.`;
 
-export function cabinetHearing(state?: GameState): PoliticalDecreeItem {
+// The cap applies before spending. Compare requested balances so the newly
+// affordable expenses do not mask the points earned from this hearing.
+export function hearingCredit(state: GameState, draft: TurnDirectives): number {
+  const others = draft.activePoliticalActions.filter(id => id !== 'CABINET_HEARING');
+  const balance = (activePoliticalActions: string[]) =>
+    resolvePoliticalPlan(state, { ...draft, activePoliticalActions }).requestedBalance;
+  return balance([...others, 'CABINET_HEARING']) - balance(others);
+}
+
+export function cabinetHearing(state?: GameState, credit = hearingTerms(state).pc): PoliticalDecreeItem {
   const h = hearingTerms(state);
   return {
     id: 'CABINET_HEARING',
     titleAr: 'جلسة مساءلة حكومية علنية ونشر الذمة المالية',
-    descAr: 'تمنح الجلسة ٨ نقاط سياسية بعد دور بلا جلسات. عند التكرار تمنح نقطتين، وتضيف كل من لجنة مكافحة الفساد ومشاركة المعارضة ٣ نقاط إن كانت قائمة منذ الدور السابق.',
+    descAr: 'تمنح الجلسة الأولى أو بعد انقطاع 8 نقاط. عند التكرار تمنح نقطتين، وتضيف كل من هيئة النزاهة ومشاركة المعارضة 3 نقاط إن كانت قائمة منذ الدور السابق. تُحتسب المكاسب حتى سقف 200 قبل الإنفاق.',
     costAr: 'دون كلفة سياسية',
-    gainAr: `رصيد سياسي +${h.pc}، ثقة +${h.trust}، كفاءة +${h.competence}، احتقان −${h.relief}`,
+    gainAr: `رصيد سياسي +${credit}، ثقة +${h.trust}، كفاءة +${h.competence}، احتقان −${h.relief}`,
     category: 'POLITICAL', behavior: 'PERIODIC', icon: 'podium',
     effectsAr: [
-      { text: `رصيد سياسي +${h.pc}`, tone: 'good', scope: 'national' },
+      { text: `رصيد سياسي +${credit}`, tone: 'good', scope: 'national' },
       { text: `ثقة شعبية +${h.trust}`, tone: 'good', scope: 'national' },
       { text: `كفاءة الوزارات +${h.competence}`, tone: 'good', scope: 'national' },
       { text: `احتقان المحافظات −${h.relief}`, tone: 'good', scope: 'national' },
@@ -104,11 +114,11 @@ export const DECREES: PoliticalDecreeItem[] = [
   {
     id: 'SMUGGLING_BORDER_SWEEP',
     titleAr: 'الحملة الوطنية المشتركة لضبط الحدود ومكافحة التهريب',
-    descAr: 'نشر سرايا الهجانة ومفارز الجمارك على المعابر غير الشرعية وضبط تهريب المازوت والسلع المدعومة.',
-    costAr: '−12 رصيد سياسي',
+    descAr: 'تُنفّذ الحملة مرة واحدة. بعد إضافتها إلى الحصيلة يمكنك اختيار تكرارها في كل دور أو إيقاف التكرار.',
+    costAr: `−${POLITICAL_COST.SMUGGLING_BORDER_SWEEP} رصيد سياسي`,
     gainAr: 'يحد من نزيف العملة الأجنبية ويجلب سيولة جمركية (+15M$) ويقلص الفساد (-4)',
     category: 'DECREE',
-    behavior: 'PERIODIC',
+    behavior: 'OPTIONAL_REPEAT',
 
     icon: 'barrier',    effectsAr: [{ text: 'فساد -4', tone: 'good', scope: 'national' }, { text: 'سيولة جمركية +$15M', tone: 'good', scope: 'national' }]
   },

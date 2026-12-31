@@ -1,4 +1,4 @@
-import { carryForward, PERSISTENT_POLITICAL_ACTIONS } from './directives';
+import { BORDER_SWEEP, carryForward, repeatsPoliticalAction } from './directives';
 import { advanceCalendar, getDefaultTurnDirectives, simulateTurnTransitions } from './turn-manager';
 import { MAX_TURNS } from './constants';
 import { checkFailStates } from './fail-states';
@@ -17,7 +17,10 @@ export function withoutDecision(d: TurnDirectives, id: string): TurnDirectives {
   const key = parts.join('_');
   if (Object.hasOwn(lists,prefix)) {
     const field = lists[prefix as keyof typeof lists];
-    return { ...d, [field]: d[field].filter(x=>x!==key) };
+    return {
+      ...d, [field]: d[field].filter(x=>x!==key),
+      ...(field === 'activePoliticalActions' && key === BORDER_SWEEP ? { borderSweepRecurring: false } : {}),
+    };
   }
   if (prefix === 'oligarch') {
     const decisions = {...d.oligarchDecisions};
@@ -35,7 +38,8 @@ export function durationLabel(d: TurnDirectives, id: string) {
   if (id === 'partner') return 'مشروط · راجع مدّة الاتفاق';
   if (id === 'construction') return 'عقد نهائي · قيد التنفيذ بعد الاعتماد';
   if (/^(loan_|facility_|mortgage_)/.test(id)) return 'التزام مالي مشروط';
-  if (id.startsWith('decree_') && PERSISTENT_POLITICAL_ACTIONS.includes(id.slice(7))) return 'مستمر · قابل للإلغاء';
+  if (id.startsWith('decree_') && repeatsPoliticalAction(d, id.slice(7))) return 'مستمر · قابل للإلغاء';
+  if (id === 'decree_' + BORDER_SWEEP) return 'مرة واحدة · يمكن طلبها مجدداً';
   if (/^(decree_|repudiate_|oligarch_|proj_)/.test(id)) return 'مرة واحدة · نهائي';
   if (/^(demining_|power_)/.test(id) || id === 'terminateDeal' || Object.hasOwn(lists,id.split('_')[0]))
     return 'مرة واحدة';

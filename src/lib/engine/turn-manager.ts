@@ -1,4 +1,4 @@
-import { hearingTerms, MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
+import { openingRecoveryPC, hearingTerms, MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
 import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
 import { closeEconomy } from './economy';
@@ -30,7 +30,7 @@ import {
   computeAuctionAbsorbedSYP,
   M2_FLOOR_SYP,
 } from './currency';
-import { drawEventsForTurn } from './events';
+import { drawEventsForTurn, seventhTurnCoverage } from './events';
 import { checkFailStates } from './fail-states';
 import { closeSouthernPeriod, SOUTHERN_TERMS } from './southern-accord';
 import { recordNationalScore } from './national-score';
@@ -893,6 +893,13 @@ export function simulateTurnTransitions(
   }
 
   institutionalReview(next, directives);
+  // The executive recovers some capacity before the next crisis, without
+  // paying for orders already refused, or reversing a terminal failure.
+  const recovery = openingRecoveryPC(next.turnNumber, next.macro.politicalCapital);
+  if (recovery > 0 && !checkFailStates(next).isFailed) {
+    audit.politicalRecoveryPC = recovery;
+    next.macro.politicalCapital += recovery;
+  }
   closeEconomy(currentState, next, directives, demographics);
   return next;
 }
@@ -908,6 +915,7 @@ export function calculateProjectedTurnSummary(
 export function previewTurn(state: GameState, directives: TurnDirectives) {
   const projected = simulateTurnTransitions(state, directives);
   return {
+    seventhTurn: state.turnNumber === 6 ? seventhTurnCoverage(projected) : null,
     staffing: { paid: projected.macro.civilServiceHeadcount!, workforce: projected.workforce!,
       wage: projected.macro.civilServiceWageSYP, fx: projected.macro.parallelRateSYP,
       treasury: projected.macro.treasurySYP, output: projected.economy?.realGDPUSD },

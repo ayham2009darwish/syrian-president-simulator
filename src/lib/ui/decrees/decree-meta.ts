@@ -130,6 +130,7 @@ export function decreeCategoryOf(dec: PoliticalDecreeItem): DecreeCategoryMeta {
 // ── Badges / short labels ──────────────────────────────────────────────────
 export function decreeTypeLabel(behavior: DecreeBehaviorType): string {
   if (behavior === 'ONE_TIME') return 'مرة واحدة';
+  if (behavior === 'OPTIONAL_REPEAT') return 'مرة واحدة مع خيار التكرار';
   if (behavior === 'CONTINUOUS_TOGGLE') return 'مستمر';
   return 'دوري';
 }

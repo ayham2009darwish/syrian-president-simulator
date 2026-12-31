@@ -107,23 +107,23 @@ def ironman(browser):
     print('Stale-tab conflict, Ironman quota recovery and retry verified')
 
 
-def migration(browser):
+def migration(browser, version):
     ctx = isolated(browser)
     p = visit(ctx, '?play=1')
     p.wait_for_function("!!localStorage.president_campaign_v2")
     p.locator('[data-tour=end-turn]').first.click()
     button(p, 'تأكيد وإنهاء الدور').click()
     p.wait_for_function("JSON.parse(localStorage.president_campaign_v2).game.turnNumber === 2")
-    old = p.evaluate('''() => {
+    old = p.evaluate('''version => {
       const current = JSON.parse(localStorage.president_campaign_v2);
-      current.engineVersion = '2.0';
-      current.game.scoreHistory.version = 2;
+      current.engineVersion = version;
+      if (version === '2.0') current.game.scoreHistory.version = 2;
       current.name = 'اختبار الترقية';
       localStorage.president_campaign_v2 = JSON.stringify(current);
       return localStorage.president_campaign_v2;
-    }''')
+    }''', version)
     p.reload()
-    p.wait_for_function("JSON.parse(localStorage.president_campaign_v2).engineVersion === '2.1'")
+    p.wait_for_function("JSON.parse(localStorage.president_campaign_v2).engineVersion === '2.2'")
     migrated = read(p)
     assert migrated['name'] == 'اختبار الترقية'
     assert migrated['initial']['turnNumber'] == 2
@@ -135,7 +135,7 @@ def migration(browser):
     p.locator('[data-tour=settings-gear]').first.wait_for()
     assert read(p) == migrated
     ctx.close()
-    print('Previous-rule upgrade and byte-identical recovery copy verified')
+    print(version, 'Previous-rule upgrade and byte-identical recovery copy verified')
 
 
 def dossier_input(browser):
@@ -260,7 +260,7 @@ def crisis_drag(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which('chromium'))
-        tests = [crisis_drag] if "--dev" in argv else [offline_and_title, ironman, migration, dossier_input, dossier_records]
+        tests = [crisis_drag] if "--dev" in argv else [offline_and_title, ironman, lambda b: migration(b, "2.0"), lambda b: migration(b, "2.1"), dossier_input, dossier_records]
         for test in tests:
             test(browser)
         browser.close()

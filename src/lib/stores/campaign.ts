@@ -7,7 +7,7 @@ import { replayCampaign } from './replay';
 import { withStorageLock } from './storage-lock';
 import { attachFreshMainRunMeta, separateRestoredRun } from './main-records';
 import {
-  CAMPAIGN_KEY, LEGACY_DRAFT, LEGACY_GAME, PREVIOUS_RULES, RULES_VERSION, parseSave, readDraft, readGame, requireSave
+  CAMPAIGN_KEY, LEGACY_DRAFT, LEGACY_GAME, needsRulesUpgrade, RULES_VERSION, parseSave, readDraft, readGame, requireSave
 } from './save-migration';
 
 export type Action =
@@ -47,7 +47,7 @@ export function startCampaign(game: GameState, draft = getDefaultTurnDirectives(
 
 export function decodeCampaign(raw: string): Campaign {
   const data = parseSave(raw) as Campaign;
-  const upgrading = data?.engineVersion === PREVIOUS_RULES;
+  const upgrading = needsRulesUpgrade(data?.engineVersion);
   requireSave(data?.schema === 2 && (upgrading || data.engineVersion === RULES_VERSION) &&
     typeof data.name === 'string' && data.name.length <= 80 &&
     typeof data.autosave === 'boolean' && typeof data.ironman === 'boolean' &&
@@ -79,7 +79,7 @@ export function decodeCampaign(raw: string): Campaign {
   const final = data.decisions.at(-1);
   const { game, initial } = data;
   // Only a new or upgraded baseline can legitimately predate the journal.
-  if (!upgrading && data.decisions.some(step => step.action.kind === 'turn')) {
+  if (data.engineVersion !== '2.0' && data.decisions.some(step => step.action.kind === 'turn')) {
     requireSave(Array.isArray(game.transactions));
   }
   requireSave(turn === game.turnNumber && JSON.stringify(queue) === JSON.stringify(game.activeEvents.map(e => e.id)) &&
@@ -139,7 +139,7 @@ function openCampaign(): Campaign {
       const local = window.localStorage;
       expected = local.getItem(CAMPAIGN_KEY);
       const loaded = loadCampaign(local);
-      backupNeeded = !!expected && JSON.parse(expected).engineVersion === PREVIOUS_RULES;
+      backupNeeded = !!expected && needsRulesUpgrade(JSON.parse(expected).engineVersion);
       storage = local;
       separateRestoredRun(loaded.game, loaded.initial);
       // A quota failure may have left a newer locked checkpoint in this tab.

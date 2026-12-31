@@ -117,7 +117,7 @@ console.log('=== TEST 5: signature, passive ceilings and fallback ===');
     const projection = calculateProjectedTurnSummary(fixture, d);
     const n = executeTurnLifecycle(fixture, d);
     check(`fallback at ${pc} PC`, projection.southern.fellBack === (pc === 3));
-    check('actual PC cost', n.macro.politicalCapital === (pc === 3 ? 3 : 0));
+    check('actual PC cost before recovery', n.lastTurnAudit?.politicalRecoveryPC === 3 && n.macro.politicalCapital - 3 === (pc === 3 ? 3 : 0));
     check('fallback preserves signature and prior gains', signedSouthernAccord(n) && n.governorates.as_suwayda.suwaydaIntegrationIndex === 100);
   }
   s.governorates.as_suwayda.tribalRageIndex = 95;

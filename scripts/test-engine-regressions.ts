@@ -379,7 +379,7 @@ console.log('=== ENGINE#17: facilities cannot be signed without political capita
   });
   const fs = n.facilities.find((f) => f.id === 'facility_iran_reschedule');
   check('facility stays AVAILABLE', fs?.status === 'AVAILABLE', `${fs?.status}`);
-  check('PC never goes negative', n.macro.politicalCapital === 0, `${n.macro.politicalCapital}`);
+  check('No PC spent and 3 PC recovered at closing', n.macro.politicalCapital === 3 && n.lastTurnAudit?.politicalRecoveryPC === 3, `${n.macro.politicalCapital}`);
   check('reschedule coupon not granted for free', n.lastTurnAudit!.iranOilCouponUSD === 25 * M, `$${n.lastTurnAudit!.iranOilCouponUSD}`);
 
   const rich = base(14);

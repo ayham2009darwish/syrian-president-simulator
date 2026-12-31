@@ -1,14 +1,14 @@
 import { activeFacilityLocks } from '../../engine/facilities';
 import { FINANCING_COST } from '../../engine/financing';
-import { hearingTerms, MARTIAL_LAW } from '../../engine/governance';
-import { martialSummary, oppositionDecree } from '../panels/shared';
+import { hearingTerms, MARTIAL_LAW, POLITICAL_COST } from '../../engine/governance';
+import { hearingCredit, martialSummary, oppositionDecree } from '../panels/shared';
 import { builders, quoteContract, sectors } from '../../engine/development';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
 import { number, setTrade, taxKeys, tradeAction, tradeWarning, usd } from '../sections/treasury/development-view';
 import { reforms } from '../../engine/workforce';
 import { quoteDemining } from '../../engine/spatial';
 import { derived } from 'svelte/store';
-import { CONCESSIONAL_FACILITIES } from '../../engine/constants';
+import { CONCESSIONAL_FACILITIES, MAX_TURNS } from '../../engine/constants';
 import {
   getOligarchLiquidationPCCost,
   getOligarchNationalizePCEarned,
@@ -89,7 +89,7 @@ const REPUDIATION_ACTIONS = new Set([
 const POLITICAL_ACTION_COST_LABELS: Record<string, { text: string; tone: ReviewValueTone }> = {
   ANTI_CORRUPTION_COMMISSION: { text: '-15 رصيد', tone: 'accent' },
   PROPERTY_RESTITUTION_PORTAL: { text: '-10 رصيد', tone: 'accent' },
-  SMUGGLING_BORDER_SWEEP: { text: '-12 رصيد', tone: 'accent' },
+  SMUGGLING_BORDER_SWEEP: { text: `-${POLITICAL_COST.SMUGGLING_BORDER_SWEEP} رصيد`, tone: 'accent' },
   TRIBAL_CUSTOMS_COUNCIL: { text: '-8 رصيد', tone: 'accent' },
   UNITY_SPEECH: { text: '+4 رصيد', tone: 'pos' },
   OPPOSITION_SEATS: { text: '+18 رصيد', tone: 'pos' },
@@ -459,8 +459,9 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   // ── 3. الحكم (decrees) ─────────────────────────────────────────────────────
   for (const actId of draft.activePoliticalActions ?? []) {
     if (REPUDIATION_ACTIONS.has(actId)) continue;
-    const costInfo = actId === 'CABINET_HEARING'
-      ? { text: `+${hearingTerms(game).pc} رصيد`, tone: 'pos' as const }
+    const credit = actId === 'CABINET_HEARING' ? hearingCredit(game, draft) : undefined;
+    const costInfo = credit !== undefined
+      ? { text: `+${credit} رصيد`, tone: 'pos' as const }
       : POLITICAL_ACTION_COST_LABELS[actId];
     const martial = game.flags?.Martial_Law_Active ? MARTIAL_LAW.upkeep : MARTIAL_LAW.activation;
     governanceItems.push({
@@ -470,7 +471,13 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
       costText: actId === 'MARTIAL_LAW' ? `−${martial.trust} ثقة` : costInfo?.text,
       costTone: actId === 'MARTIAL_LAW' ? 'neg' : costInfo?.tone ?? 'muted',
       note: actId === 'MARTIAL_LAW' ? martialSummary :
-        actId === 'OPPOSITION_SEATS' ? oppositionDecree(game.ministries).descAr : undefined,
+        actId === 'OPPOSITION_SEATS' ? oppositionDecree(game.ministries).descAr :
+        credit !== undefined && credit < hearingTerms(game).pc ? 'بلغت المكاسب سقف 200 قبل الإنفاق.' :
+        actId === 'SMUGGLING_BORDER_SWEEP' && game.turnNumber < MAX_TURNS
+          ? draft.borderSweepRecurring
+            ? `تتكرر الحملة بكلفة ${POLITICAL_COST.SMUGGLING_BORDER_SWEEP} نقطة سياسية كل دور حتى إيقافها.`
+            : 'لهذا الدور فقط. يمكنك تفعيل التكرار من المراسيم.'
+          : undefined,
       cancelLabel: actId === 'MARTIAL_LAW' ? 'إنهاء' : 'إلغاء',
       onJump: () => jumpToOption(actId, 'decrees'),
       onCancel: () => draftStore.togglePoliticalAction(actId),

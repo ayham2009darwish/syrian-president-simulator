@@ -1,3 +1,4 @@
+import { overdraftInterest } from './treasury';
 import { hearingTerms, POLITICAL_COST, oppositionPremiumSYP } from './governance';
 import { additionalTax, updateRelations } from './policy';
 import { develop } from './development';
@@ -266,7 +267,7 @@ export function auditSemiannualBudget(
 
   // ---------------------------------------------------------
   // 1. DYNAMIC TAX COMPLIANCE RATE FORMULATION
-  // Compliance Rate = Base (30%) + (PowerHours/24 * 0.25) + (Competence/100 * 0.25)
+  // Compliance Rate = Base (47%) + (PowerHours/24 * 0.25) + (Competence/100 * 0.25)
   //                   - (Corruption/100 * 0.30) - (PRRI/100 * 0.25)
   // ---------------------------------------------------------
   const baseCompliance = 0.47;
@@ -669,7 +670,7 @@ export function auditSemiannualBudget(
   // Overdraft interest: an overdrawn opening treasury pays 5%/turn on the
   // negative balance. The overdraft stays legal (no forced printing), but the
   // hole now digs itself deeper instead of sitting free.
-  const overdraftInterestSYP = Math.round(Math.max(0, -macro.treasurySYP) * 0.05);
+  const overdraftInterestSYP = overdraftInterest(macro.treasurySYP);
 
   const operatingExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
     ['staffing', staffing.workforce.programSYP, false, 'workforceStrategy'],
@@ -738,6 +739,11 @@ export function auditSemiannualBudget(
 
   return {
     tradeSettlement: agreements.settlement,
+    compliance: {
+      base: baseCompliance, power: powerFactor, competence: competenceFactor,
+      corruption: -corruptionDrag, unrest: -unrestDrag,
+      integration: macro.militiaAbsorptionBonus ?? 0, applied: complianceRate,
+    },
     grossCapturedUSD,
     discretionaryCapturedUSD,
     expendedUSD,

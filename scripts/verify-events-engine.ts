@@ -229,19 +229,20 @@ for (const card of ALL_EVENTS) {
     }
     destinations.add(target);
     const state = structuredClone(richState);
-    state.turnNumber = 3;
-    state.macro.politicalCapital = 200;
+    const mediation = opt.id === 'opt_civil_mediation';
+    state.turnNumber = mediation ? 7 : 3;
+    state.macro.politicalCapital = mediation ? 0 : 200;
     resolveEventOption(state, card.id, opt.id);
     if (!state.flags['event_resolved_' + card.id]) throw Error('Choice failed ' + opt.id);
     const restored: GameState = JSON.parse(JSON.stringify(state));
-    restored.turnNumber = 4;
+    restored.turnNumber = mediation ? 7 : 4;
     if (drawEventsForTurn(restored, prng).some(c => c.followUpOnly)) throw Error('Early branch ' + target);
-    restored.turnNumber = 5;
+    restored.turnNumber = mediation ? 8 : 5;
     restored.activeEvents = structuredClone(drawEventsForTurn(restored, prng));
     const branches = restored.activeEvents.filter(c => c.followUpOnly);
-    if (restored.activeEvents[0]?.id !== 'event_05_bab_el_mandeb' ||
+    if ((!mediation && restored.activeEvents[0]?.id !== 'event_05_bab_el_mandeb') ||
         branches.length !== 1 || branches[0].id !== target) throw Error('Wrong branch ' + target);
-    resolveEventOption(restored, target, branches[0].options[0].id);
+    resolveEventOption(restored, target, branches[0].options.find(o => o.canChoose)!.id);
     if (!restored.flags['event_resolved_' + target] || drawEventsForTurn(restored, prng).some(c => c.followUpOnly)) {
       throw Error('Branch not retired ' + target);
     }

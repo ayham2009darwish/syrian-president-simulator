@@ -7,7 +7,7 @@ import { migrateProvincialCapital } from '../engine/provincial-capital';
 import { createInitialGameState } from '../engine/baseline';
 import { MAX_TURNS, BASELINE_GOVERNORATES } from '../engine/constants';
 import { ALL_EVENTS } from '../engine/deck';
-import { validateOptionAvailability } from '../engine/events';
+import { playableCard } from '../engine/events';
 import { getDefaultTurnDirectives } from '../engine/turn-manager';
 import type { GameState, TurnDirectives } from '../engine/types';
 import { hydrateLoadedMainRunMeta } from './main-records';
@@ -15,8 +15,14 @@ import { hydrateLoadedMainRunMeta } from './main-records';
 export const LEGACY_GAME = 'president_game_state_v1';
 export const LEGACY_DRAFT = 'syria_president_draft_v1';
 export const CAMPAIGN_KEY = 'president_campaign_v2';
-export const PREVIOUS_RULES = '2.0';
-export const RULES_VERSION = '2.1';
+export const PREVIOUS_RULES = '2.1';
+export const RULES_VERSION = '2.2';
+
+// 2.0 and 2.1 share the envelope, but neither log can be re-run under
+// today's opening-term recovery, one-shot decisions and crisis rules.
+export function needsRulesUpgrade(version: unknown) {
+  return version === '2.0' || version === PREVIOUS_RULES;
+}
 
 export function requireSave(condition: unknown): asserts condition {
   if (!condition) throw new Error('ملف الحفظ غير مكتمل أو غير متوافق مع هذا الإصدار.');
@@ -236,10 +242,7 @@ export function readGame(input: unknown, legacy = false, upgrading = legacy): Ga
     const card = ALL_EVENTS.find(c => c.id === id);
     requireSave(card && !seen.has(id));
     seen.add(id);
-    const { triggerCondition: _condition, ...data } = card;
-    return [{ ...data, options: card.options.map(o => ({
-      ...o, canChoose: validateOptionAvailability(state, o)
-    })) }];
+    return [playableCard(state, card)];
   });
   hydrateLoadedMainRunMeta(state);
   return state;
@@ -257,7 +260,7 @@ export function readDraft(input: unknown, legacy = false): TurnDirectives {
   requireSave(draft.construction === undefined || validContract(draft.construction));
   requireSave(draft.credit === undefined || Object.hasOwn(creditNames, draft.credit));
   requireSave(draft.partner === undefined || Object.hasOwn(partners, draft.partner));
-  for (const flag of [draft.terminateDeal,draft.importMaterials,draft.maintainAssets,draft.wageRecurring]) {
+  for (const flag of [draft.terminateDeal,draft.importMaterials,draft.maintainAssets,draft.wageRecurring,draft.borderSweepRecurring]) {
     requireSave(flag === undefined || typeof flag === 'boolean');
   }
   for (const list of [draft.activePoliticalActions, draft.provincialProjects, draft.signedFacilityIds,

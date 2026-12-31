@@ -5,6 +5,7 @@ import { MAX_TURNS } from './constants';
 import { Journal } from './ledger';
 import type { GameState, EventCard, EventOption } from './types';
 import { ALL_EVENTS, MASTER_EVENTS, SOUTHERN_EVENTS } from './deck';
+import { SIEGE_ID, MEDIATION_ID } from './deck/southern-events';
 import { PRNG } from './prng';
 import { adjustOfficialPeg, calculateParallelRate, canAffordDirectiveCost } from './currency';
 import { getUnrestTier } from './spatial';
@@ -40,6 +41,11 @@ const OPTION_REQUIREMENTS: Record<
   string,
   { isMet: (state: GameState) => boolean; describeAr: (state: GameState) => string }
 > = {
+  [MEDIATION_ID]: {
+    isMet: state => state.turnNumber === 7 && !state.flags['event_resolved_' + SIEGE_ID] &&
+      !state.flags['event_failed_' + SIEGE_ID] && !seventhTurnCoverage(state).available,
+    describeAr: () => 'الوساطة متاحة مرة واحدة عند تعذّر كل البدائل في الدور السابع',
+  },
   opt_asset_mortgage: {
     isMet: (state) => state.macro.sovereignDebtUSD > 0 && Boolean(availableCollateral(state)),
     describeAr: (state) => state.macro.sovereignDebtUSD > 0
@@ -147,6 +153,23 @@ export function validateOptionAvailability(state: GameState, option: EventOption
   return canAffordEventOption(state, option).ok;
 }
 
+/** The review and the emergency choice use the very same gates as play.
+ * Exclude the emergency choice itself before evaluating the ordinary choices. */
+export function seventhTurnCoverage(state: GameState) {
+  const ordinary = SOUTHERN_EVENTS.find(card => card.id === SIEGE_ID)!.options
+    .filter(option => option.id !== MEDIATION_ID);
+  const minimum = ordinary.reduce((a, b) => a.costPC <= b.costPC ? a : b);
+  const { treasurySYP, reservesUSD, parallelRateSYP, politicalCapital } = state.macro;
+  const shortfall = Math.max(0, minimum.costSYP - Math.max(0, treasurySYP));
+  const neededUSD = shortfall / Math.max(1, parallelRateSYP) + minimum.costUSD;
+  return {
+    available: ordinary.some(option => validateOptionAvailability(state, option)),
+    requiredPC: minimum.costPC, requiredSYP: minimum.costSYP,
+    missingPC: Math.max(0, minimum.costPC - politicalCapital),
+    neededUSD, missingUSD: Math.max(0, neededUSD - reservesUSD)
+  };
+}
+
 const FOLLOW_UP_DELAY = 2;
 
 function isFollowUpDue(state: GameState, id: string): boolean {
@@ -224,17 +247,22 @@ export function drawEventsForTurn(state: GameState, prng: PRNG): EventCard[] {
   // state is structuredClone()d on every event choice and JSON-persisted on
   // every tick — a live function throws DataCloneError (frozen event modal
   // until refresh) and is silently dropped by JSON (save/load drift).
-  return drawnRaw.map((card) => {
-    const { triggerCondition: _drop, ...plain } = card;
-    return {
-      ...plain,
-      options: plain.options.map((opt) => ({
+  return drawnRaw.map(card => playableCard(state, card));
+}
+
+/** Re-evaluate the emergency route on load as well as on the initial draw. */
+export function playableCard(state: GameState, card: EventCard): EventCard {
+  const { triggerCondition: _drop, ...plain } = card;
+  return {
+    ...plain,
+    options: plain.options
+      .filter(opt => opt.id !== MEDIATION_ID || validateOptionAvailability(state, opt))
+      .map((opt) => ({
         ...opt,
         canChoose: validateOptionAvailability(state, opt),
         governorateEffects: opt.governorateEffects ? opt.governorateEffects.map((g) => ({ ...g })) : undefined,
       })),
-    };
-  });
+  };
 }
 
 /** Competence points. Positive gains taper above 70. Penalties keep their
@@ -469,8 +497,9 @@ export function resolveEventOption(
   journal.capture(state.macro, 'sovereignDebtUSD', 'crisis', optionId);
   journal.capture(state.macro, 'm2MoneySupplySYP', 'printing', optionId);
   journal.close(state);
-  if (option.followUpId && state.turnNumber + FOLLOW_UP_DELAY <= MAX_TURNS) {
-    state.flags[`event_due_${option.followUpId}`] = state.turnNumber + FOLLOW_UP_DELAY;
+  const due = state.turnNumber + (option.followUpDelay ?? FOLLOW_UP_DELAY);
+  if (option.followUpId && due <= MAX_TURNS) {
+    state.flags[`event_due_${option.followUpId}`] = due;
   }
 
   // Mark event as resolved

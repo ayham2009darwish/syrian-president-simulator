@@ -1,8 +1,10 @@
 import type { EventCard } from '../types';
 
+export const SIEGE_ID = 'event_s01_lajat_siege';
+export const MEDIATION_ID = 'opt_civil_mediation';
 export const SOUTHERN_EVENTS: EventCard[] = [
   {
-    id: 'event_s01_lajat_siege',
+    id: SIEGE_ID,
     competenceMinistryId: 'local_admin',
     titleAr: 'حصار منطقة اللجاة وقطع أوتوستراد دمشق - السويداء',
     category: 'SOUTHERN',
@@ -13,7 +15,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         id: 'opt_historic_accord',
         labelAr: 'وفاق الجنوب التاريخي (تعويض البدو + انتخابات بلدية بالسويداء)',
         descriptionAr: 'دفع تعويضات مالية سيادية لعائلات البدو المهجرة، مقابل فتح الأوتوستراد واعتراف فصائل السويداء بالسلطة المركزية.',
-        requirementsDescriptionAr: 'الخزينة العامة >= 22B SP | رأس مال سياسي >= 30',
+        requirementsDescriptionAr: '30 نقطة سياسية و22 مليار ل.س مع إمكانية تغطية النقص من الاحتياطي',
         canChoose: true,
         costUSD: 0,
         costSYP: 22_000_000_000,
@@ -28,7 +30,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         id: 'opt_disarm_suwayda',
         labelAr: 'تجريد فصائل السويداء من السلاح بالقوة النظامية',
         descriptionAr: 'شن حملة عسكرية واسعة لكسر الفصائل المحلية ونزع سلاحها لإرضاء القبائل وبسط السيطرة.',
-        requirementsDescriptionAr: 'رأس مال سياسي >= 45',
+        requirementsDescriptionAr: '45 نقطة سياسية و35 مليون دولار و38 مليار ل.س مع إمكانية تغطية النقص بالقطع الأجنبي',
         canChoose: true,
         costUSD: 35_000_000,
         costSYP: 38_000_000_000,
@@ -43,7 +45,7 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         id: 'opt_arm_tribes',
         labelAr: 'تسليح المجموعات العشائرية لموازنة فصائل الجبل',
         descriptionAr: 'منح السلاح والملاذ للقبائل لمحاصرة السويداء وإنهاك الفصائل المحلية دون تدخل مباشر من الجيش.',
-        requirementsDescriptionAr: 'لا توجد متطلبات',
+        requirementsDescriptionAr: '15 نقطة سياسية و11 مليار ل.س مع إمكانية تغطية النقص من الاحتياطي',
         canChoose: true,
         costUSD: 0,
         costSYP: 11_000_000_000,
@@ -53,6 +55,43 @@ export const SOUTHERN_EVENTS: EventCard[] = [
         effectCorruption: 14,
         effectCompetence: -10,
         customEffectAr: 'تصاعد الصراع في الجنوب وتوقف التجارة ورسوم العبور في نصيب لهذا الدور. يُعاد فتح المعبر في الدور التالي.',
+      },
+      {
+        id: MEDIATION_ID,
+        labelAr: 'وساطة مدنية لمرة واحدة',
+        descriptionAr: 'تتولى البلديات فتح ممر مؤقت للإمدادات. تعود المسألة للبتّ في الدور الثامن.',
+        requirementsDescriptionAr: 'تتاح عند تعذّر تمويل جميع الحلول أو نقص الرصيد السياسي اللازم لها.',
+        costUSD: 0, costSYP: 0, costPC: 0,
+        effectTrust: -4, effectRRI: 4, effectCorruption: 0, effectCompetence: 0,
+        customEffectAr: 'تتراجع الثقة 4 نقاط ويزيد الاحتقان 4 نقاط. لا يُوقّع اتفاق الاندماج.',
+        followUpId: 'event_lajat_review', followUpDelay: 1,
+      },
+    ],
+  },
+  {
+    id: 'event_lajat_review',
+    followUpOnly: true,
+    competenceMinistryId: 'local_admin',
+    titleAr: 'انتهاء مهلة الوساطة في اللجاة',
+    category: 'SOUTHERN',
+    sourceAr: 'لجنة الوساطة البلدية',
+    descriptionAr: 'انتهت مهلة الممر المؤقت. اتفق الوسطاء على إعادة حركة النقل وبقي الخلاف على تعويض السائقين المتضررين.',
+    options: [
+      {
+        id: 'opt_lajat_relief',
+        labelAr: 'تمويل التعويضات عبر البلديات',
+        descriptionAr: 'تراجع البلديات مطالبات السائقين وتصرف تعويضاً جزئياً من الخزينة.',
+        costUSD: 0, costSYP: 4_000_000_000, costPC: 5,
+        effectTrust: 2, effectRRI: -3, effectCorruption: 0, effectCompetence: 1,
+        customEffectAr: 'يهدأ الاحتقان جزئياً. يبقى ملف الاندماج منفصلاً.',
+      },
+      {
+        id: 'opt_lajat_hearings',
+        labelAr: 'نشر محاضر الوساطة دون تعويض',
+        descriptionAr: 'تعلن البلديات نتائج الوساطة وتُغلق المطالبات من دون صرف أموال.',
+        costUSD: 0, costSYP: 0, costPC: 0,
+        effectTrust: -2, effectRRI: 0, effectCorruption: 0, effectCompetence: 0,
+        customEffectAr: 'يعود النقل، لكن السائقين يتحمّلون خسائرهم وتتراجع الثقة نقطتين.',
       },
     ],
   },

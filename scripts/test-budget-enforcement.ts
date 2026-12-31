@@ -51,8 +51,9 @@ function runBudgetTests() {
   // Decree should NOT have been executed
   console.log('Poor PC state political capital after attempt:', stateAfterTurn.macro.politicalCapital);
   if (stateAfterTurn.macro.politicalCapital < 0) throw new Error('Political capital fell below zero');
-  if (stateAfterTurn.macro.politicalCapital !== 5) {
-    throw new Error(`Expected 5 PC to remain untouched, got ${stateAfterTurn.macro.politicalCapital}`);
+  if (stateAfterTurn.macro.politicalCapital !== 8 || stateAfterTurn.lastTurnAudit?.politicalRecoveryPC !== 3 ||
+      stateAfterTurn.enactedDecrees.includes('ANTI_CORRUPTION_COMMISSION')) {
+    throw new Error(`Expected 5 PC to remain untouched plus 3 on close, got ${stateAfterTurn.macro.politicalCapital}`);
   }
 
   console.log('=== TEST 6: Engine-Level Safeguard When Reserves/Treasury Are Insufficient ===');

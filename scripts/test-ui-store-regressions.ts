@@ -186,6 +186,7 @@ console.log('=== One-shot directives cleared, periodic decisions kept ===');
     'CABINET_HEARING',
     'UNITY_SPEECH',
   ]);
+  draftStore.setField('borderSweepRecurring', true);
   draftStore.advanceToNextTurn();
   const after = get(draftStore);
   check('auction cleared after commit', after.dollarAuctionUSD === 0);

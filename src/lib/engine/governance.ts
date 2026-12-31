@@ -1,5 +1,13 @@
 import type { GameState } from './types';
 
+export const OPENING_RECOVERY = { lastTurn: 6, ceiling: 20, step: 3 } as const;
+
+export function openingRecoveryPC(turn: number, closingPC: number) {
+  const { lastTurn, ceiling, step } = OPENING_RECOVERY;
+  if (turn < 1 || turn > lastTurn || closingPC < 0) return 0;
+  return Math.min(step, Math.max(0, ceiling - closingPC));
+}
+
 export const MARTIAL_LAW = {
   activation: { trust: 12, relief: 12 },
   upkeep: { trust: 4, relief: 6 },

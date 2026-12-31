@@ -253,6 +253,8 @@ export interface TurnDirectives {
   southernPolicy: SouthernPolicy;
   golanBorderStance: GolanBorderStance;
   activePoliticalActions: string[];
+  /** Re-queue the selected border sweep at each close only by explicit opt-in. */
+  borderSweepRecurring?: boolean;
   provincialProjects: string[];
   // Deep Systems Levers
   workforceStrategy: WorkforceStrategy | null;
@@ -342,6 +344,13 @@ export interface TurnExecutionPlan {
 }
 
 export interface RevenueAudit {
+  /** Credited only after all orders, never a source of funds for this draft. */
+  politicalRecoveryPC?: number;
+  /** Fractions at collection time, before later changes to staffing and unrest. */
+  compliance?: {
+    base: number; power: number; competence: number; corruption: number;
+    unrest: number; integration: number; applied: number;
+  };
   tradeSettlement?: TradeSettlement;
   grossCapturedUSD: number;
   discretionaryCapturedUSD: number;
@@ -526,6 +535,8 @@ export interface EventOption {
   effectCompetence: number;
   /** A successful choice schedules exactly this branch. */
   followUpId?: string;
+  /** Most reviews take a year (two half-year turns). */
+  followUpDelay?: 1 | 2;
   customEffectAr: string;
   canChoose?: boolean;
   requirementsDescriptionAr?: string;

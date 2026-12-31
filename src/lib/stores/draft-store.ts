@@ -1,4 +1,4 @@
-import { carryForward } from '../engine/directives';
+import { BORDER_SWEEP, carryForward } from '../engine/directives';
 import { currentCampaign, saveDraft } from './campaign';
 import { get, writable, derived } from 'svelte/store';
 import type { TurnDirectives, OligarchPolicyAction, GameState } from '../engine/types';
@@ -32,10 +32,20 @@ function createDraftStore() {
   return {
     subscribe,
     restore: (draft: TurnDirectives) => set(normalizeStoredDraft(draft)),
+    // A live alternative from this exact opening may include one-shot orders.
+    // Save loading and turn advancement still use the carry-forward rules.
+    restorePinnedDraft: (opening: GameState, draft: TurnDirectives) => {
+      if (get(gameStore) !== opening || opening.isGameOver || opening.activeEvents.length ||
+          calculateTurnBudget(opening, draft).overBudget) return false;
+      set(structuredClone(draft));
+      return true;
+    },
     setField: <K extends keyof TurnDirectives>(field: K, value: TurnDirectives[K]) => {
       update((d) => ({
         ...d, [field]: value,
         ...(field === 'wageBumpPercent' && value === 0 ? { wageRecurring: false } : {}),
+        ...(field === 'activePoliticalActions' && Array.isArray(value) && !value.includes(BORDER_SWEEP)
+          ? { borderSweepRecurring: false } : {}),
       }));
     },
     /**
@@ -75,6 +85,7 @@ function createDraftStore() {
           : [...d.activePoliticalActions, action];
         return {
           ...d, activePoliticalActions: nextActions,
+          ...(action === BORDER_SWEEP ? { borderSweepRecurring: false } : {}),
           signedFacilityIds: nextActions.includes('REPUDIATE_IRAN_FORMAL')
             ? d.signedFacilityIds.filter(id => id !== 'facility_iran_reschedule') : d.signedFacilityIds,
         };
@@ -160,7 +171,7 @@ export const budgetStore = derived(
   ([$game, $draft]) => calculateTurnBudget($game, $draft)
 );
 
-const previewStore = derived(
+export const previewStore = derived(
   [gameStore, draftStore],
   ([$game, $draft]) => previewTurn($game, $draft)
 );

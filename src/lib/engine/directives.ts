@@ -6,15 +6,18 @@ import type { TurnDirectives } from './types';
  * intent that must not survive a reload or a committed turn looking pre-set.
  * The political plan also excludes already enacted decrees.
  */
-export const PERSISTENT_POLITICAL_ACTIONS = [
-  'MARTIAL_LAW',
-  'SMUGGLING_BORDER_SWEEP',
-  'CABINET_HEARING',
-];
+export const PERSISTENT_POLITICAL_ACTIONS = ['MARTIAL_LAW', 'CABINET_HEARING'];
+export const BORDER_SWEEP = 'SMUGGLING_BORDER_SWEEP';
+
+export function repeatsPoliticalAction(d: TurnDirectives, id: string): boolean {
+  return PERSISTENT_POLITICAL_ACTIONS.includes(id) ||
+    (id === BORDER_SWEEP && d.borderSweepRecurring === true);
+}
 
 // Only explicitly recurring instructions survive the close. This is shared
 // by the live draft, decision comparisons and legal campaign simulations.
 export function carryForward(d: TurnDirectives): TurnDirectives {
+  const activePoliticalActions = (d.activePoliticalActions ?? []).filter(id => repeatsPoliticalAction(d, id));
   return {
     ...d,
     workforceStrategy: 'MAINTAIN',
@@ -35,8 +38,7 @@ export function carryForward(d: TurnDirectives): TurnDirectives {
     deminingPriorityId: null,
     powerBoostGovId: null,
     moneyPrintingSYP: 0,
-    activePoliticalActions: (d.activePoliticalActions || []).filter((a) =>
-      PERSISTENT_POLITICAL_ACTIONS.includes(a)
-    ),
+    borderSweepRecurring: activePoliticalActions.includes(BORDER_SWEEP),
+    activePoliticalActions,
   };
 }
