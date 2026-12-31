@@ -3,6 +3,7 @@
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
   import { tourActive } from './guide-tour';
+  import { fmtVal } from './stats/stat-catalog';
   import StatTile from './kit/StatTile.svelte';
   import GroupDivider from './kit/GroupDivider.svelte';
   import KbdHint from './flow/KbdHint.svelte';
@@ -453,16 +454,22 @@
                 />
                 <StatTile
                   label="الثقة الشعبية"
-                  value="{$gameStore.macro.civicTrust}%"
+                  value={fmtVal('pct', $gameStore.macro.civicTrust)}
                   unit="/100"
                 />
                 <StatTile
                   label="الاحتقان"
-                  value={String($gameStore.macro.nationalRRI)}
+                  value={fmtVal('points', $gameStore.macro.nationalRRI)}
                   unit="/100"
                   class={isDesktop ? '' : 'col-span-2 sm:col-span-1'}
                 />
               </div>
+
+              {#if audit.politicalRecoveryPC}
+                <p class="text-sm text-[var(--c-text-2)]">
+                  يشمل الرصيد السياسي <bdi dir="ltr" class="num text-[var(--c-pos)]">+{audit.politicalRecoveryPC}</bdi> من استرداد بداية العهد بعد إقفال الموازنة.
+                </p>
+              {/if}
 
               <!-- FX + Treasury tables (side by side on desktop) -->
               <div class={isDesktop ? 'grid grid-cols-2 items-start gap-4' : 'contents'}>
@@ -704,7 +711,7 @@
                           الاحتقان الوطني قبل انتشار الاضطراب
                         </td>
                         <td dir="ltr" class="num border border-[var(--c-line-strong)] px-3 py-2 text-right font-bold {isDesktop ? 'text-[var(--flow-fs-base)]' : 'text-[14px]'} {$gameStore.macro.nationalRRI < 40 ? 'text-[var(--c-pos)]' : $gameStore.macro.nationalRRI < 65 ? 'text-[var(--c-accent)]' : 'text-[var(--c-neg)]'}">
-                          {$gameStore.macro.nationalRRI} / 100
+                          {fmtVal('points', $gameStore.macro.nationalRRI)} / 100
                         </td>
                       </tr>
                     </tbody>
@@ -734,7 +741,7 @@
                           العصيان المسلح
                         </td>
                         <td dir="ltr" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold {insurrectionRisk ? 'text-[var(--c-neg)]' : 'text-[var(--c-text)]'}">
-                          <span>{provincesInRevoltCount} <bdi dir="rtl">متمردة</bdi> · {$gameStore.macro.nationalRRI}/100</span>
+                          <span>{provincesInRevoltCount} <bdi dir="rtl">متمردة</bdi> · {fmtVal('points', $gameStore.macro.nationalRRI)}/100</span>
                           <span dir="rtl" class="block text-start text-[11px] font-normal text-[var(--c-muted)]">يحدث الانهيار عند احتقان 80 أو أكثر قبل الانتشار وتمرّد 4 محافظات أو أكثر بعده.</span>
                         </td>
                       </tr>

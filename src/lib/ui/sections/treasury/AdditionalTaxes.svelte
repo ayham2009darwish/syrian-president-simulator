@@ -75,7 +75,11 @@
     <p>فرق رصيد الخزينة عن مسودتك الحالية عند الإقفال. تبقى الإعفاءات ورسوم الاتصالات وضريبة الشركات كما اخترتها.</p>
     {#each examples as example}
       <div class="example">
-        <p>{#each taxKeys as key}{taxLabels[key]} <bdi dir="ltr">{example.policy[key]}%</bdi> {/each}</p>
+        <div class="rates">
+          {#each taxKeys as key}
+            <span>{taxLabels[key]} <bdi dir="ltr">{example.policy[key]}%</bdi></span>
+          {/each}
+        </div>
         <strong>فرق الخزينة <bdi dir="ltr">{points.format(example.delta / 1e9)}</bdi> مليار ليرة</strong>
         <button type="button" class="kit-btn sec" disabled={taxKeys.every(k => taxes[k] === example.policy[k])}
           onclick={() => tryPolicy(example.policy)}>جرّب في المسودة</button>
@@ -95,6 +99,7 @@
   h3, dd, summary { font-weight:700; }
   small, p { color:var(--c-text-2); }
   p { margin-block:7px; }
+  .rates { display:grid; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); gap:5px 10px; margin-block:6px; }
   .rate { display:grid; align-items:center; grid-template-columns:6em minmax(0, 1fr) 3em; }
   .rate bdi { text-align:left; }
   input { height:44px; width:100%; min-width:0; cursor:pointer; accent-color:var(--c-accent); }
