@@ -1,5 +1,24 @@
 # Contribution roadmap
 
+## Fourth roadmap · first playable checkpoint
+
+Use the [opening review](V4_OPENING_AR.md) for measured results. The first release touches 10 of the 46 proposals, including partial work. This count measures scope only.
+
+| Roadmap | State | Next verification |
+|---|---|---|
+| 01.4 and 01.8 | Sixth-turn warning, mediation, follow-up, draft pin and optional service comparison | Human difficulty feedback, simultaneous events |
+| 02.1 and 02.6 | Cash reconciliation and interest warnings, five legal strategy runs | Compare recurring versus one-time income and outcomes beyond the opening |
+| 02.3 and 02.5 | Versioned backup, early recovery, adjustable margin and sweep recurrence | Real phone storage, challenge runs, reserve-setting feedback |
+| 04.1 and 04.3 | Shared supplementary tax controls, two draft examples and compliance factors | Income brackets, collection reforms and corruption sensitivity |
+| 08.2 and 08.5 | Three optional seats, six on-demand opinions and one reminder | Routine delegation limits and later constitutional review |
+
+1. Take 03.1–03.3 next. Allow independent local power and clearance requests with explicit shared funding, stable order IDs and per-item cancellation. Check two provinces and one province with multiple services, including a save between review and approval. Revisit the single development contract and advisor conflict text together.
+2. Link regional staffing, health, education, food controls and digital services to measured operating costs. Keep major commitments under explicit player control.
+3. Build the public-service grievance, constitutional process and parliamentary review before any binding institutional delegation. Separate domestic reporting, return migration, diplomatic intent and funded commitments.
+4. Keep sound disabled until the separate sample and licensing review. Recheck accessibility, old saves and campaign distributions before proposing any upstream changes.
+
+## Earlier review
+
 The [rules 2.1 review register](REMEDIATION.md) maps both rounds of QA to the implementation and focused checks. For the next review, compare equal-budget policies, run physical-device checks and measure cold startup under constrained conditions. Keep the scoring changes separate from straightforward accounting fixes during upstream review.
 
 | Order | Candidate | Review gate |
