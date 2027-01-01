@@ -8,6 +8,15 @@ import type { Campaign } from './campaign';
 
 /** Run on a detached copy. Never touch achievements, the active save or analytics. */
 export function replayCampaign(campaign: Campaign, until = campaign.decisions.length) {
+  const steps = replaySteps(campaign, until);
+  let result = steps.next();
+  while (!result.done) result = steps.next();
+  return result.value;
+}
+
+/** Consume through completion before presenting any data. This yields after
+ * each checked step so a long account statement can give the UI time to paint. */
+export function* replaySteps(campaign: Campaign, until = campaign.decisions.length) {
   requireSave(Number.isInteger(until) && until >= 0 && until <= campaign.decisions.length);
   let game = cloneGameState(campaign.initial);
   for (const [index, checkpoint] of campaign.decisions.slice(0, until).entries()) {
@@ -39,6 +48,7 @@ export function replayCampaign(campaign: Campaign, until = campaign.decisions.le
     if (m.civicTrust !== checkpoint.trust) fail('الثقة');
     if (m.dailyPowerHours !== checkpoint.power) fail('الكهرباء');
     if (JSON.stringify(game.activeEvents.map(e => e.id)) !== JSON.stringify(checkpoint.pending)) fail('تسلسل الأزمات');
+    yield { previous, game, checkpoint, index };
   }
   if (until === campaign.decisions.length) {
     const saved = campaign.game;

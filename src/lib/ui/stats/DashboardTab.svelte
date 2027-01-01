@@ -4,6 +4,7 @@
   import { currentCampaign } from '../../stores/campaign';
   import RegionComparison from './RegionComparison.svelte';
   import LedgerBlock from './LedgerBlock.svelte';
+  import FinancialHistory from './FinancialHistory.svelte';
   import HistoryChart from './HistoryChart.svelte';
   import { annotations } from './annotations';
   import { download, historyCsv, period, valueText } from './dashboard';
@@ -32,6 +33,7 @@
       </button>
     {/if}
   </header>
+  <FinancialHistory />
   {#if rows.length}
     <HistoryChart {rows} {notes} />
   {:else}
