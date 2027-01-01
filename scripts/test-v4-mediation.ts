@@ -43,7 +43,7 @@ assert.equal(preview.seventhTurn?.missingPC, 12);
 assert.equal(previewTurn(initial(), d).seventhTurn, null);
 const seven = executeTurnLifecycle(s, d);
 assert.deepEqual(seventhTurnCoverage(seven), preview.seventhTurn);
-for (const version of ['2.0', '2.1', '2.2', RULES_VERSION]) {
+for (const version of ['2.0', '2.1', '2.2', '2.3', RULES_VERSION]) {
   const run = startCampaign(structuredClone(seven));
   run.engineVersion = version;
   // Old saves had just the three ordinary choices.
@@ -73,4 +73,4 @@ for (const version of ['2.0', '2.1', '2.2', RULES_VERSION]) {
   assert.equal(eight.flags.event_resolved_event_lajat_review, 1);
   assert(!draw(eight).some(c => c.id === review.id));
 }
-console.log('PASS | 30 resource combinations, stale choices, T6 warning, one cost, T8 review, three save versions');
+console.log('PASS | 30 resource combinations, stale choices, T6 warning, one cost, T8 review, five save versions');

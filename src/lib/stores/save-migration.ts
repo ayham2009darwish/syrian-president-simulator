@@ -1,3 +1,4 @@
+import { closes } from '../engine/materials';
 import { validFoodInspection } from '../engine/food-safety';
 import { builders, sectors, contractKey, contracts, validConstructionActions } from '../engine/development';
 import { allowances, creditNames, partners, difficultyNames } from '../engine/policy';
@@ -16,13 +17,13 @@ import { hydrateLoadedMainRunMeta } from './main-records';
 export const LEGACY_GAME = 'president_game_state_v1';
 export const LEGACY_DRAFT = 'syria_president_draft_v1';
 export const CAMPAIGN_KEY = 'president_campaign_v2';
-export const PREVIOUS_RULES = '2.2';
-export const RULES_VERSION = '2.3';
+export const PREVIOUS_RULES = '2.3';
+export const RULES_VERSION = '2.4';
 
 // Earlier 2.x checkpoints share the envelope. Rebase their logs for
 // today's opening-term recovery, one-shot decisions and crisis rules.
 export function needsRulesUpgrade(version: unknown) {
-  return version === '2.0' || version === '2.1' || version === PREVIOUS_RULES;
+  return version === '2.0' || version === '2.1' || version === '2.2' || version === PREVIOUS_RULES;
 }
 
 export function requireSave(condition: unknown): asserts condition {
@@ -118,6 +119,15 @@ function validateExtensions(s: GameState) {
     requireSave(numericFields(industry, 'jobs constructionIndex soldUSD outputUSD importedUSD upkeepUSD') &&
       industry.constructionIndex > 0 && industry.jobs >= 0 && record(industry.inventory) &&
       Object.values(industry.inventory).every(n => Number.isFinite(n) && n >= 0));
+    if (industry.salesUSD !== undefined) requireSave(Number.isFinite(industry.salesUSD) &&
+      industry.salesUSD >= 0 && industry.salesUSD <= industry.outputUSD && industry.soldUSD <= industry.salesUSD);
+    if (industry.flows !== undefined) {
+      requireSave(record(industry.flows));
+      for (const flow of Object.values(industry.flows)) {
+        requireSave(numericFields(flow, 'opening supplied imported produced consumed sold spoiled distributed closing') &&
+          Object.values(flow).every(n => Number.isSafeInteger(n) && n >= 0) && closes(flow));
+      }
+    }
     if (industry.lastOperationsTurn !== undefined) requireSave(Number.isInteger(industry.lastOperationsTurn) &&
       industry.lastOperationsTurn >= 1 && industry.lastOperationsTurn <= s.turnNumber);
     requireSave(Array.isArray(industry.assets) && industry.assets.length <= MAX_TURNS * Object.keys(sectors).length * Object.keys(BASELINE_GOVERNORATES).length + 1);
@@ -128,6 +138,8 @@ function validateExtensions(s: GameState) {
         Number.isInteger(asset.duration) && asset.duration > 0 && asset.progress >= 0 &&
         asset.progress <= asset.duration && asset.priceUSD >= 0 && asset.output >= 0 && asset.employed >= 0 &&
         asset.condition >= 0 && asset.condition <= 1);
+      if (asset.soldBatches !== undefined) requireSave(Number.isInteger(asset.soldBatches) &&
+        asset.soldBatches >= 0 && asset.soldBatches <= asset.output);
       const idle = (asset as { idleTurns?: number }).idleTurns;
       requireSave(idle === undefined || (Number.isInteger(idle) && idle >= 0));
       ids.add(asset.id);

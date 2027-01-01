@@ -1,3 +1,4 @@
+import { BATCH_VALUE_USD, INPUT_PRICE_USD, marketBatches, materialFlow, storageLoss, type MaterialLedger } from './materials';
 import type { GameState, TurnDirectives } from './types';
 import { difficultyRules } from './difficulty';
 import { canAffordDirectiveCost } from './currency';
@@ -53,11 +54,15 @@ export interface Asset extends Contract {
   id: string; start: number; duration: number; progress: number; delays: number;
   priceUSD: number; condition: number; output: number; employed: number; profitUSD: number;
   idleTurns?: number;
+  soldBatches?: number;
+  operatingLimit?: 'electricity' | 'transport' | 'finance' | 'market' | 'staff' | 'condition' | 'unrest' | 'materials';
 }
 export interface Industry {
   assets: Asset[]; inventory: Record<string, number>; importedUSD: number; upkeepUSD: number;
   soldUSD: number; outputUSD: number; jobs: number; constructionIndex: number;
   breadConsumed?: number;
+  flows?: MaterialLedger;
+  salesUSD?: number;
   lastOperationsTurn?: number;
 }
 
@@ -219,7 +224,7 @@ export function settleCementChoice(state: GameState, choice: string) {
 // in commissioning order. Outputs only enter inventories after this pass.
 const domestic: Record<string, number> = { timber: 6, ore: 8, cotton: 12, limestone: 12,
   chemicals: 5, wheat: 12, phosphate: 12, chips: 3, oil: 8, gas: 8 };
-const rawPrice = 80_000;
+
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
 export function develop(state: GameState, d: TurnDirectives): ContractQuote & { actions: WorksItem[] } {
@@ -227,6 +232,10 @@ export function develop(state: GameState, d: TurnDirectives): ContractQuote & { 
   if (settledThisTurn(state)) return empty;
   const industry = state.industry ??= industryState();
   const stock = industry.inventory;
+  const ledger: MaterialLedger = {};
+  industry.flows = ledger;
+  industry.salesUSD = 0;
+  const flow = (name: string) => materialFlow(ledger, stock, name);
   const controls = quoteConstructionActions(state, d);
   const funded = controls && (controls.costUSD === 0 || state.macro.reservesUSD >= controls.costUSD);
   const actions = funded ? controls.items : [];
@@ -248,7 +257,9 @@ export function develop(state: GameState, d: TurnDirectives): ContractQuote & { 
   industry.lastOperationsTurn = state.turnNumber;
   if (!industry.assets.length && !stock.cement) return bill;
   for (const [material, supply] of Object.entries(domestic)) {
-    stock[material] = Math.min(36, (stock[material] ?? 0) + supply);
+    const received = Math.min(supply, Math.max(0, 36 - (stock[material] ?? 0)));
+    flow(material).supplied += received;
+    stock[material] = (stock[material] ?? 0) + received;
   }
   const made: Record<string, number> = {};
   const maintenance = d.maintainAssets !== false;
@@ -279,6 +290,7 @@ export function develop(state: GameState, d: TurnDirectives): ContractQuote & { 
         admitted = true;
       }
       const cement = Math.min(accelerated ? 8 : 4, stock.cement ?? 0);
+      flow('cement').consumed += cement;
       stock.cement = (stock.cement ?? 0) - cement;
       const risk = (1 - builder.quality) * .5 + state.macro.systemicCorruption / 550 +
         (1 - workforce) * .3 + difficultyRules[state.difficulty ?? 'normal'].delay - cement * .02;
@@ -303,17 +315,34 @@ export function develop(state: GameState, d: TurnDirectives): ContractQuote & { 
     const finance = d.credit === 'industry' ? 1 : d.credit === 'cautious' ? .75 : .92;
     const demand = Math.min(1, .65 + (state.economy?.confidence ?? 50) / 140 + (state.relations?.deals.length ?? 0) * .03);
     const productivity = 1 + Math.min(.15, ((stock.equipment ?? 0) + (stock.software ?? 0)) / 500);
-    const capacity = Math.floor(12 * productivity * Math.min(access, finance, demand, power, availableWorkers / type.jobs, a.condition,
-      (gov.tier === 'REVOLT' ? .25 : gov.tier === 'RIOT' ? .65 : 1)) * builder.quality);
+    const limits = { electricity: power, transport: access, finance, market: demand,
+      staff: availableWorkers / type.jobs, condition: a.condition,
+      unrest: gov.tier === 'REVOLT' ? .25 : gov.tier === 'RIOT' ? .65 : 1 };
+    const binding = (Object.keys(limits) as Array<keyof typeof limits>)
+      .reduce((lowest, key) => limits[key] < limits[lowest] ? key : lowest);
+    const capacity = Math.floor(12 * productivity * limits[binding] * builder.quality);
+    a.operatingLimit = limits[binding] < 1 ? binding : undefined;
     for (const input of needed) {
-      const purchase = Math.min(Math.floor(importBudget / rawPrice), Math.max(0, capacity - (stock[input] ?? 0)));
+      const purchase = Math.min(Math.floor(importBudget / INPUT_PRICE_USD), Math.max(0, capacity - (stock[input] ?? 0)));
+      flow(input).imported += purchase;
       stock[input] = (stock[input] ?? 0) + purchase;
-      importBudget -= purchase * rawPrice;
-      industry.importedUSD += purchase * rawPrice;
+      importBudget -= purchase * INPUT_PRICE_USD;
+      industry.importedUSD += purchase * INPUT_PRICE_USD;
     }
     a.output = Math.min(capacity, ...needed.map(input => stock[input] ?? 0));
-    for (const input of needed) stock[input] -= a.output;
-    if (type.output) made[type.output] = (made[type.output] ?? 0) + a.output;
+    if (a.output < capacity) a.operatingLimit = 'materials';
+    for (const input of needed) {
+      flow(input).consumed += a.output;
+      stock[input] -= a.output;
+    }
+    a.soldBatches = 0;
+    if (type.output) {
+      const row = flow(type.output);
+      a.soldBatches = marketBatches(type.output, a.output, demand, access);
+      row.produced += a.output;
+      row.sold += a.soldBatches;
+      made[type.output] = (made[type.output] ?? 0) + a.output - a.soldBatches;
+    }
     // Keep a skeleton crew for one idle season. Retention falls away
     // over the next two seasons. Restored production can hire again.
     a.idleTurns = a.output > 0 ? 0 : Math.min(3, (a.idleTurns ?? 0) + 1);
@@ -321,13 +350,20 @@ export function develop(state: GameState, d: TurnDirectives): ContractQuote & { 
     a.employed = Math.round(availableWorkers * clamp(retained + a.output / 20));
     labour[gov.id] -= a.employed;
     industry.jobs += a.employed;
-    const productionUSD = type.output ? a.output * 350_000 : 0;
+    const productionUSD = type.output ? a.output * BATCH_VALUE_USD : 0;
     industry.outputUSD += productionUSD;
-    const dividend = Math.round(productionUSD * (a.builder === 'concession' ? .04 : .12));
+    const sales = a.soldBatches * BATCH_VALUE_USD;
+    industry.salesUSD += sales;
+    const dividend = Math.round(sales * (a.builder === 'concession' ? .04 : .12));
     a.profitUSD = dividend - upkeep;
     industry.soldUSD += dividend;
   }
   for (const [product, n] of Object.entries(made)) stock[product] = (stock[product] ?? 0) + n;
+  for (const [material, quantity] of Object.entries(stock)) {
+    const row = flow(material);
+    row.spoiled = storageLoss(material, quantity, state.macro.dailyPowerHours);
+    stock[material] = row.closing = quantity - row.spoiled;
+  }
   // Existing projects include ordinary cement imports in their bid prices.
   industry.constructionIndex = 1 - Math.min(.18, (stock.cement ?? 0) * .003);
   return bill;

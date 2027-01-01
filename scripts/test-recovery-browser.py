@@ -123,7 +123,7 @@ def migration(browser, version):
       return localStorage.president_campaign_v2;
     }''', version)
     p.reload()
-    p.wait_for_function("JSON.parse(localStorage.president_campaign_v2).engineVersion === '2.3'")
+    p.wait_for_function("JSON.parse(localStorage.president_campaign_v2).engineVersion === '2.4'")
     migrated = read(p)
     assert migrated['name'] == 'اختبار الترقية'
     assert migrated['initial']['turnNumber'] == 2
@@ -260,7 +260,7 @@ def crisis_drag(browser):
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which('chromium'))
-        tests = [crisis_drag] if "--dev" in argv else [offline_and_title, ironman, lambda b: migration(b, "2.0"), lambda b: migration(b, "2.1"), lambda b: migration(b, "2.2"), dossier_input, dossier_records]
+        tests = [crisis_drag] if "--dev" in argv else [offline_and_title, ironman, lambda b: migration(b, "2.0"), lambda b: migration(b, "2.1"), lambda b: migration(b, "2.2"), lambda b: migration(b, "2.3"), dossier_input, dossier_records]
         for test in tests:
             test(browser)
         browser.close()

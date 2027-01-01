@@ -98,16 +98,18 @@ export function decodeCampaign(raw: string): Campaign {
       game.failState.failedTurn = final.turn;
       game.failState.failedYear = game.calendarYear - (game.season === 'H1_HARVEST' ? 1 : 0);
     }
-    // Older versions never resumed uncommitted local orders. Preserve the
-    // other fields for archive inspection and leave the source copy intact.
-    data.draft.provincialProjects = [];
-    data.draft.powerBoostGovId = data.draft.deminingPriorityId = null;
-    delete data.draft.construction;
-    delete data.draft.additionalContracts;
-    delete data.draft.additionalPowerGovIds;
-    delete data.draft.additionalDeminingGovIds;
-    delete data.draft.constructionActions;
-    delete data.draft.foodInspection;
+    if (data.engineVersion !== '2.3') {
+      // Older versions never resumed uncommitted local orders. Preserve the
+      // other fields for archive inspection and leave the source copy intact.
+      data.draft.provincialProjects = [];
+      data.draft.powerBoostGovId = data.draft.deminingPriorityId = null;
+      delete data.draft.construction;
+      delete data.draft.additionalContracts;
+      delete data.draft.additionalPowerGovIds;
+      delete data.draft.additionalDeminingGovIds;
+      delete data.draft.constructionActions;
+      delete data.draft.foodInspection;
+    }
     data.engineVersion = RULES_VERSION;
     data.initial = structuredClone(game);
     data.decisions = [];

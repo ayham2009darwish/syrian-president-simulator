@@ -17,6 +17,10 @@
   import { sectionNav } from '../../shell/section-nav';
   import { materialNames, number, setTrade, tradeAction, tradeWarning, usd } from './development-view';
 
+  const limits = {
+    electricity: 'التغذية الكهربائية', transport: 'الطرق والشحن', finance: 'الائتمان', market: 'الطلب',
+    staff: 'العمالة المتاحة', condition: 'حالة المنشأة', unrest: 'الاحتقان المحلي', materials: 'المواد الأولية',
+  };
   const pages = [
     ['construction', 'التعاقد', 'brick-wall'],
     ['operations', 'التشغيل', 'gear'],
@@ -211,7 +215,11 @@
           <p>يستهلك البناء حتى أربع دفعات إسمنت في كل دور. المخزون الحالي للدولة <bdi dir="ltr">{stock.cement ?? 0}</bdi> دفعة.</p>
           <p>تحتاج المنشأة إلى {number(recipe.jobs)} عامل عند التشغيل الكامل. تتوافر الكهرباء حالياً في {province.nameAr} لمدة {number(24 - province.dailyBlackoutHours)} ساعة يومياً.</p>
           {#if recipe.output}
-            <p>تستهلك {recipe.needs.map(id => materialNames[id]).join(' و')} لإنتاج {materialNames[recipe.output]}. تبلغ حصّة الدولة <bdi dir="ltr">{order.builder === 'concession' ? '4%' : '12%'}</bdi> من قيمة الإنتاج قبل الصيانة والاستيراد.</p>
+            {#if recipe.output === 'flour' || recipe.output === 'bread'}
+              <p>يُخصّص الطحين والخبز للإمداد المحلي. تخفّض الدفعات الموزّعة الحاجة للاستيراد ولا تولّد أرباح بيع.</p>
+            {:else}
+            <p>تستهلك {recipe.needs.map(id => materialNames[id]).join(' و')} لإنتاج {materialNames[recipe.output]}. تبلغ حصّة الدولة <bdi dir="ltr">{order.builder === 'concession' ? '4%' : '12%'}</bdi> من المبيعات الفعلية قبل الصيانة والاستيراد.</p>
+            {/if}
           {:else}
             <p>يضيف المشروع رأسمالاً للمحافظة ويدعم التعافي دون عائد بيع مباشر.</p>
           {/if}
@@ -277,6 +285,7 @@
         <dl class="metrics">
           {@render metric('الوظائف', number(industry.jobs))}
           {@render metric('قيمة الإنتاج', usd(industry.outputUSD))}
+          {@render metric('المبيعات', usd(industry.salesUSD ?? 0))}
           {@render metric('حصة الدولة', usd(industry.soldUSD))}
           {@render metric('بعد الصيانة والاستيراد', usd(industry.soldUSD - industry.importedUSD - industry.upkeepUSD))}
         </dl>
@@ -284,9 +293,18 @@
       <details>
         <summary>المخزون بالدفعات · {inventory.length} مادة</summary>
         {#if inventory.length}
-          <div class="stock"><span>المادة</span><span>الآن</span><span>بعد الدور</span></div>
+          <p>تُباع دفعات من الإنتاج الجديد حسب الطلب والنقل. يبقى الطحين والخبز للإمداد المحلي. لا تُباع الدفعة نفسها مرتين.</p>
           {#each inventory as id}
-            <div class="stock"><span>{materialNames[id] ?? id}</span><b>{stock[id] ?? 0}</b><b>{industry?.inventory[id] ?? 0}</b></div>
+            {@const row = industry?.flows?.[id]}
+            <details class="movement">
+              <summary>{materialNames[id] ?? id} · من {stock[id] ?? 0} إلى {industry?.inventory[id] ?? 0}</summary>
+              {#if row}
+                <p>وارد محلي {row.supplied} · استيراد {row.imported} · إنتاج {row.produced}</p>
+                <p>استهلاك {row.consumed} · مبيع {row.sold} · توزيع {row.distributed} · فاقد {row.spoiled}</p>
+              {:else}
+                <p>لا حركة متوقعة.</p>
+              {/if}
+            </details>
           {/each}
         {:else}
           <p>يبدأ التوريد مع أول مشروع.</p>
@@ -324,6 +342,10 @@
           <progress aria-label="الإنجاز المتوقع" value={next.progress} max={next.duration}></progress>
           {#if current && current.progress === current.duration}
             <p>توقعات التشغيل · {number(next.employed)} عامل · {#if sectors[next.sector].output}{next.output} دفعة · {/if}السلامة <bdi dir="ltr">{number(next.condition * 100)}%</bdi></p>
+            {#if sectors[next.sector].output}
+              <p>مبيع {next.soldBatches ?? 0} دفعة · عمر المنشأة منذ التعاقد {game.turnNumber - next.start + 1} دور</p>
+              {#if next.operatingLimit}<p>أكبر قيد على الإنتاج · {limits[next.operatingLimit]}</p>{/if}
+            {/if}
             <div class="line"><span>العائد بعد الصيانة وقبل الاستيراد</span><bdi dir="ltr">{usd(next.profitUSD)}</bdi></div>
           {:else}
             {#if current && current.start < game.turnNumber}
@@ -513,7 +535,7 @@
     padding: var(--kit-card-px);
     border: 1px solid var(--c-line);
   }
-  h3, h4, .line, .toggle, .stock, summary {
+  h3, h4, .line, .toggle, summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -562,11 +584,11 @@
   article { padding-top: 8px; }
   summary { cursor: pointer; min-height: 44px; }
   summary::after { content: '+'; font-size: 19px; }
-  details[open] summary::after { content: '−'; }
+  details[open] > summary::after { content: '−'; }
   details p + p { margin-top: 5px; }
-  .stock { padding-block: 4px; border-top: 1px solid var(--c-line); }
-  .stock > :first-child { flex: 1; }
-  .stock > :not(:first-child) { width: 24%; text-align: center; }
+  .movement { padding-inline:8px; }
+  .movement summary { min-height:44px; }
+  .movement p:last-child { padding-bottom:10px; }
   progress { width: 100%; height: 10px; }
   @container (max-width: 290px) {
     .fields, .metrics { grid-template-columns: minmax(0, 1fr); }

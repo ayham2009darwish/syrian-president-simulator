@@ -1,3 +1,4 @@
+import { materialFlow, BATCH_VALUE_USD } from './materials';
 import { publicDebt } from './public-debt';
 import { specializations } from './demography';
 import { BASELINE_MACRO } from './constants';
@@ -85,12 +86,17 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
     * (m.civilServiceHeadcount ?? 0) * 6;
   const governmentUSD = Math.round(Math.max(0, a.operatingExpendedSYP - a.overdraftInterestSYP - excessPay) /
     Math.max(m.parallelRateSYP, 1));
-  const exportsUSD = Math.round((1.35 * B + assets.outputUSD * .4 + (tax.allowance === 'export' ? 45 * M * relief : 0)
+  const exportsUSD = Math.round((1.35 * B + (assets.salesUSD ?? 0) * .4 + (tax.allowance === 'export' ? 45 * M * relief : 0)
     + (s.relations?.deals.length ?? 0) * 15 * M) * priceIndex);
   const demand = 800 * M + (24 - m.dailyPowerHours) * 3 * M;
   const supplied = Math.min(assets.inventory.bread ?? 0, Math.floor((demand - 300 * M) / 50_000));
   assets.breadConsumed = supplied;
-  if (supplied) assets.inventory.bread -= supplied;
+  if (supplied) {
+    const bread = materialFlow(assets.flows ??= {}, assets.inventory, 'bread');
+    bread.distributed += supplied;
+    assets.inventory.bread -= supplied;
+    bread.closing = assets.inventory.bread;
+  }
   const essentialImports = demand - supplied * 50_000;
   const importsUSD = Math.round((essentialImports + .55 * B) * priceIndex + assets.importedUSD + projectCost * .35);
   const half = consumptionUSD + investmentUSD + governmentUSD + exportsUSD - importsUSD;
@@ -111,7 +117,7 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
   const agricultureUSD = Math.round(realGDPUSD * (.15 + Math.min(.035, improvedLand * .002) + (d.credit === 'farm' ? .02 : 0) + (tax.allowance === 'farm' ? .01 * relief : 0)));
   const regions: Record<string, Region> = {};
   const localOutput = govs.map(g => assets.assets.reduce((n,a) =>
-    n + (g.id === a.province ? a.output * 350_000 : 0), 0));
+    n + (g.id === a.province ? a.output * BATCH_VALUE_USD : 0), 0));
   const weights = govs.map((g,i) => g.population * (.4 + g.reconstructionScore + (24 - g.dailyBlackoutHours) / 24) + localOutput[i] / 400);
   const productionWeights = govs.map((g,i) => weights[i] * (specializations[g.id]?.[1] ?? 1) + localOutput[i] / 75);
   const totalManufacturing = productionWeights.reduce((n,w)=>n+w,0);
