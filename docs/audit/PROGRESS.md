@@ -1,5 +1,17 @@
 # Verification milestones
 
+## Rules 2.4 · regional projects, food inspections and compact reports
+
+The [Arabic walkthrough](V4_REGIONS_AR.md) covers the test file built from `4e61ca1` on `feat/v4-regional-projects`. The branch also contains the earlier advisor and budget changes. The upstream project and the fork's default branch were left alone.
+
+- The engine suite covered 160 event cards, 578 effect checks, 34 exclusive branches, all 13 ending targets with zero legal-play violations and 100 long projections. The existing scripted Phoenix route reached its target in 48 of 50 runs. This measures a tuned strategy and does not estimate a new player's chance of winning.
+- The separate simulation ran through turn 40 and the century projection. The additional modes passed their suite. Svelte and TypeScript checks were clean. The production build still warns about large chunks. The offline export is a standalone HTML file and uses embedded resources.
+- `npm run test:regions` includes the shared grant and FX checks, 42 simultaneous contracts, inventory reconciliation, local service gaps and 56 food files. One simulated turn with two grid upgrades costs $20M and 6B SYP before other decisions. The new sales test keeps local bread out of sales and denies dividends on stock carried over to a blackout.
+- Browser checks during integration included `npm run test:ui`, 9 Chromium, 7 WebKit and 2 Firefox phone and tablet layouts in both orientations. Sizes are approximations, including a large Pro Max proxy. Map tests covered keyboard navigation and 14 governorates at five sizes with reduced motion. Recovery tests exercised synthetic version 2.0, 2.1, 2.2 and 2.3 checkpoints with byte-identical backups. The decision log rebases at the upgraded checkpoint.
+- The final HTML is tested by serving its exact bytes to an isolated local test origin and blocking other requests. The mobile browser's file picker, native Android content URI, iOS storage and real handsets remain unverified. Full cross-browser rotation tests were performed on the regional integration build. Targeted single-file tests cover later stock and UI changes.
+- Rebuild from a local checkout with `npm ci`, `npm run check` and `npm run build:offline` using Python 3 and the locked Node dependencies. Use `scripts/test-v4-regions-browser.py --html FILE --width 393` with Python Playwright, plus `scripts/test-v4-browser.py` and `scripts/test-v4-profile-browser.py` with the same file. Test save recovery separately on Vite preview port 4181.
+- Resume with the [remaining roadmap](IMPLEMENTATION_ROADMAP.md). No public submission or deployment has been made.
+
 ## Rules 2.2 · opening balance and advisors
 
 The [Arabic review guide and balance table](V4_OPENING_AR.md) covers the first playable part of the fourth roadmap. Build `9ce93be` on `feat/v4-budget-and-governance` extends `4787231`. Reproduce the five normal-difficulty strategies with `node --import tsx scripts/measure-opening.mjs 100`. The no-intervention policy still ended early in every trial. Treat the recovery step, emergency costs and the strong advantage of the selected tax policies as calibration questions.
@@ -8,7 +20,7 @@ The [Arabic review guide and balance table](V4_OPENING_AR.md) covers the first p
 - `npm run test:v4` covers the early capital ceiling, budget settlement, sweep duration, mediation, draft restoration and advisor state. The browser checks exercised a single-file export at 320, 393 and 440 CSS pixels with networking disabled. They used an isolated origin. The managed browser blocked direct file navigation.
 - All 18 simulated profiles passed the rotation and recovery suite. The large-screen Pro Max proxy is an approximate layout. No physical handset was tested. Twenty turn-seven checkpoints generated from the preceding rules retained their macro values and transactions when loaded. User campaign files still need field verification.
 - Council seats and one reminder live in the campaign envelope. Advice is local and read-only. Draft pins are session-only. An upgrade keeps the old local payload and rebases replay on the accepted checkpoint.
-- Next work starts with parallel local orders and independent cancellation. Keep contract settlement, map display, draft restoration and review totals in step. The development slot is still singular. See [the continuation checklist](IMPLEMENTATION_ROADMAP.md). No upstream PR or deployment.
+- The regional checkpoint above supersedes this initial plan for local orders. Keep contract settlement, map display, draft restoration and review totals in step. The development slot is still singular. See [the continuation checklist](IMPLEMENTATION_ROADMAP.md). No upstream PR or deployment.
 
 ## Rules 2.1 and scoring edition 3
 
