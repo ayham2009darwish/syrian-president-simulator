@@ -5,6 +5,7 @@
   interface Row {
     label: string;
     value: string;
+    dir?: 'rtl' | 'ltr';
     numericValue?: number;
     formatNum?: (n: number) => string;
     suffix?: string;
@@ -74,7 +75,7 @@
                 ? 'text-[14px] font-bold'
                 : 'text-[13px] font-semibold'}"
             >
-              <span dir="ltr" class="inline-flex items-baseline justify-end gap-1">
+              <span dir={row.dir ?? 'ltr'} class="inline-flex items-baseline justify-end gap-1">
                 {#if row.numericValue !== undefined && row.formatNum}
                   <TickValue value={row.numericValue} format={row.formatNum} />
                 {:else}

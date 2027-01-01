@@ -17,7 +17,7 @@
   import KpiTile from './KpiTile.svelte';
   import TransactionList from './TransactionList.svelte';
   import LedgerBlock from './LedgerBlock.svelte';
-  import TickValue from './TickValue.svelte';
+  import { reserveRunway } from '../reserve-runway';
   import {
     KPI_STATS,
     METER_FILL,
@@ -36,6 +36,7 @@
   let p = $derived($projectedTurnStore);
   let macro = $derived($gameStore.macro);
   let ranges = $derived($previewRangesStore);
+  let runway = $derived(reserveRunway(p.reservesUSD.projected, p.reservesUSD.delta, ranges.runwayMonthsEstimated));
   let selectedStat = $derived($uiStore.selectedStatForOptions);
 
   let seasonText = $derived($gameStore.season === 'H1_HARVEST' ? 'الحصاد' : 'الشتاء');
@@ -58,10 +59,8 @@
   let rangeRows = $derived([
     {
       label: 'كفاية الاحتياطي',
-      value: `${ranges.runwayMonthsEstimated}`,
-      numericValue: ranges.runwayMonthsEstimated,
-      formatNum: (n: number) => `${Math.round(n)}`,
-      suffix: 'شهراً',
+      value: runway.months,
+      dir: 'rtl' as const,
     },
     {
       label: 'عجز الموازنة',
@@ -99,25 +98,18 @@
 </script>
 
 <div class="space-y-2">
-  <!-- Slim single-line turn context + fiscal runway -->
+  <!-- Allow wrapping on small devices and at larger font sizes. -->
   <div
-    class="flex items-center justify-between gap-2 border border-[var(--c-line)] bg-[var(--c-strip)] px-2.5 py-1.5 text-[11px]"
+    class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border border-[var(--c-line)] bg-[var(--c-strip)] px-2.5 py-1.5 text-[11px]"
   >
-    <span class="truncate leading-[1.4] text-[var(--c-muted)]">
+    <span class="leading-[1.4] text-[var(--c-muted)]">
       الدور <span dir="ltr" class="oc-kit-num font-bold text-[var(--c-text)]">{turnText}/40</span>
       · <span dir="ltr" class="oc-kit-num">{$gameStore.calendarYear}</span>
       · {seasonText}
     </span>
-    <span class="shrink-0 text-[var(--c-muted)]">
-      الاحتياطي:
-      <TickValue
-        value={ranges.runwayMonthsEstimated}
-        format={(n) => `${Math.round(n)}`}
-        class="font-bold {ranges.runwayMonthsEstimated <= 6
-          ? 'text-[var(--c-neg)]'
-          : 'text-[var(--c-pos)]'}"
-      />
-      شهراً
+    <span class="text-[var(--c-muted)]" title={runway.detail}>
+      الاحتياطي المتوقع
+      <strong class="oc-kit-num" style:color={`var(--c-${runway.tone})`}>{runway.months}</strong>
     </span>
   </div>
 

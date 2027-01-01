@@ -1,6 +1,6 @@
 <script lang="ts">
   import { gameStore } from '../../stores/game-store';
-  import { previewRangesStore } from '../../stores/draft-store';
+  import { previewRangesStore, projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import { fx } from '../fx/feedback';
   import GameIcon from '../GameIcon.svelte';
@@ -28,6 +28,7 @@
       $previewRangesStore,
       $uiStore.dismissedAlertIds,
       (id) => uiStore.selectGovernorate(id),
+      $projectedTurnStore.reservesUSD,
     )
   );
   let count = $derived(visibleAlerts.length);

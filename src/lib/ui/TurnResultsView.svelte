@@ -2,6 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { gameStore } from '../stores/game-store';
   import { uiStore } from '../stores/ui-store';
+  import { reserveRunway } from './reserve-runway';
   import { tourActive } from './guide-tour';
   import { fmtVal } from './stats/stat-catalog';
   import StatTile from './kit/StatTile.svelte';
@@ -33,6 +34,9 @@
   let isDesktop = $derived(layout === 'desktop');
 
   let audit = $derived($gameStore.lastTurnAudit);
+  let runway = $derived(reserveRunway(
+    $gameStore.macro.reservesUSD, audit?.netUSDDelta ?? NaN, audit?.runwayMonths ?? NaN, audit?.runwayTurnsEstimate
+  ));
   let headlines = $derived(buildTurnHeadlines($gameStore));
   // Stage 0 = turn-transition stamp, stages 1..headlines.length = headlines, last = ledger
   let total = $derived(headlines.length + 2);
@@ -590,14 +594,10 @@
                     {/if}
                     <tr>
                       <td class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-[var(--c-muted)]">
-                        المسار قبل نفاد الاحتياطي
+                        كفاية الاحتياطي بالأدوار
                       </td>
-                      <td dir="ltr" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold text-[var(--c-text)]">
-                        {#if audit.netUSDDelta >= 0}
-                          <bdi dir="rtl">لا استنزاف صافياً</bdi>
-                        {:else}
-                          {audit.runwayTurnsEstimate === 99 ? '99+' : audit.runwayTurnsEstimate} <bdi dir="rtl">دوراً</bdi>
-                        {/if}
+                      <td dir="rtl" class="num border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold text-[var(--c-text)]">
+                        {runway.turns}
                       </td>
                     </tr>
                     <tr>
@@ -727,13 +727,9 @@
                         <td class="w-[52%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-[var(--c-muted)]">
                           الاحتياطي وفق صافي الاستنزاف
                         </td>
-                        <td dir="ltr" class="num w-[48%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold {audit.runwayAlertTier === 'CRITICAL' ? 'text-[var(--c-neg)]' : audit.runwayAlertTier === 'WARNING' ? 'text-[var(--c-accent)]' : 'text-[var(--c-pos)]'}">
-                          {#if audit.netUSDDelta >= 0}
-                            <bdi dir="rtl">لا استنزاف صافياً</bdi>
-                          {:else}
-                            {audit.runwayMonths === 99 ? '99+' : audit.runwayMonths}
-                            <bdi dir="rtl">شهراً {audit.runwayAlertTier === 'CRITICAL' ? '[خطر]' : audit.runwayAlertTier === 'WARNING' ? '[تحذير]' : '[مستقر]'}</bdi>
-                          {/if}
+                        <td dir="rtl" class="num w-[48%] border border-[var(--c-line)] bg-[var(--c-panel)] px-3 py-1.5 text-right font-bold" style:color={`var(--c-${runway.tone})`}>
+                          {runway.months}
+                          {#if runway.tone === 'neg'}[خطر]{:else if runway.tone === 'accent'}[تحذير]{/if}
                         </td>
                       </tr>
                       <tr>

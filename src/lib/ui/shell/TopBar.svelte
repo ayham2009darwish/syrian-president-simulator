@@ -31,6 +31,7 @@
       $previewRangesStore,
       $uiStore.dismissedAlertIds,
       (id) => uiStore.selectGovernorate(id),
+      $projectedTurnStore.reservesUSD,
     )
   );
   let alertCount = $derived(visibleAlerts.length);

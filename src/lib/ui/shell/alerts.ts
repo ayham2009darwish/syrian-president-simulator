@@ -1,4 +1,5 @@
-import type { GameState, PredictivePreviewRanges } from '../../engine/types';
+import type { GameState, PredictivePreviewRanges, ProjectedStat } from '../../engine/types';
+import { monthCount, reserveRunway } from '../reserve-runway';
 import { openSection } from './section-nav';
 
 export type AlertSeverity = 'high' | 'warn' | 'info';
@@ -32,6 +33,7 @@ export function buildShellAlerts(
   preview: PredictivePreviewRanges,
   dismissedAlertIds: string[],
   selectGov: (id: string) => void,
+  reserves?: ProjectedStat,
 ): ShellAlert[] {
   const list: ShellAlert[] = [];
 
@@ -52,14 +54,17 @@ export function buildShellAlerts(
   }
 
   // 2. FX reserves net drain, using the same inclusive bands as the receipt.
-  const runway = preview.runwayMonthsEstimated;
-  if (runway <= 6) {
+  const months = preview.runwayMonthsEstimated;
+  const depleted = reserves && reserves.projected <= 0;
+  if (depleted || months <= 6) {
+    const forecast = reserves && reserveRunway(reserves.projected, reserves.delta, months);
     list.push({
       id: 'reserves-runway',
-      severity: runway <= 3 ? 'high' : 'warn',
+      severity: depleted || months <= 3 ? 'high' : 'warn',
       icon: 'coins',
-      title: 'الاحتياطي على وشك النفاد',
-      detail: `يكفي ${runway} شهراً بمعدل الاستنزاف الصافي المتوقع`,
+      title: depleted ? 'نفاد الاحتياطي بنهاية الدور' : 'الاحتياطي على وشك النفاد',
+      detail: depleted ? 'راجع الإنفاق بالدولار وخيارات التمويل قبل اعتماد القرارات.'
+        : `المدّة المتبقّية بمعدّل الاستنزاف الصافي المتوقع هي ${forecast?.months ?? monthCount(months)}.`,
       run: () => openSection('emergency'),
     });
   }

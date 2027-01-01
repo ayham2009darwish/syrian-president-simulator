@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { gameStore } from '../../stores/game-store';
-  import { budgetStore, draftStore, previewRangesStore } from '../../stores/draft-store';
+  import { budgetStore, draftStore, previewRangesStore, projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import GameIcon from '../GameIcon.svelte';
   import { governorateShape } from '../../spatial3d/syria-2d-paths';
@@ -42,7 +42,8 @@
   );
   let emergencyAlert = $derived(
     $gameStore.macro.treasurySYP < 0 ||
-      $previewRangesStore.runwayMonthsEstimated < 4 ||
+      $projectedTurnStore.reservesUSD.projected <= 0 ||
+      $previewRangesStore.runwayMonthsEstimated <= 6 ||
       $gameStore.activeEvents.length > 0
   );
 
