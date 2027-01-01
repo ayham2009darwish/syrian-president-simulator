@@ -1,3 +1,6 @@
+import { setLocalOrder, type LocalOrder } from '../engine/local-orders';
+import { withContracts, type Contract } from '../engine/development';
+import { withoutDecision } from '../engine/decision-preview';
 import { BORDER_SWEEP, carryForward } from '../engine/directives';
 import { currentCampaign, saveDraft } from './campaign';
 import { get, writable, derived } from 'svelte/store';
@@ -11,27 +14,28 @@ import { activeFacilityLocks } from '../engine/facilities';
 import { calculateTurnBudget } from '../engine/budget';
 export { calculateTurnBudget, type TurnBudget } from '../engine/budget';
 
-/**
- * Normalise a parsed draft payload: backfill new fields, then drop every
- * one-shot intent that must not survive a reload looking pre-selected while
- * keeping continuous/periodic decisions. Exported for the regression script.
- */
-export function normalizeStoredDraft(parsed: Partial<TurnDirectives>): TurnDirectives {
-  return carryForward({
-    ...getDefaultTurnDirectives(),
-    ...parsed,
-    wageRecurring: parsed.wageRecurring === true,
-  });
+// A regional queue belongs to the open turn. recordDecision clears it before
+// the checkpoint changes turns. Other one-off authorizations still expire.
+export function normalizeStoredDraft(parsed: Partial<TurnDirectives>, resumeQueue = false): TurnDirectives {
+  const d = { ...getDefaultTurnDirectives(), ...parsed, wageRecurring: parsed.wageRecurring === true };
+  if (!resumeQueue) return carryForward(d);
+  const { construction, additionalContracts, constructionActions, provincialProjects, foodInspection,
+    deminingPriorityId, additionalDeminingGovIds, powerBoostGovId, additionalPowerGovIds } = d;
+  return { ...carryForward(d), construction, additionalContracts, constructionActions, provincialProjects,
+    foodInspection, deminingPriorityId, additionalDeminingGovIds, powerBoostGovId, additionalPowerGovIds };
 }
 
 function createDraftStore() {
-  const initial = normalizeStoredDraft(currentCampaign().draft);
+  const initial = normalizeStoredDraft(currentCampaign().draft, true);
   const { subscribe, set, update } = writable<TurnDirectives>(initial);
   subscribe(saveDraft);
 
   return {
     subscribe,
-    restore: (draft: TurnDirectives) => set(normalizeStoredDraft(draft)),
+    setLocalOrder: (kind: LocalOrder, id: string, selected: boolean) => update(d => setLocalOrder(d, kind, id, selected)),
+    setContracts: (list: Contract[]) => update(d => withContracts(d, list)),
+    removeOrder: (id: string) => update(d => withoutDecision(d, id)),
+    restore: (draft: TurnDirectives) => set(normalizeStoredDraft(draft, true)),
     // A live alternative from this exact opening may include one-shot orders.
     // Save loading and turn advancement still use the carry-forward rules.
     restorePinnedDraft: (opening: GameState, draft: TurnDirectives) => {
@@ -44,7 +48,7 @@ function createDraftStore() {
       update((d) => ({
         ...d, [field]: value,
         ...(field === 'wageBumpPercent' && value === 0 ? { wageRecurring: false } : {}),
-        ...(field === 'activePoliticalActions' && Array.isArray(value) && !value.includes(BORDER_SWEEP)
+        ...(field === 'activePoliticalActions' && Array.isArray(value) && !value.some(item => item === BORDER_SWEEP)
           ? { borderSweepRecurring: false } : {}),
       }));
     },

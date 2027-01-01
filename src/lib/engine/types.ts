@@ -238,6 +238,11 @@ export interface TurnDirectives {
   partner?: Partner;
   terminateDeal?: boolean;
   construction?: import('./development').Contract;
+  constructionActions?: Record<string, import('./development').ConstructionAction>;
+  additionalContracts?: import('./development').Contract[];
+  additionalPowerGovIds?: string[];
+  additionalDeminingGovIds?: string[];
+  foodInspection?: import('./food-safety').FoodInspection;
   importMaterials?: boolean;
   maintainAssets?: boolean;
   wageBumpPercent: number;
@@ -321,8 +326,8 @@ export interface ProvincialExecution {
   projectCostUSD: number;
   projectCostSYP: number;
   projectPoliticalCapital: number;
-  demining: DeminingQuote | null;
-  powerBoost: boolean;
+  clearances: { id: string; quote: DeminingQuote }[];
+  powerIds: string[];
 }
 
 /**

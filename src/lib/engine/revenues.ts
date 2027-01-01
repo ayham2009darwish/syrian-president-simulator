@@ -1,3 +1,6 @@
+import { localIds } from './local-orders';
+import { contractKey } from './development';
+import { quoteFoodInspection } from './food-safety';
 import { overdraftInterest } from './treasury';
 import { hearingTerms, POLITICAL_COST, oppositionPremiumSYP } from './governance';
 import { additionalTax, updateRelations } from './policy';
@@ -125,12 +128,20 @@ export function resolveProvincialExecution(
     projectCostUSD: 0,
     projectCostSYP: 0,
     projectPoliticalCapital: 0,
-    demining: null,
-    powerBoost: false,
+    clearances: [],
+    powerIds: [],
   };
 
   let pc = state.macro.politicalCapital;
   let grantBucket = state.macro.grantBucketUSD ?? 0;
+  let reservedUSD = 0, reservedSYP = 0;
+  function reserve(usd: number, syp: number) {
+    if (!canAffordDirectiveCost(state.macro.reservesUSD, state.macro.treasurySYP,
+      reservedUSD + usd, reservedSYP + syp, state.macro.parallelRateSYP)) return false;
+    reservedUSD += usd;
+    reservedSYP += syp;
+    return true;
+  }
   const seen = new Set<string>();
   for (const projId of directives.provincialProjects ?? []) {
     for (const gov of Object.values(state.governorates)) {
@@ -140,13 +151,7 @@ export function resolveProvincialExecution(
       const grantCover = Math.min(grantBucket, proj.costUSD);
       if (
         pc < proj.costPoliticalCapital ||
-        !canAffordDirectiveCost(
-          state.macro.reservesUSD,
-          state.macro.treasurySYP,
-          proj.costUSD - grantCover,
-          proj.costSYP,
-          state.macro.parallelRateSYP
-        )
+        !reserve(proj.costUSD - grantCover, proj.costSYP)
       ) {
         continue;
       }
@@ -160,29 +165,16 @@ export function resolveProvincialExecution(
     }
   }
 
-  const deminingGov = directives.deminingPriorityId
-    ? state.governorates[directives.deminingPriorityId]
-    : undefined;
-  if (deminingGov) {
-    const quote = quoteDemining(deminingGov, plan.projectIds);
-    if (quote.clearedPercent > 0 && canAffordDirectiveCost(
-      state.macro.reservesUSD, state.macro.treasurySYP, quote.costUSD, quote.costSYP, state.macro.parallelRateSYP
-    )) {
-      plan.demining = quote;
-    }
+  for (const id of localIds(directives, 'demining')) {
+    if (!Object.hasOwn(state.governorates, id)) continue;
+    const quote = quoteDemining(state.governorates[id], plan.projectIds);
+    if (quote.clearedPercent > 0 && reserve(quote.costUSD, quote.costSYP))
+      plan.clearances.push({ id, quote });
   }
-
-  plan.powerBoost = Boolean(
-    directives.powerBoostGovId &&
-      Object.hasOwn(state.governorates, directives.powerBoostGovId) &&
-      canAffordDirectiveCost(
-        state.macro.reservesUSD,
-        state.macro.treasurySYP,
-        LOCAL_GRID.costUSD,
-        LOCAL_GRID.costSYP,
-        state.macro.parallelRateSYP
-      )
-  );
+  for (const id of localIds(directives, 'power')) {
+    if (Object.hasOwn(state.governorates, id) && reserve(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP))
+      plan.powerIds.push(id);
+  }
 
   return plan;
 }
@@ -531,14 +523,6 @@ export function auditSemiannualBudget(
     Math.min(directives.extraDebtRepaymentUSD ?? 0, reservesAfterTermination, totalRemainingPrincipalUSD)
   );
 
-  // Bill the accepted quote, even when the action just reduced the target to zero.
-  const emergencyDeminingUSD = execution.provincial.demining?.costUSD ?? 0;
-  const deminingSYP = execution.provincial.demining?.costSYP ?? 0;
-
-  // Power supply boost expenditure: same rule, one targeted governorate.
-  const powerBoostUSD = execution.provincial.powerBoost ? LOCAL_GRID.costUSD : 0;
-  const powerBoostSYP = execution.provincial.powerBoost ? LOCAL_GRID.costSYP : 0;
-
   // Provincial Strategic Projects: billed from what Phase 4 executed. A project
   // rejected for lack of political capital or funding is neither applied nor
   // charged.
@@ -556,7 +540,8 @@ export function auditSemiannualBudget(
   // from free reserves. The restricted cost is posted at execution.
   const expendedUSD = grantCoverUSD + postTotal(journal, 'reservesUSD', -1, [
     ['agreements', agreements.feeUSD, true, directives.partner],
-    ['development', contract.costUSD, false, directives.construction?.sector],
+    ...contract.actions.map(item => ['development', item.costUSD, false, item.id] as ['development', number, boolean, string]),
+    ...contract.items.map(item => ['development', item.costUSD, false, contractKey(item.order)] as ['development', number, boolean, string]),
     ['materials', production.importedUSD, true, 'importMaterials'],
     ['machinery', production.upkeepUSD, true, 'maintainAssets'],
     ['wheat', netWheatImportUSD, true, 'wheatProcurement'], ['fuel', fuelImportUSD, true, 'dieselSmuggling'],
@@ -564,8 +549,10 @@ export function auditSemiannualBudget(
     ['interest', signedLoanServiceUSD, true], ['oilInterest', iranOilCouponUSD, true],
     ['mortgageCost', mortgageDrainUSD, true], ['buyback', termination.totalPaidUSD, false, termination.terminatedIds.join('|')],
     ['principal', debtRepaymentPaidUSD, false, 'extraDebtRepaymentUSD'],
-    ['clearance', emergencyDeminingUSD, false, directives.deminingPriorityId ?? undefined],
-    ['power', powerBoostUSD, false, directives.powerBoostGovId ?? undefined],
+    ...execution.provincial.clearances.map(({id, quote}): ['clearance', number, boolean, string] =>
+      ['clearance', quote.costUSD, false, id]),
+    ...execution.provincial.powerIds.map((id): ['power', number, boolean, string] =>
+      ['power', LOCAL_GRID.costUSD, false, id]),
     ['experts', execution.patronage.brainGain ? 20_000_000 : 0, true, 'expatriateBrainGainIncentive'],
     ['imports', importSurgeUSD, false, 'importSurge'], ['liaison', liaisonMissionUSD, true, 'golanBorderStance'],
     ['auction', directives.dollarAuctionUSD ?? 0, false, 'dollarAuctionUSD'],
@@ -673,6 +660,7 @@ export function auditSemiannualBudget(
   const overdraftInterestSYP = overdraftInterest(macro.treasurySYP);
 
   const operatingExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
+    ['inspection', quoteFoodInspection(state, directives.foodInspection)?.costSYP ?? 0, false, directives.foodInspection?.province],
     ['staffing', staffing.workforce.programSYP, false, 'workforceStrategy'],
     ['salaries', civilPayrollSYP, true, 'wageBumpPercent'], ['military', militaryPayrollSYP, true],
     ['subsidy', subsidyCostSYP, true, 'foodSubsidyLevel'], ['administration', totalMinistryOpExSYP, true],
@@ -681,9 +669,11 @@ export function auditSemiannualBudget(
     ['allowance', populistGrantSYP, false, 'populistGrant'], ['charity', charityFundSYP, true, 'charityFundActive'],
   ]);
   const investmentExpendedSYP = postTotal(journal, 'treasurySYP', -1, [
-    ['development', contract.costSYP, false, directives.construction?.sector],
-    ['clearance', deminingSYP, false, directives.deminingPriorityId ?? undefined],
-    ['power', powerBoostSYP, false, directives.powerBoostGovId ?? undefined],
+    ...contract.items.map(item => ['development', item.costSYP, false, contractKey(item.order)] as ['development', number, boolean, string]),
+    ...execution.provincial.clearances.map(({id, quote}): ['clearance', number, boolean, string] =>
+      ['clearance', quote.costSYP, false, id]),
+    ...execution.provincial.powerIds.map((id): ['power', number, boolean, string] =>
+      ['power', LOCAL_GRID.costSYP, false, id]),
     ['procurement', wheatDomesticProcurementSYP, true, 'wheatProcurement'],
     ['projects', provincialProjectsCostSYP, false, projectIds],
   ]);

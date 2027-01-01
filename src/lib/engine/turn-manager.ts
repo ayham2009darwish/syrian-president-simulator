@@ -1,3 +1,4 @@
+import { closeFoodInspection } from './food-safety';
 import { openingRecoveryPC, hearingTerms, MARTIAL_LAW, OPPOSITION_PORTFOLIOS } from './governance';
 import { renewPopulation } from './demography';
 import { institutionalReview } from './policy';
@@ -105,7 +106,7 @@ export function hasDraftSelections(directives: TurnDirectives): boolean {
   const def = getDefaultTurnDirectives();
   return (
     !!directives.partner || !!directives.taxes || !!directives.credit ||
-    !!directives.construction || directives.importMaterials === false || directives.maintainAssets === false ||
+    !!directives.construction || !!directives.foodInspection || !!directives.constructionActions || directives.importMaterials === false || directives.maintainAssets === false ||
     directives.wageBumpPercent !== def.wageBumpPercent ||
     (directives.foodSubsidyLevel != null && directives.foodSubsidyLevel !== def.foodSubsidyLevel) ||
     (directives.workforceStrategy != null && directives.workforceStrategy !== def.workforceStrategy) ||
@@ -559,15 +560,13 @@ export function simulateTurnTransitions(
     }
   }
 
-  if (provincialPlan.demining) {
-    clearedPoints += applyDemining(
-      next.governorates, directives.deminingPriorityId, provincialPlan.demining
-    ).clearedPercent;
+  for (const {id, quote} of provincialPlan.clearances) {
+    clearedPoints += applyDemining(next.governorates, id, quote).clearedPercent;
   }
   updateClearanceProgress(next, clearedPoints);
   closeSouthernPeriod(next, directives.southernPolicy, southPolicy);
 
-  supplyElectricity(next, directives, provincialPlan.powerBoost ? directives.powerBoostGovId : null, surgeApplied);
+  supplyElectricity(next, directives, provincialPlan.powerIds, surgeApplied);
 
   // =========================================================================
   // PHASE 5: FINANCIAL AUDIT & COMMODITY FLOWS
@@ -592,6 +591,7 @@ export function simulateTurnTransitions(
     extraDebtRepaymentUSD: budget.repaymentUSD,
     terminatedLoanIds: budget.termination.terminatedIds,
     // Failed bids retain their procurement exposure in institutionalReview.
+    additionalContracts: budget.constructionFunded ? directives.additionalContracts : undefined,
     construction: budget.constructionFunded ? directives.construction : undefined,
   };
 
@@ -901,6 +901,7 @@ export function simulateTurnTransitions(
     next.macro.politicalCapital += recovery;
   }
   closeEconomy(currentState, next, directives, demographics);
+  closeFoodInspection(next, directives.foodInspection);
   return next;
 }
 

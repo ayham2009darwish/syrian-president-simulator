@@ -1,3 +1,4 @@
+import { FOOD_EVENTS } from './food-events';
 import { RESEARCH_EVENTS } from './research-events';
 import type { EventCard } from '../types';
 import { MASTER_EVENTS } from './master-events';
@@ -15,6 +16,7 @@ import { REGIONAL_CHAINS } from './regional-chains';
 
 export {
   RESEARCH_EVENTS,
+  FOOD_EVENTS,
   REGIONAL_CHAINS,
   DEVELOPMENT_EVENTS,
   MASTER_EVENTS,
@@ -44,4 +46,5 @@ export const ALL_EVENTS: EventCard[] = [
   ...REGIONAL_CHAINS,
   ...DEVELOPMENT_EVENTS,
   ...RESEARCH_EVENTS,
+  ...FOOD_EVENTS,
 ];

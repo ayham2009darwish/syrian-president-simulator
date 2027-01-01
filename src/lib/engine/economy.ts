@@ -153,7 +153,7 @@ export function closeEconomy(before: GameState, s: GameState, d: TurnDirectives,
     environmentPct: average('environment'), depositsUSD, loansUSD, badLoanPct, interestPct,
     capitalUSD: (prev?.capitalUSD ?? 50 * B) * .985 + investmentUSD / priceIndex, foreignInvestmentUSD,
     population, regions, availableReturns: Math.max(0,(prev?.availableReturns ?? 4e6) - (s.lastMigrationReport?.totalReturnees ?? 0)) };
-  const notes = Object.entries(d).filter(([key,value]) => ['construction','partner','wageBumpPercent','moneyPrintingSYP',
+  const notes = Object.entries(d).filter(([key,value]) => ['construction','constructionActions','foodInspection','partner','wageBumpPercent','moneyPrintingSYP',
     'workforceStrategy','provincialProjects','deminingPriorityId','powerBoostGovId','credit','gridCapExUSD','taxes'].includes(key) &&
     (key !== 'provincialProjects' || govs.some(g => g.strategicProject.isExecuted && !before.governorates[g.id].strategicProject.isExecuted)) &&
     (key !== 'construction' || assets.assets.some(a => a.start === s.turnNumber && a.id !== 'muslimiyah')) &&

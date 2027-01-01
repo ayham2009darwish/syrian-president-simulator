@@ -43,7 +43,7 @@ assert.equal(preview.seventhTurn?.missingPC, 12);
 assert.equal(previewTurn(initial(), d).seventhTurn, null);
 const seven = executeTurnLifecycle(s, d);
 assert.deepEqual(seventhTurnCoverage(seven), preview.seventhTurn);
-for (const version of ['2.0', '2.1', RULES_VERSION]) {
+for (const version of ['2.0', '2.1', '2.2', RULES_VERSION]) {
   const run = startCampaign(structuredClone(seven));
   run.engineVersion = version;
   // Old saves had just the three ordinary choices.

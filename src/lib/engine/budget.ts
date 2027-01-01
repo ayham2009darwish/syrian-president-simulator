@@ -1,7 +1,9 @@
 import { payroll } from './payroll';
 import { canAffordDirectiveCost } from './currency';
 import { reviewCorruption, updateRelations, type TradeSettlement } from './policy';
-import { quoteContract } from './development';
+import { quoteContracts, quoteConstructionActions, withContracts } from './development';
+import { localIds } from './local-orders';
+import { quoteFoodInspection } from './food-safety';
 import { LOCAL_GRID } from './energy';
 import { SOUTHERN_TERMS } from './southern-accord';
 import { quoteDemining } from './spatial';
@@ -106,24 +108,25 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     }
   }
 
-  // 2. Demining Priority
-  if (draft.deminingPriorityId) {
-    const gov = gameState.governorates[draft.deminingPriorityId];
-    if (gov) {
-      const quote = quoteDemining(gov, draft.provincialProjects);
-      committedUSD += quote.costUSD;
-      committedSYP += quote.costSYP;
-    }
+  for (const id of localIds(draft, 'demining')) {
+    if (!Object.hasOwn(gameState.governorates, id)) continue;
+    const quote = quoteDemining(gameState.governorates[id], draft.provincialProjects);
+    committedUSD += quote.costUSD;
+    committedSYP += quote.costSYP;
   }
-
-  // 3. Power Supply Boost
-  if (draft.powerBoostGovId) {
-    const gov = gameState.governorates[draft.powerBoostGovId];
-    if (gov && Object.hasOwn(gameState.governorates, draft.powerBoostGovId)) {
-      committedUSD += LOCAL_GRID.costUSD;
-      committedSYP += LOCAL_GRID.costSYP;
-    }
+  for (const id of localIds(draft, 'power')) {
+    if (!Object.hasOwn(gameState.governorates, id)) continue;
+    committedUSD += LOCAL_GRID.costUSD;
+    committedSYP += LOCAL_GRID.costSYP;
   }
+  const regionalSYP = committedSYP;
+  const inspection = quoteFoodInspection(gameState, draft.foodInspection);
+  if (draft.foodInspection && !inspection) blockingReasons.push('تعذّر تنفيذ جولة الرقابة. راجع المنشأة والإجراء.');
+  committedSYP += inspection?.costSYP ?? 0;
+  const works = quoteConstructionActions(gameState, draft);
+  const worksUSD = works?.costUSD ?? 0;
+  if (!works || (worksUSD > 0 && worksUSD > cashUSD)) blockingReasons.push('راجع إجراءات المشاريع الجارية والسيولة المتاحة قبل إقفال الدور.');
+  committedUSD += worksUSD;
 
   if (draft.southernPolicy === 'HISTORIC_ACCORD') committedPC += SOUTHERN_TERMS.upkeepPC;
 
@@ -175,7 +178,7 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   snapshot.relations = structuredClone(gameState.relations);
   const { feeUSD, settlement: tradeSettlement } = updateRelations(snapshot, draft);
   committedUSD += feeUSD;
-  const contract = quoteContract(gameState, draft.construction);
+  const contract = quoteContracts(gameState, draft);
   const constructionCoverUSD = Math.max(0, (contract?.costSYP ?? 0) - Math.max(0, initialSYP - committedSYP)) /
     Math.max(1, gameState.macro.parallelRateSYP);
   committedUSD += contract?.costUSD ?? 0;
@@ -222,6 +225,10 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     gameState.macro.parallelRateSYP || BASELINE_MACRO.parallelRateSYP
   );
 
+  // Reserve backing once across all provinces. It is not a currency purchase.
+  const regionalCoverUSD = Math.max(0, regionalSYP - Math.max(0, initialSYP)) / parallelRate;
+  if (regionalCoverUSD > 0 && remainingUSD < regionalCoverUSD)
+    blockingReasons.push('لا يكفي الغطاء بالقطع الأجنبي لكل طلبات المحافظات. أجّل طلباً من قائمة المشاريع.');
   const usdNeededToCoverSYP = (costSYP: number): number => {
     // Mirrors canAffordDirectiveCost: only the new cost needs FX backing,
     // not the accumulated overdraft — and not the planned print, which lands
@@ -232,7 +239,7 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
 
   const canAffordWithFxCoverage = (costUSD: number, costSYP: number): boolean => {
     const extraUSD = usdNeededToCoverSYP(costSYP);
-    return remainingUSD >= (costUSD + extraUSD);
+    return remainingUSD >= (costUSD + extraUSD + regionalCoverUSD + constructionCoverUSD);
   };
 
   const isCoveredByFX = (costUSD: number, costSYP: number): boolean => {
@@ -241,17 +248,17 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
 
   // Backing for the SYP invoice is required after every other commitment.
   // Starting the contract also requires cash on hand before audit credits land.
-  const constructionCovered = !draft.construction || (!!contract && remainingUSD >= constructionCoverUSD);
+  const constructionCovered = !draft.construction || (!!contract && remainingUSD >= constructionCoverUSD + regionalCoverUSD);
   const constructionFunded = constructionCovered && !!contract && canAffordDirectiveCost(
-    cashUSD, initialSYP, contract.costUSD, contract.costSYP, parallelRate);
+    cashUSD - worksUSD, initialSYP, contract.costUSD, contract.costSYP, parallelRate);
   let bidCorruption = 0;
   if (contract) {
     snapshot.macro.civilServiceWageSYP = payroll(gameState.macro.civilServiceWageSYP, draft.wageBumpPercent, 1).monthlySYP;
     snapshot.enactedDecrees = [...(gameState.enactedDecrees ?? []), ...political.acceptedActions];
-    bidCorruption = reviewCorruption(snapshot, draft) - reviewCorruption(snapshot, { ...draft, construction: undefined });
+    bidCorruption = reviewCorruption(snapshot, draft) - reviewCorruption(snapshot, withContracts(draft, []));
   }
   if (!constructionCovered) {
-    blockingReasons.push(`العقد يحتاج إلى غطاء بقيمة $${(constructionCoverUSD / 1e6).toFixed(2)}M لعجز الليرة بعد حجز المدفوعات بالدولار. يبقى العجز على الخزينة.`);
+    blockingReasons.push(`العقد يحتاج إلى غطاء بقيمة $${((constructionCoverUSD + regionalCoverUSD) / 1e6).toFixed(2)}M لعجز الليرة بعد حجز المدفوعات بالدولار. يبقى العجز على الخزينة.`);
   }
 
   return {

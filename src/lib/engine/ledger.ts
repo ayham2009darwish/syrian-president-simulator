@@ -21,7 +21,7 @@ export const CATEGORY_NAMES = {
   phosphate: 'الفوسفات', oil: 'النفط', flight: 'المجال الجوي', transit: 'معبر نصيب',
   ports: 'الموانئ', remittances: 'الحوالات', assets: 'تسويات وبيع أصول', land: 'استثمار الأراضي',
   wheat: 'استيراد القمح بعد المعونة العينية', fuel: 'استيراد الوقود',
-  grid: 'استثمار الشبكة', clearance: 'إزالة التلوث', power: 'تطوير شبكة محلية',
+  grid: 'استثمار الشبكة', inspection: 'رقابة الأغذية', clearance: 'إزالة التلوث', power: 'تطوير شبكة محلية',
   imports: 'استيراد طارئ', liaison: 'بعثة الارتباط', auction: 'مزاد الدولار',
   projects: 'المشاريع الاستراتيجية', corporate: 'ضريبة الشركات', telecom: 'ضريبة الاتصالات',
   surcharge: 'رسوم الوقود', utilities: 'تحصيل الفواتير', dividends: 'أرباح شركات الدولة',

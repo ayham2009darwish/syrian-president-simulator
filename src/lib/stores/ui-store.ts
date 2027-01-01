@@ -117,6 +117,7 @@ function createUIStore() {
     registerCommandPanelHandler: (fn: (id: string) => string) => {
       commandPanelHandler = fn;
     },
+    restoreMapSelection: (id: string) => update(s => ({ ...s, selectedGovernorateId: id })),
     selectGovernorate: (id: string | null) => {
       update((s) => ({
         ...s,

@@ -1,3 +1,4 @@
+import { contracts } from './development';
 import type { Difficulty, GameState, TurnDirectives } from './types';
 import { difficultyRules } from './difficulty';
 import { BASELINE_MINISTRIES } from './constants';
@@ -108,7 +109,7 @@ export function updateRelations(s: GameState, d: TurnDirectives) {
 export function reviewCorruption(s: GameState, d: TurnDirectives) {
   // A persistent risk floor is conditional on payroll pressure, procurement and oversight.
   const wageCover = cap(s.macro.civilServiceWageSYP / Math.max(1, s.macro.monthlyFoodBasketSYP), 0, 1);
-  const bidding = d.construction ? (d.construction.builder === 'joint' ? .5 : 1.5) : 0;
+  const bidding = contracts(d).reduce((sum, order) => sum + (order.builder === 'joint' ? .5 : 1.5), 0);
   const oversight = Number(s.enactedDecrees?.includes('ANTI_CORRUPTION_COMMISSION') ?? false) +
     Number(d.activePoliticalActions.includes('CABINET_HEARING')) + Number(d.workforceStrategy === 'RETRAIN');
   const exposure = Math.max(0, 1 + (1 - wageCover) * 2 + bidding - oversight * .6);

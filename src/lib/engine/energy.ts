@@ -87,7 +87,7 @@ function dispatch(state: GameState, d: TurnDirectives) {
       .filter(a => a.sector === 'power' && a.duration === a.progress).length * 168, conventionalMW, renewableMW, fuel,
     gasMW, oilMW, hydroMW, solarMW, windMW, batteryMW, importsMW,
     transmissionMW, distributionMW, technicalLoss, commercialLoss, availableMW,
-    demandMW: powerDemandMW(state), reliefHours: 0, surgeHours: 0,
+    demandMW: powerDemandMW(state), reliefHours: 0, reliefByProvince: {} as Record<string, number>, surgeHours: 0,
   };
 }
 
@@ -95,9 +95,10 @@ export type EnergyBalance = ReturnType<typeof dispatch>;
 
 /** Called once per half-year on the transition clone, before receipts. */
 export function supplyElectricity(
-  state: GameState, d: TurnDirectives, localId: string | null, surge: boolean
+  state: GameState, d: TurnDirectives, localId: string | readonly string[] | null, surge: boolean
 ): void {
   const { macro } = state;
+  const targets = new Set(typeof localId === 'string' ? [localId] : localId ?? []);
   const balance = dispatch(state, d);
   macro.gridCapacityMW = balance.conventionalMW;
   macro.energy = balance;
@@ -122,14 +123,16 @@ export function supplyElectricity(
       shortage = tenth(shortage - relief);
       balance.surgeHours += relief * g.population / Math.max(1, population);
     }
-    if (g.id === localId) {
+    if (targets.has(g.id)) {
       // The service investment persists even if no generators are needed.
       commissionCapital(g, LOCAL_GRID.costUSD);
       g.reconstructionScore = clamp(g.reconstructionScore + LOCAL_GRID.recovery);
       g.prri = Math.max(0, g.prri - 6);
       macro.civicTrust = Math.min(100, macro.civicTrust + 1);
-      balance.reliefHours = Math.min(LOCAL_GRID.reliefHours, shortage);
-      shortage = tenth(shortage - balance.reliefHours);
+      const relief = Math.min(LOCAL_GRID.reliefHours, shortage);
+      balance.reliefByProvince[g.id] = relief;
+      balance.reliefHours = tenth(balance.reliefHours + relief);
+      shortage = tenth(shortage - relief);
     }
     g.dailyBlackoutHours = shortage;
     if (!(d.gridCapExUSD > 0)) g.prri = Math.min(100, g.prri + 2);

@@ -1,4 +1,5 @@
-import { builders, sectors } from '../engine/development';
+import { validFoodInspection } from '../engine/food-safety';
+import { builders, sectors, contractKey, contracts, validConstructionActions } from '../engine/development';
 import { allowances, creditNames, partners, difficultyNames } from '../engine/policy';
 import { syncNationalPower } from '../engine/energy';
 import { ACCOUNT_NAMES, CATEGORY_NAMES } from '../engine/ledger';
@@ -15,13 +16,13 @@ import { hydrateLoadedMainRunMeta } from './main-records';
 export const LEGACY_GAME = 'president_game_state_v1';
 export const LEGACY_DRAFT = 'syria_president_draft_v1';
 export const CAMPAIGN_KEY = 'president_campaign_v2';
-export const PREVIOUS_RULES = '2.1';
-export const RULES_VERSION = '2.2';
+export const PREVIOUS_RULES = '2.2';
+export const RULES_VERSION = '2.3';
 
-// 2.0 and 2.1 share the envelope, but neither log can be re-run under
+// Earlier 2.x checkpoints share the envelope. Rebase their logs for
 // today's opening-term recovery, one-shot decisions and crisis rules.
 export function needsRulesUpgrade(version: unknown) {
-  return version === '2.0' || version === PREVIOUS_RULES;
+  return version === '2.0' || version === '2.1' || version === PREVIOUS_RULES;
 }
 
 export function requireSave(condition: unknown): asserts condition {
@@ -117,7 +118,9 @@ function validateExtensions(s: GameState) {
     requireSave(numericFields(industry, 'jobs constructionIndex soldUSD outputUSD importedUSD upkeepUSD') &&
       industry.constructionIndex > 0 && industry.jobs >= 0 && record(industry.inventory) &&
       Object.values(industry.inventory).every(n => Number.isFinite(n) && n >= 0));
-    requireSave(Array.isArray(industry.assets) && industry.assets.length <= MAX_TURNS+1);
+    if (industry.lastOperationsTurn !== undefined) requireSave(Number.isInteger(industry.lastOperationsTurn) &&
+      industry.lastOperationsTurn >= 1 && industry.lastOperationsTurn <= s.turnNumber);
+    requireSave(Array.isArray(industry.assets) && industry.assets.length <= MAX_TURNS * Object.keys(sectors).length * Object.keys(BASELINE_GOVERNORATES).length + 1);
     const ids = new Set<string>();
     for (const asset of industry.assets) {
       requireSave(validContract(asset) && typeof asset.id === 'string' && !ids.has(asset.id) &&
@@ -196,7 +199,12 @@ export function readGame(input: unknown, legacy = false, upgrading = legacy): Ga
   requireSave(state.macro.gridCapacityMW >= 0 && state.macro.gridCapacityMW <= 6000);
   const energy = state.macro.energy;
   if (energy !== undefined) {
-    requireSave(record(energy) && Object.values(energy).every(Number.isFinite));
+    requireSave(record(energy));
+    const { reliefByProvince, ...numbers } = energy;
+    requireSave(Object.values(numbers).every(Number.isFinite));
+    if (reliefByProvince !== undefined) requireSave(record(reliefByProvince) &&
+      Object.entries(reliefByProvince).every(([id,h]) => Object.hasOwn(BASELINE_GOVERNORATES,id) &&
+        Number.isFinite(h) && h >= 0 && h <= 4));
     requireSave(energy.renewableMW >= 0 && energy.renewableMW <= 40_000 &&
       energy.conventionalMW === state.macro.gridCapacityMW);
   }
@@ -258,6 +266,22 @@ export function readDraft(input: unknown, legacy = false): TurnDirectives {
       && [t.personal,t.consumption,t.customs,t.property].every(v => Number.isInteger(v) && v >= 0 && v <= 20));
   }
   requireSave(draft.construction === undefined || validContract(draft.construction));
+  if (draft.additionalContracts !== undefined) {
+    requireSave(!!draft.construction && Array.isArray(draft.additionalContracts) &&
+      draft.additionalContracts.every(validContract));
+    const orders = contracts(draft);
+    requireSave(new Set(orders.map(contractKey)).size === orders.length);
+  }
+  requireSave(draft.constructionActions === undefined || validConstructionActions(draft.constructionActions));
+  requireSave(draft.foodInspection === undefined || (validFoodInspection(draft.foodInspection) &&
+    Object.hasOwn(BASELINE_GOVERNORATES, draft.foodInspection.province)));
+  for (const [first, extra] of [[draft.deminingPriorityId, draft.additionalDeminingGovIds],
+    [draft.powerBoostGovId, draft.additionalPowerGovIds]] as const) {
+    requireSave(first === null || (typeof first === 'string' && Object.hasOwn(BASELINE_GOVERNORATES, first)));
+    if (extra !== undefined) requireSave(!!first && Array.isArray(extra) &&
+      extra.every(id => typeof id === 'string' && Object.hasOwn(BASELINE_GOVERNORATES, id)) &&
+      new Set([first, ...extra]).size === extra.length + 1);
+  }
   requireSave(draft.credit === undefined || Object.hasOwn(creditNames, draft.credit));
   requireSave(draft.partner === undefined || Object.hasOwn(partners, draft.partner));
   for (const flag of [draft.terminateDeal,draft.importMaterials,draft.maintainAssets,draft.wageRecurring,draft.borderSweepRecurring]) {

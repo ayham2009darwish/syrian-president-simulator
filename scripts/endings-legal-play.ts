@@ -1,3 +1,4 @@
+import { localIds, setLocalOrder } from '../src/lib/engine/local-orders';
 import { carryForward } from '../src/lib/engine/directives';
 import { loanRestriction } from '../src/lib/engine/financing';
 import { allowances, creditNames, partners } from '../src/lib/engine/policy';
@@ -391,30 +392,34 @@ export function validatePlayerLegalDirectives(state: GameState, d: TurnDirective
   }
 
   // 9. Provincial actions & projects (ProvincialPanel.svelte)
-  if (d.deminingPriorityId) {
-    const gov = state.governorates[d.deminingPriorityId];
+  if ((d.additionalDeminingGovIds?.length ?? 0) + Number(!!d.deminingPriorityId) !== localIds(d, 'demining').length)
+    errors.push('duplicate demining order');
+  for (const id of localIds(d, 'demining')) {
+    const gov = state.governorates[id];
     if (!gov) {
-      errors.push(`deminingPriorityId=${d.deminingPriorityId} unknown governorate`);
+      errors.push(`deminingPriorityId=${id} unknown governorate`);
     } else {
       const quote = quoteDemining(gov, d.provincialProjects);
       if (quote.clearedPercent <= 0) {
-        errors.push(`deminingPriorityId=${d.deminingPriorityId} ineligible after project`);
+        errors.push(`deminingPriorityId=${id} ineligible after project`);
       }
-      const bWithout = calculateTurnBudget(state, { ...d, deminingPriorityId: null });
+      const bWithout = calculateTurnBudget(state, setLocalOrder(d, 'demining', id, false));
       if (!bWithout.canAffordWithFxCoverage(quote.costUSD, quote.costSYP)) {
-        errors.push(`deminingPriorityId=${d.deminingPriorityId} fails FX coverage for residual cost`);
+        errors.push(`deminingPriorityId=${id} fails FX coverage for residual cost`);
       }
     }
   }
 
-  if (d.powerBoostGovId) {
-    const gov = state.governorates[d.powerBoostGovId];
-    if (!gov || !Object.hasOwn(state.governorates, d.powerBoostGovId)) {
-      errors.push(`powerBoostGovId=${d.powerBoostGovId} unknown governorate`);
+  if ((d.additionalPowerGovIds?.length ?? 0) + Number(!!d.powerBoostGovId) !== localIds(d, 'power').length)
+    errors.push('duplicate power order');
+  for (const id of localIds(d, 'power')) {
+    const gov = state.governorates[id];
+    if (!gov || !Object.hasOwn(state.governorates, id)) {
+      errors.push(`powerBoostGovId=${id} unknown governorate`);
     } else {
-      const bWithout = calculateTurnBudget(state, { ...d, powerBoostGovId: null });
+      const bWithout = calculateTurnBudget(state, setLocalOrder(d, 'power', id, false));
       if (!bWithout.canAffordWithFxCoverage(10_000_000, 3_000_000_000)) {
-        errors.push(`powerBoostGovId=${d.powerBoostGovId} fails FX coverage ($10M, 3B SYP)`);
+        errors.push(`powerBoostGovId=${id} fails FX coverage ($10M, 3B SYP)`);
       }
     }
   }

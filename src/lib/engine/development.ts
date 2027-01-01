@@ -58,6 +58,7 @@ export interface Industry {
   assets: Asset[]; inventory: Record<string, number>; importedUSD: number; upkeepUSD: number;
   soldUSD: number; outputUSD: number; jobs: number; constructionIndex: number;
   breadConsumed?: number;
+  lastOperationsTurn?: number;
 }
 
 export function industryState(): Industry {
@@ -65,18 +66,137 @@ export function industryState(): Industry {
     outputUSD: 0, jobs: 0, constructionIndex: 1 };
 }
 
-export function quoteContract(state: GameState, order?: Contract) {
+/** One bid per project and province in a turn. The contractor can be revised before signing. */
+export function contractKey(order: Contract): string {
+  return order.province + ':' + order.sector;
+}
+
+export function contracts(d: TurnDirectives): Contract[] {
+  return d.construction ? [d.construction, ...(d.additionalContracts ?? [])] : [];
+}
+
+/** Keep the first order in the existing save field, including after a cancellation. */
+export function withContracts(d: TurnDirectives, list: Contract[]): TurnDirectives {
+  const [construction, ...rest] = list;
+  return { ...d, construction, additionalContracts: rest.length ? rest : undefined };
+}
+
+export function upsertContract(d: TurnDirectives, order: Contract): TurnDirectives {
+  const list = contracts(d);
+  const index = list.findIndex(item => contractKey(item) === contractKey(order));
+  if (index < 0) list.push(order);
+  else list[index] = order;
+  return withContracts(d, list);
+}
+
+function settledThisTurn(state: GameState) {
+  // Event-funded restoration is separate from the player's construction budget.
+  return state.industry?.lastOperationsTurn === state.turnNumber ||
+    state.industry?.assets.some(a => a.start === state.turnNumber && a.id !== 'muslimiyah');
+}
+
+function priceContract(state: GameState, order: Contract, supportAvailable: boolean) {
   if (!order || !Object.hasOwn(sectors, order.sector) || !Object.hasOwn(builders, order.builder)
     || !Object.hasOwn(state.governorates, order.province)) return null;
-  if (state.industry?.assets.some(a => a.start === state.turnNumber && a.id !== 'muslimiyah')) return null;
   const type = sectors[order.sector];
   const builder = builders[order.builder];
-  const support = order.sector === 'homes' && (state.flags.cementSupportUntil ?? 0) >= state.turnNumber;
+  const support = supportAvailable && order.sector === 'homes' && (state.flags.cementSupportUntil ?? 0) >= state.turnNumber;
   const index = 1 - Math.min(.18, (state.industry?.inventory.cement ?? 0) * .003);
   const value = Math.round(type.costM * 1e6 * builder.price * (index - (support ? .08 : 0)));
   const costUSD = Math.round(value * builder.currency);
   const costSYP = Math.round((value - costUSD) * state.macro.parallelRateSYP);
   return { costUSD, costSYP, value, support, duration: Math.max(2, type.turns + builder.duration) };
+}
+
+export function quoteContract(state: GameState, order?: Contract) {
+  return order && !settledThisTurn(state) ? priceContract(state, order, true) : null;
+}
+
+type Bid = NonNullable<ReturnType<typeof priceContract>> & { order: Contract };
+type ContractQuote = { items: Bid[]; costUSD: number; costSYP: number };
+
+/** A single opening price index, with the one-use subsidy assigned in queue order. */
+export function quoteContracts(state: GameState, d: TurnDirectives): ContractQuote | null {
+  if (!d.construction || settledThisTurn(state)) return null;
+  const quote: ContractQuote = { items: [], costUSD: 0, costSYP: 0 };
+  const seen = new Set<string>();
+  let supportAvailable = true;
+  for (const order of contracts(d)) {
+    const bid = priceContract(state, order, supportAvailable);
+    if (!bid || seen.has(contractKey(order))) return null;
+    seen.add(contractKey(order));
+    quote.items.push({ order, ...bid });
+    quote.costUSD += bid.costUSD;
+    quote.costSYP += bid.costSYP;
+    if (bid.support) supportAvailable = false;
+  }
+  return quote;
+}
+
+export const constructionActionNames = {
+  prioritize: 'تقديم في طابور التنفيذ', pause: 'توقيف لدور واحد',
+  accelerate: 'تسريع بفرق إضافية', terminate: 'فسخ العقد',
+};
+export type ConstructionAction = keyof typeof constructionActionNames;
+interface WorksItem {
+  id: string; action: ConstructionAction; title: string; costUSD: number;
+}
+
+export function validConstructionActions(value: unknown): boolean {
+  return !!value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.entries(value).every(([id, action]) =>
+      /^[a-z0-9][a-z0-9_-]*$/.test(id) && typeof action === 'string' && Object.hasOwn(constructionActionNames, action));
+}
+
+export function withoutConstructionAction(d: TurnDirectives, id: string): TurnDirectives {
+  const remaining = { ...d.constructionActions };
+  delete remaining[id];
+  return { ...d, constructionActions: Object.keys(remaining).length ? remaining : undefined };
+}
+
+// Fictional terms. The bid has already been paid. External crews cost 8%
+// of its value, while cancellation compensation applies to unfinished work only.
+export function worksCost(a: Asset, action: ConstructionAction) {
+  if (action === 'accelerate') return Math.round(a.priceUSD * .08);
+  if (action === 'terminate') return Math.round(a.priceUSD * .08 * (a.duration - a.progress) / a.duration);
+  return 0;
+}
+
+export function quoteConstructionActions(state: GameState, d: TurnDirectives) {
+  const result: { items: WorksItem[]; costUSD: number } = { items: [], costUSD: 0 };
+  if (d.constructionActions === undefined) return result;
+  if (!validConstructionActions(d.constructionActions)) return null;
+  const byId = new Map(state.industry?.assets.map(a => [a.id, a]));
+  for (const [id, action] of Object.entries(d.constructionActions)) {
+    const a = byId.get(id);
+    if (!a || a.start >= state.turnNumber || a.progress >= a.duration ||
+      (action === 'accelerate' && a.duration - a.progress < 2) ||
+      (action === 'terminate' && id === 'muslimiyah')) return null;
+    const costUSD = worksCost(a, action);
+    const title = [constructionActionNames[action], sectors[a.sector].name,
+      state.governorates[a.province].nameAr, 'عقد الدور ' + a.start].join(' · ');
+    result.items.push({ id, action, title, costUSD });
+    result.costUSD += costUSD;
+  }
+  return result;
+}
+
+// Capacity is a workload measure in USD-equivalent per turn, never a payment.
+// A full engineering establishment at baseline competence can supervise
+// roughly $80M of work. More staff, training and ministry skill expand it.
+export function constructionCapacityUSD(state: GameState) {
+  const units = state.workforce?.units;
+  const unit = Array.isArray(units) && units.find(u => u?.role === 'هندسة');
+  const staffing = unit && unit.requiredEmployees > 0
+    ? unit.actualEmployees * unit.productivity / unit.requiredEmployees : state.workforce?.capacity ?? 1;
+  const competence = state.ministries.housing?.competence ?? 46;
+  return Math.round(80e6 * staffing * (.54 + competence / 100));
+}
+
+export function constructionLoadUSD(a: Asset) {
+  // Contractor participation frees part of the state's supervision effort.
+  const share = a.builder === 'public' ? 1 : a.builder === 'local' ? .9 : .75;
+  return Math.round(share * sectors[a.sector].costM * 1e6 / a.duration);
 }
 
 function asset(order: Contract, turn: number, duration: number, priceUSD: number): Asset {
@@ -102,20 +222,31 @@ const domestic: Record<string, number> = { timber: 6, ore: 8, cotton: 12, limest
 const rawPrice = 80_000;
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-export function develop(state: GameState, d: TurnDirectives) {
+export function develop(state: GameState, d: TurnDirectives): ContractQuote & { actions: WorksItem[] } {
+  const empty = { items: [], actions: [], costUSD: 0, costSYP: 0 };
+  if (settledThisTurn(state)) return empty;
   const industry = state.industry ??= industryState();
   const stock = industry.inventory;
-  const order = d.construction;
-  const quote = quoteContract(state, order);
-  const accepted = quote && order && canAffordDirectiveCost(state.macro.reservesUSD,
-    state.macro.treasurySYP, quote.costUSD, quote.costSYP, state.macro.parallelRateSYP);
-  if (accepted) {
-    industry.assets.push(asset(order, state.turnNumber, quote.duration, quote.value));
-    if (quote.support) delete state.flags.cementSupportUntil;
+  const controls = quoteConstructionActions(state, d);
+  const funded = controls && (controls.costUSD === 0 || state.macro.reservesUSD >= controls.costUSD);
+  const actions = funded ? controls.items : [];
+  const costUSD = funded ? controls.costUSD : 0;
+  const byId = new Map(actions.map(item => [item.id, item.action]));
+  if (actions.length) industry.assets = industry.assets.filter(a => byId.get(a.id) !== 'terminate');
+  const quote = quoteContracts(state, d);
+  // Never pick a subset for the player. Reordering or deferral is explicit in the draft.
+  const accepted = quote && funded && canAffordDirectiveCost(state.macro.reservesUSD - costUSD,
+    state.macro.treasurySYP, quote.costUSD, quote.costSYP, state.macro.parallelRateSYP) ? quote : empty;
+  for (const bid of accepted.items) {
+    industry.assets.push(asset(bid.order, state.turnNumber, bid.duration, bid.value));
+    if (bid.support) delete state.flags.cementSupportUntil;
   }
   if ((state.flags.cementSupportUntil ?? 0) < state.turnNumber) delete state.flags.cementSupportUntil;
   industry.importedUSD = industry.upkeepUSD = industry.outputUSD = industry.soldUSD = industry.jobs = 0;
-  if (!industry.assets.length && !stock.cement) return { costUSD: 0, costSYP: 0 };
+  const bill = { ...accepted, actions, costUSD: accepted.costUSD + costUSD };
+  if (!industry.assets.length && !stock.cement && !actions.length) return empty;
+  industry.lastOperationsTurn = state.turnNumber;
+  if (!industry.assets.length && !stock.cement) return bill;
   for (const [material, supply] of Object.entries(domestic)) {
     stock[material] = Math.min(36, (stock[material] ?? 0) + supply);
   }
@@ -125,18 +256,34 @@ export function develop(state: GameState, d: TurnDirectives) {
   let importBudget = d.importMaterials === false ? 0 : Math.max(0, Math.min(8e6, Math.floor(state.macro.reservesUSD * .02)));
   const labour = Object.fromEntries(Object.values(state.governorates).map(g => [g.id,
     Math.round(Math.min(g.population * .3, (g.skilledLaborCount + g.population * .015) * workforce))]));
-  for (const a of industry.assets) {
+  let headroom = constructionCapacityUSD(state);
+  // Stable order within each priority band. Do not reorder the permanent
+  // register or the operating plants competing for the same materials.
+  const priority = (a: Asset) => Number(byId.get(a.id) === 'prioritize');
+  const scheduled = actions.length ? [...industry.assets].sort((a, b) => priority(b) - priority(a)) : industry.assets;
+  let admitted = false;
+  for (const a of scheduled) {
     const gov = state.governorates[a.province];
     const type = sectors[a.sector];
     const builder = builders[a.builder];
     const rng = new PRNG(state.seed + state.turnNumber * 137 + a.start * 19 + a.priceUSD);
     if (a.progress < a.duration) {
-      const cement = Math.min(4, stock.cement ?? 0);
+      const action = byId.get(a.id);
+      if (action === 'pause') continue;
+      const accelerated = action === 'accelerate';
+      if (!accelerated) {
+        const load = constructionLoadUSD(a);
+        // Keep the first site moving even when staffing is severely reduced.
+        if (headroom <= 0 || (admitted && load > headroom)) continue;
+        headroom -= load;
+        admitted = true;
+      }
+      const cement = Math.min(accelerated ? 8 : 4, stock.cement ?? 0);
       stock.cement = (stock.cement ?? 0) - cement;
       const risk = (1 - builder.quality) * .5 + state.macro.systemicCorruption / 550 +
         (1 - workforce) * .3 + difficultyRules[state.difficulty ?? 'normal'].delay - cement * .02;
-      if (a.delays < 3 && rng.chance(clamp(risk))) { a.delays++; continue; }
-      a.progress++;
+      if (!accelerated && a.delays < 3 && rng.chance(clamp(risk))) { a.delays++; continue; }
+      a.progress += accelerated ? 2 : 1;
       if (a.progress === a.duration) {
         commissionCapital(gov, a.priceUSD * builder.quality);
         gov.reconstructionScore = Math.min(1, gov.reconstructionScore + type.costM / 2000);
@@ -183,5 +330,5 @@ export function develop(state: GameState, d: TurnDirectives) {
   for (const [product, n] of Object.entries(made)) stock[product] = (stock[product] ?? 0) + n;
   // Existing projects include ordinary cement imports in their bid prices.
   industry.constructionIndex = 1 - Math.min(.18, (stock.cement ?? 0) * .003);
-  return { costUSD: accepted ? quote.costUSD : 0, costSYP: accepted ? quote.costSYP : 0 };
+  return bill;
 }

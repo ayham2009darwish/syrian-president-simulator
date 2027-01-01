@@ -1,6 +1,6 @@
 import { calculateTurnBudget } from './budget';
 import { MAX_TURNS } from './constants';
-import { quoteContract, sectors, type Contract } from './development';
+import { quoteContract, quoteContracts, upsertContract, sectors, type Contract } from './development';
 import { TRADE_CUSTOMS_MAX, TRADE_LEVERAGE_MIN } from './policy';
 import type { previewTurn } from './turn-manager';
 import type { GameState, TurnDirectives } from './types';
@@ -57,7 +57,7 @@ export function advise(subject: Specialty, game: GameState, draft: TurnDirective
   if (subject === 'finance') {
     const balance = summary.treasurySYP.projected;
     const net = audit.grossCapturedSYP - audit.operatingExpendedSYP;
-    const deferred = draft.construction && quoteContract(game, draft.construction);
+    const deferred = quoteContracts(game, draft);
     return {
       subject, title: net < 0 ? 'راجع فجوة التشغيل قبل التوسّع' : 'افصل فائض التشغيل عن التمويل',
       evidence: 'صافي التشغيل بعد الفائدة ' + signed.format(net / 1e9) +
@@ -110,7 +110,7 @@ export function advise(subject: Specialty, game: GameState, draft: TurnDirective
   const order: Contract = { province, sector: areas[subject], builder: 'local' };
   const existing = game.industry?.assets.find(a => a.province === province && a.sector === order.sector && a.progress < a.duration);
   const bid = quoteContract(game, order);
-  const proposed = calculateTurnBudget(game, { ...draft, construction: order });
+  const proposed = calculateTurnBudget(game, upsertContract(draft, order));
   const evidence = game.governorates[province].nameAr + ' · أدنى مؤشر متوقّع في هذا الاختصاص ' +
     figure.format(region[key]) + ' من 100. لا يثبت الترتيب وحده وجود نقص.';
   if (existing || region[key] >= 80 || !bid || game.turnNumber + bid.duration - 1 > MAX_TURNS) {

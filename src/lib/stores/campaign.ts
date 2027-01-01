@@ -1,3 +1,4 @@
+import { carryForward } from '../engine/directives';
 import { validCouncil, type Council } from '../engine/council';
 import { get, writable } from 'svelte/store';
 import { createInitialGameState } from '../engine/baseline';
@@ -97,6 +98,16 @@ export function decodeCampaign(raw: string): Campaign {
       game.failState.failedTurn = final.turn;
       game.failState.failedYear = game.calendarYear - (game.season === 'H1_HARVEST' ? 1 : 0);
     }
+    // Older versions never resumed uncommitted local orders. Preserve the
+    // other fields for archive inspection and leave the source copy intact.
+    data.draft.provincialProjects = [];
+    data.draft.powerBoostGovId = data.draft.deminingPriorityId = null;
+    delete data.draft.construction;
+    delete data.draft.additionalContracts;
+    delete data.draft.additionalPowerGovIds;
+    delete data.draft.additionalDeminingGovIds;
+    delete data.draft.constructionActions;
+    delete data.draft.foodInspection;
     data.engineVersion = RULES_VERSION;
     data.initial = structuredClone(game);
     data.decisions = [];
@@ -117,7 +128,7 @@ export function loadCampaign(storage: StorageLike): Campaign {
   if (old === null) return startCampaign(attachFreshMainRunMeta(createInitialGameState()));
   const game = readGame(parseSave(old), true);
   const draft = readDraft(parseSave(storage.getItem(LEGACY_DRAFT) ?? '{}'), true);
-  return startCampaign(game, draft);
+  return startCampaign(game, carryForward(draft));
 }
 
 export const saveWarning = writable('');
@@ -268,6 +279,7 @@ export function recordDecision(action: Action, next: GameState): void {
     action: structuredClone(action), turn: active.game.turnNumber, pending: next.activeEvents.map(e => e.id),
     treasurySYP: m.treasurySYP, reservesUSD: m.reservesUSD, trust: m.civicTrust, power: m.dailyPowerHours
   });
+  if (action.kind === 'turn') active.draft = carryForward(action.directives);
   active.game = next;
   if (active.council?.reminder && active.council.reminder.due < next.turnNumber) {
     delete active.council.reminder;

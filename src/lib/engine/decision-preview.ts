@@ -1,3 +1,5 @@
+import { setLocalOrder } from './local-orders';
+import { contracts, contractKey, withContracts, withoutConstructionAction } from './development';
 import { BORDER_SWEEP, carryForward, repeatsPoliticalAction } from './directives';
 import { advanceCalendar, getDefaultTurnDirectives, simulateTurnTransitions } from './turn-manager';
 import { MAX_TURNS } from './constants';
@@ -27,8 +29,12 @@ export function withoutDecision(d: TurnDirectives, id: string): TurnDirectives {
     delete decisions[key];
     return {...d,oligarchDecisions:decisions};
   }
-  if (prefix === 'demining') return {...d,deminingPriorityId:null};
-  if (prefix === 'power') return {...d,powerBoostGovId:null};
+  if (prefix === 'demining' || prefix === 'power') return setLocalOrder(d, prefix, key, false);
+  if (prefix === 'works') return withoutConstructionAction(d, key);
+  if (prefix === 'construction') {
+    const orders = contracts(d);
+    return withContracts(d, key ? orders.filter(o => contractKey(o) !== key) : orders.slice(1));
+  }
   if (id === 'terminateDeal' || id === 'partner') return {...d,terminateDeal:false,partner:undefined};
   return {...d,[id]:clean[id as keyof TurnDirectives]};
 }
@@ -36,7 +42,8 @@ export function withoutDecision(d: TurnDirectives, id: string): TurnDirectives {
 export function durationLabel(d: TurnDirectives, id: string) {
   if (id === 'wageBumpPercent' && d.wageRecurring) return 'تراكمي · قابل للإيقاف';
   if (id === 'partner') return 'مشروط · راجع مدّة الاتفاق';
-  if (id === 'construction') return 'عقد نهائي · قيد التنفيذ بعد الاعتماد';
+  if (id.startsWith('works_')) return 'إجراء لهذا الدور · الفسخ نهائي';
+  if (id === 'construction' || id.startsWith('construction_')) return 'عقد نهائي · قيد التنفيذ بعد الاعتماد';
   if (/^(loan_|facility_|mortgage_)/.test(id)) return 'التزام مالي مشروط';
   if (id.startsWith('decree_') && repeatsPoliticalAction(d, id.slice(7))) return 'مستمر · قابل للإلغاء';
   if (id === 'decree_' + BORDER_SWEEP) return 'مرة واحدة · يمكن طلبها مجدداً';

@@ -13,6 +13,7 @@ import {
   REGIONAL_CHAINS,
   DEVELOPMENT_EVENTS,
   RESEARCH_EVENTS,
+  FOOD_EVENTS,
 } from '../src/lib/engine/deck';
 import { drawEventsForTurn, resolveEventOption, validateOptionAvailability } from '../src/lib/engine/events';
 import { createInitialGameState } from '../src/lib/engine/baseline';
@@ -41,6 +42,7 @@ const DECKS: Record<string, readonly unknown[]> = {
   REGIONAL_CHAINS,
   DEVELOPMENT_EVENTS,
   RESEARCH_EVENTS,
+  FOOD_EVENTS,
 };
 for (const [name, deck] of Object.entries(DECKS)) {
   console.log(`  ${name}: ${deck.length}`);
