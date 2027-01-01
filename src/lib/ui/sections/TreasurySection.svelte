@@ -2,6 +2,8 @@
   import { onDestroy, untrack } from 'svelte';
   import { projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
+  import TreasuryBreakdown from '../TreasuryBreakdown.svelte';
+  import BudgetOptions from '../BudgetOptions.svelte';
   import ResultStrip from '../kit/ResultStrip.svelte';
   import SubTabs, { type SubTabItem } from '../kit/SubTabs.svelte';
   import { formatBillion } from '../panels/shared';
@@ -108,6 +110,13 @@
       />
     </div>
   </div>
+
+  {#if tab === 'revenue' || tab === 'spending'}
+    <div class="flex flex-col gap-2 pt-2">
+      <TreasuryBreakdown />
+      <BudgetOptions />
+    </div>
+  {/if}
 
   {#key tab}
     <div class="oc-tab-enter flex flex-col gap-2 pt-2">

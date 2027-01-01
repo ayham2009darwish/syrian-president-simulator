@@ -1,22 +1,11 @@
 <script lang="ts">
-  import { MAX_TURNS } from '../engine/constants';
-  import { CATEGORY_NAMES } from '../engine/ledger';
-  import { treasuryStatement } from '../engine/treasury';
+  import TreasuryBreakdown from './TreasuryBreakdown.svelte';
+  import BudgetOptions from './BudgetOptions.svelte';
   import { OPENING_RECOVERY } from '../engine/governance';
   import { gameStore } from '../stores/game-store';
   import { budgetStore, previewStore } from '../stores/draft-store';
   import { politicalMargin } from '../stores/political-margin';
-  import { formatBillionSYP } from './flow/review-items';
 
-  const trends = {
-    funded: 'رصيد مغطّى', recovered: 'تغطية العجز', new: 'دخول في العجز',
-    growing: 'اتّساع العجز', shrinking: 'تقلّص العجز', unchanged: 'عجز ثابت'
-  };
-  let bill = $derived(treasuryStatement($gameStore.macro.treasurySYP, $previewStore.audit, $previewStore.transactions));
-  let pressure = $derived($previewStore.transactions
-    .filter(row => row.source === 'treasurySYP').sort((a,b) => b.amount - a.amount).slice(0, 2));
-  let loans = $derived($previewStore.transactions.filter(row => row.account === 'reservesUSD' && row.category === 'loan')
-    .reduce((sum, r) => sum + r.balanceAfter - r.balanceBefore, 0));
   let cover = $derived($previewStore.seventhTurn);
   let recovery = $derived($previewStore.audit.politicalRecoveryPC ?? 0);
   let remaining = $derived($budgetStore.remainingPC);
@@ -27,13 +16,6 @@
       decimal.format(value / 1e6) + ' مليون دولار';
   }
 </script>
-
-{#snippet line(label: string, value: number, subtotal = false)}
-  <div class:subtotal>
-    <dt>{label}</dt>
-    <dd><bdi dir="ltr" class="num" class:negative={value < 0}>{formatBillionSYP(value)}</bdi></dd>
-  </div>
-{/snippet}
 
 {#if cover && !$budgetStore.overBudget}
   <section class:warning={!cover.available} aria-label="استحقاق الدور السابع">
@@ -51,31 +33,8 @@
   </section>
 {/if}
 
-<details>
-  <summary>حساب الخزينة · {trends[bill.trend]}</summary>
-  <p>المبالغ بمليار ليرة سورية قبل أزمات الدور التالي.</p>
-  <dl>
-    {@render line('رصيد البداية', bill.opening)}
-    {@render line('إيرادات محصّلة', bill.revenue)}
-    {@render line('تشغيل قبل الفائدة', -bill.operations)}
-    {@render line('صافي التشغيل قبل الفائدة', bill.primary, true)}
-    {@render line('فائدة العجز السابق', -bill.interest)}
-    {@render line('استثمار ومشتريات', -bill.investment)}
-    {@render line('الرصيد دون إصدار نقدي', bill.closing - bill.printing, true)}
-    {@render line('إصدار نقدي', bill.printing)}
-    {@render line('رصيد الإقفال', bill.closing, true)}
-  </dl>
-  {#if bill.once > 0}<p>تتضمن الإيرادات <bdi dir="ltr">{formatBillionSYP(bill.once)}</bdi> مليار ليرة لمرة واحدة.</p>{/if}
-  {#if pressure.length}
-    <strong>أكبر بنود الإنفاق</strong>
-    <dl>{#each pressure as row}{@render line(CATEGORY_NAMES[row.category], row.amount)}{/each}</dl>
-  {/if}
-  {#if $gameStore.turnNumber < MAX_TURNS && bill.nextInterest > 0}
-    <p>إذا بقي العجز كما هو، تبلغ الفائدة في الدور التالي <bdi dir="ltr">{formatBillionSYP(bill.nextInterest)}</bdi> مليار ليرة.</p>
-  {/if}
-  <p>تغيّر الاحتياطي دون حصيلة القروض الجديدة <bdi>{usd($previewStore.summary.reservesUSD.delta - loans)}</bdi>.
-    القروض بالدولار تزيد الاحتياطي. مزاد الدولار يسحب الليرات من السوق ولا يضيفها إلى الخزينة.</p>
-</details>
+<TreasuryBreakdown />
+<BudgetOptions />
 
 <details>
   <summary class:warning={warn}>الرصيد السياسي · {warn ? 'دون الهامش' : decimal.format(remaining) + ' بعد الحجز'}
@@ -102,10 +61,6 @@
   summary { min-height:44px; cursor:pointer; padding-block:11px; font-weight:700; color:var(--c-text); }
   .warning, strong { color:var(--c-accent); }
   p { margin-bottom:9px; }
-  dl { margin-bottom:10px; }
-  dl div, label { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px; padding-block:4px; }
-  dd { font-weight:700; color:var(--c-text); }
-  .subtotal { border-top:1px solid var(--c-line); font-weight:700; }
-  .negative { color:var(--c-neg); }
+  label { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px; padding-block:4px; }
   select { min-height:44px; background:var(--c-panel); padding-inline:10px; color:var(--c-text); border:1px solid var(--c-line); }
 </style>

@@ -339,11 +339,11 @@
           {#if !hasAnyActions}
             <div class="border border-[var(--c-line)] bg-[var(--c-panel)] px-3.5 py-3 text-start">
               <p class="font-medium leading-[1.55] text-[var(--c-muted)] {isDesktop ? 'text-[var(--flow-fs-sm)]' : 'text-[12.5px]'}">
-                لا توجد قرارات معدّلة. تسري السياسات الحالية لهذا الدور.
+                لم تعدّل أي قرار. تستمر الجباية وتُدفع الرواتب ونفقات الوزارات والدعم وفق السياسات الحالية.
               </p>
               {#if $gameStore.turnNumber === 1}
                 <p class="mt-1 text-[12.5px] leading-relaxed text-[var(--c-text-2)]">
-                  تظهر «مقارنة الأثر» بعد تعديل قرار. جرّب تحريك ضريبة أرباح الشركات خطوة واحدة، ثم افتح «إنهاء الدور» وقارن الأثر. يمكنك إلغاء التعديل بعلامة × قبل التأكيد.
+                  جرّب تغيير ضريبة الشركات ثم افتح «إنهاء الدور» لمقارنة الأثر. يمكنك إلغاء التعديل بعلامة ×.
                 </p>
                 <button type="button" class="kit-btn sec mt-2 min-h-11 w-full text-sm" onclick={tryRevenueEdit}>
                   تجربة تعديل في الإيرادات
