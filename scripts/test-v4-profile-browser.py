@@ -51,7 +51,43 @@ def exercise(page):
     expect(paths).to_have_count(14, timeout=30_000)
     page.evaluate('document.fonts.ready')
     layer = page.get_by_label('طبقات التنمية', exact=True)
-    layer.select_option('health')
+    modal = page.get_by_role('dialog', name='طبقات التنمية الإقليمية')
+    expect(page.locator('.map-prov-name')).to_have_count(14)
+    layer.focus()
+    page.keyboard.press('ArrowDown')
+    expect(modal).to_be_visible()
+    expect(modal.locator('[data-layer-id]')).to_have_count(18)
+    expect(modal.locator('[data-layer-id="recovery"]')).to_be_focused()
+    page.keyboard.press('ArrowLeft')
+    expect(modal.locator('[data-layer-id="health"]')).to_be_focused()
+    capture(page, 'layers')
+    page.keyboard.press('Enter')
+    expect(layer).to_be_focused()
+    expect(layer).to_have_attribute('data-active-layer', 'health')
+    layer.tap()
+    expect(modal.locator('[data-layer-id="health"]')).to_be_focused()
+    page.keyboard.press('End')
+    page.keyboard.press('Escape')
+    expect(layer).to_be_focused()
+    expect(layer).to_have_attribute('data-active-layer', 'health')
+    for w,h in [(320,640),(393,864),(412,915),(430,932),(852,393)]:
+        page.set_viewport_size(dict(width=w, height=h))
+        layer.tap()
+        assert modal.evaluate("""d=>d.getBoundingClientRect().height <= innerHeight &&
+          [...d.querySelectorAll('button')].every(b=>b.scrollWidth <= b.clientWidth+1)""")
+        modal.locator('[data-layer-id="health"]').tap()
+        page.wait_for_function(aligned)
+        if w < h:
+            assert page.evaluate("""() => {
+              const labels = [...document.querySelectorAll('.map-prov-name')];
+              const boxes = [...document.querySelectorAll('.map-prov-name,.map-badge')];
+              return labels.length >= 8 && labels.every(e=>boxes.every(other=>{
+                const a=e.getBoundingClientRect(), b=other.getBoundingClientRect();
+                return e===other || a.top >= b.bottom-1 || a.bottom <= b.top+1 ||
+                       a.left >= b.right-1 || a.right <= b.left+1;
+              }));
+            }"""), (w, h)
+    page.set_viewport_size(dict(width=393, height=864))
     page.wait_for_function(aligned)
     capture(page, 'map')
     paths.first.focus()
@@ -65,7 +101,7 @@ def exercise(page):
     page.keyboard.press('Escape')
     expect(chooser).to_have_count(0)
     page.reload(timeout=60_000)
-    expect(layer).to_have_value('health', timeout=30_000)
+    expect(layer).to_have_attribute('data-active-layer', 'health', timeout=30_000)
     expect(target).to_have_attribute('aria-pressed', 'true')
     expect(chooser).to_have_count(0)
     page.locator(f'.map-badge[data-gov-id="{selected}"]').tap()

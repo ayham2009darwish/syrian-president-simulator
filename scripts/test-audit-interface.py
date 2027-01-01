@@ -109,7 +109,8 @@ def check_title(browser, width, height):
 
 def check_layout(browser):
     p = page_at(browser, 568, 320)
-    p.locator('[aria-label="طبقات التنمية"]').select_option('people')
+    p.get_by_role('button', name='طبقات التنمية', exact=True).click()
+    p.locator('[data-layer-id="people"]').click()
     for w, h in [(568, 320), (320, 256), (320, 568), (375, 667), (812, 375), (1440, 900)]:
         p.set_viewport_size(dict(width=w, height=h))
         p.wait_for_function("""() => {

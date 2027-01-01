@@ -96,32 +96,32 @@ async function run() {
     assert(mapStats.count === 14, `Expected 14 governorate SVG paths, got ${mapStats.count}`);
     assert(mapStats.distinctFills >= 4, `Expected varied province fills across map, got ${mapStats.distinctFills}`);
 
-    await evalCode(`document.querySelector('select[aria-label="طبقات التنمية"]').focus()`);
+    await evalCode(`document.querySelector('button[aria-label="طبقات التنمية"]').focus()`);
     for (const type of ['keyDown', 'keyUp']) {
       await sendCommand('Input.dispatchKeyEvent', {
         type, key:'ArrowDown', code:'ArrowDown', windowsVirtualKeyCode:40, nativeVirtualKeyCode:40
       });
     }
-    const selected = await evalCode(`document.activeElement?.value`);
-    assert(selected === 'recovery', 'ArrowDown must select a layer without moving focus into the map');
+    const selected = await evalCode(`document.activeElement?.dataset.layerId`);
+    assert(selected === 'recovery', 'ArrowDown must open the chooser and focus the first layer');
     console.log('Keyboard layer selection passed.');
 
     // Cycle the regional layers, then verify the four primary buttons switch back.
     const layers = await evalCode(`(async () => {
-      const menu = document.querySelector('select[aria-label="طبقات التنمية"]');
+      const menu = document.querySelector('button[aria-label="طبقات التنمية"]');
       const checked = [];
-      for (const option of Array.from(menu.options).filter(o => o.value)) {
-        menu.value = option.value;
-        menu.dispatchEvent(new Event('change', { bubbles: true }));
+      for (const option of document.querySelectorAll('button[data-layer-id]')) {
+        if (!option.closest('dialog').open) menu.click();
+        option.click();
         await new Promise(requestAnimationFrame);
-        const label = option.textContent.trim();
+        const label = option.getAttribute('aria-label');
         const legend = document.querySelector('[aria-label^="مفتاح طبقة"]');
         const paths = Array.from(document.querySelectorAll('path[data-gov-id]'));
         if (legend?.getAttribute('aria-label') !== 'مفتاح طبقة ' + label ||
             paths.length !== 14 || !paths.every(p => p.getAttribute('aria-label')?.includes(label))) {
           throw new Error('Regional map failed to update: ' + label);
         }
-        checked.push(option.value);
+        checked.push(option.dataset.layerId);
       }
       return checked;
     })()`);

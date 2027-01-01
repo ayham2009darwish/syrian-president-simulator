@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { readMapView, rememberMapView } from './map-view';
-  import { layerLabel, regionalLayers, regionalMap } from './region-layers';
+  import { regionalMap } from './region-layers';
+  import RegionalLayers from './RegionalLayers.svelte';
   import { gameStore } from '../../stores/game-store';
   import { projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
@@ -546,7 +547,7 @@
     return { badgeH, badgeMinW, badgeFs, badgeSmallFs, badgePadX, nameFs, nameH };
   });
 
-  const DESKTOP_LABEL_PRIORITY: Record<string, number> = {
+  const LABEL_PRIORITY: Record<string, number> = {
     damascus: 14,
     aleppo: 13,
     homs: 12,
@@ -579,6 +580,7 @@
     nameAr: string;
     labelDx: number;
     labelAbove: boolean;
+    paired: boolean;
     badgeRect: RectBox;
     anchorX: number;
     anchorY: number;
@@ -601,6 +603,11 @@
     const labelMinX = (layout === 'phone-l' ? landscapeSheetLeft : 0) + 8;
     const labelMaxX = boxW - (layout === 'phone-l' ? landscapeSheetRight : 0) - 8;
 
+    // In a tall, uncropped portrait view use the spare vertical room to keep
+    // names joined to values. Place the whole pair, then draw the leader to
+    // the value. On short screens fall back to fitting labels individually.
+    const pairNames = isPortrait && !isProvinceSheetOpen && !isFocused &&
+      effectiveBottom - effectiveTop >= 350 && boxW >= 310;
     const raw = SYRIA_2D_GOVERNORATES.map((gov) => {
       const node = $gameStore.governorates[gov.id];
       const baseX = offsetX + gov.center[0] * baseScale;
@@ -615,7 +622,7 @@
         ? !isFocusedGov
         : Boolean(selectedId && !isSelected);
       const isHovered = !focusedGovId && hoveredId === gov.id;
-      const nameAr = node?.nameAr ?? gov.nameAr;
+      const nameAr = pairNames && gov.id === 'damascus' ? gov.nameAr : node?.nameAr ?? gov.nameAr;
 
       const bH = mMetrics ? mMetrics.badgeH : 24;
       const bMinW = mMetrics ? mMetrics.badgeMinW : 27;
@@ -629,13 +636,16 @@
         (anchorX < labelMinX || anchorX > labelMaxX || anchorY < effectiveTop || anchorY > effectiveBottom);
       const canPlace = !isFocused && !outsideCrop &&
         effectiveBottom - effectiveTop >= bH && labelMaxX - labelMinX >= estBadgeW;
-      const badgeRect = canPlace
-        ? placeBadge(anchorX, anchorY, estBadgeW, bH, {
+      const pairedHeight = pairNames ? 20 : 0;
+      const pairWidth = pairNames ? Math.max(estBadgeW, Math.ceil(nameAr.length * 6.8 + 14)) : estBadgeW;
+      const placed = canPlace
+        ? placeBadge(anchorX, anchorY + pairedHeight / 2, pairWidth, bH + pairedHeight, {
             left: labelMinX, right: labelMaxX, top: effectiveTop, bottom: effectiveBottom,
           }, occupied)
         : { left: anchorX - estBadgeW / 2, right: anchorX + estBadgeW / 2,
             top: anchorY - bH / 2, bottom: anchorY + bH / 2 };
-      if (!outsideCrop) occupied.push(badgeRect);
+      if (!outsideCrop) occupied.push(placed);
+      const badgeRect = { ...placed, bottom: placed.bottom - pairedHeight };
       const x = (badgeRect.left + badgeRect.right) / 2;
       const y = (badgeRect.top + badgeRect.bottom) / 2;
 
@@ -665,10 +675,11 @@
         isFocusedGov,
         isDimmed,
         isHovered,
-        showName: isSelected || isFocusedGov || isHovered,
+        showName: pairNames || isSelected || isFocusedGov || isHovered,
         nameAr,
-        labelDx,
-        labelAbove,
+        labelDx: pairNames ? 0 : labelDx,
+        labelAbove: !pairNames && labelAbove,
+        paired: pairNames,
         badgeRect,
         estLabelW,
         estLabelH,
@@ -677,7 +688,10 @@
       };
     }).filter(item => !item.outsideCrop);
 
-    // On phones only the active labels compete for space around the badges.
+    if (pairNames) return raw;
+
+    // Reuse the collision checks on the full portrait map. Keep a cropped
+    // dossier, landscape phone or event focus clear of secondary labels.
     const vGap = Math.round((mMetrics?.badgeH ?? 24) / 2 + 4);
     const isRtl =
       stageEl && typeof getComputedStyle === 'function'
@@ -735,15 +749,15 @@
       !occupiedLabels.some((o) => rectsOverlap(r, o, 3));
 
     const order = raw
-      .filter(item => layout === 'desktop' || item.showName)
+      .filter(item => layout === 'desktop' || (isPortrait && !isProvinceSheetOpen && !isFocused) || item.showName)
       .map((item, idx) => ({ item, idx }))
       .sort((a, b) => {
         const aForced = a.item.isFocusedGov || a.item.isSelected || a.item.isHovered ? 1 : 0;
         const bForced = b.item.isFocusedGov || b.item.isSelected || b.item.isHovered ? 1 : 0;
         if (aForced !== bForced) return bForced - aForced;
         return (
-          (DESKTOP_LABEL_PRIORITY[b.item.gov.id] ?? 0) -
-          (DESKTOP_LABEL_PRIORITY[a.item.gov.id] ?? 0)
+          (LABEL_PRIORITY[b.item.gov.id] ?? 0) -
+          (LABEL_PRIORITY[a.item.gov.id] ?? 0)
         );
       });
 
@@ -765,10 +779,9 @@
         item.labelDx = chosen.dx;
         item.labelAbove = chosen.above;
         occupiedLabels.push(chosen.rect);
-      } else if (forced && !(isPhone && isProvinceSheetOpen)) {
-        // A phone dossier already displays the name in its pinned header.
-        // Leave the map values unobstructed when a second label cannot fit.
-        // Without a dossier, choose the in-bounds slot with least badge overlap.
+      } else if (forced && !isPhone) {
+        // On desktop, keep the active label in bounds with minimal overlap.
+        // On phones, prioritise values. The dossier repeats the selected name.
         const inBounds = candidates.filter((c) => fitsInPlayfield(c.rect));
         const pool = inBounds.length > 0 ? inBounds : candidates;
         let best = pool[0];
@@ -1069,8 +1082,8 @@
 
   function onKeydown(event: KeyboardEvent): void {
     // Layer inputs own their keys. Arrows on the focused map still move
-    // between provinces, but must never override native select navigation.
-    if (isFocused || event.defaultPrevented || event.target instanceof HTMLSelectElement || event.target instanceof HTMLButtonElement) return;
+    // between provinces, but must never override layer navigation.
+    if (isFocused || event.defaultPrevented || (event.target instanceof Element && event.target.closest('button, dialog'))) return;
     const ids = SYRIA_2D_GOVERNORATES.map((g) => g.id);
     if (event.key === 'Escape') {
       hoveredId = null;
@@ -1410,8 +1423,10 @@
             </span>
             {#if marker.showName}
               <span
+                data-gov-id={marker.gov.id}
+                class:paired={marker.paired}
                 class="map-prov-name {marker.isSelected ? 'is-selected' : ''} {marker.isFocusedGov ? 'is-focused' : ''}"
-                style="left:0;{marker.labelAbove ? 'bottom:calc(var(--map-badge-h, 23px) / 2 + 4px);' : 'top:calc(var(--map-badge-h, 23px) / 2 + 4px);'}transform:translateX(calc(-50% + {marker.labelDx}px));"
+                style="left:0;{marker.labelAbove ? 'bottom:calc(var(--map-badge-h, 24px) / 2 + var(--map-name-gap, 4px));' : 'top:calc(var(--map-badge-h, 24px) / 2 + var(--map-name-gap, 4px));'}transform:translateX(calc(-50% + {marker.labelDx}px));"
               >{marker.nameAr}</span>
             {/if}
           </div>
@@ -1451,13 +1466,10 @@
           <span class="whitespace-nowrap">{item.labelAr}</span>
         </button>
       {/each}
-      <select aria-label="طبقات التنمية" bind:value={metric}
-        class="min-w-0 w-full truncate border-s border-[var(--c-line)] px-1 text-[12px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] {regional ? 'bg-[var(--c-accent)] text-[var(--c-ink)]' : 'bg-[var(--c-panel)] text-[var(--c-text)]'}">
-        <option value="">المزيد</option>
-        {#each regionalLayers as item}
-          <option value={item.id}>{layerLabel(item, $gameStore)}</option>
-        {/each}
-      </select>
+      <RegionalLayers {metric} onselect={id => {
+        if (metric !== id) triggerFx('select');
+        metric = id;
+      }} />
     </div>
   </div>
 
@@ -1684,7 +1696,12 @@
     font-size: var(--map-name-fs, 11px);
     font-weight: 700;
     line-height: 1.35;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .map-prov-name.paired {
+    --map-name-gap: 0px;
+    padding-inline: 3px;
   }
   .map-prov-name.is-selected {
     border-color: var(--c-accent);
