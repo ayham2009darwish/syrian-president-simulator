@@ -112,6 +112,7 @@ export const OPTION_LOCATIONS: Record<string, OptionLocation> = {
   REPUDIATE_PARIS: { section: 'emergency' },
 
   // الحكم › المراسيم (decrees.decrees)
+  foodInspection: { section: 'decrees', subTab: 'decrees' },
   ANTI_CORRUPTION_COMMISSION: { section: 'decrees', subTab: 'decrees' },
   PROPERTY_RESTITUTION_PORTAL: { section: 'decrees', subTab: 'decrees' },
   SMUGGLING_BORDER_SWEEP: { section: 'decrees', subTab: 'decrees' },
@@ -155,6 +156,7 @@ export const TREASURY_SUBTAB_KEYS: Record<TreasuryTab, string[]> = {
 
 export const GOVERNANCE_SUBTAB_KEYS: Record<GovernanceTab, string[]> = {
   decrees: [
+    'foodInspection',
     'ANTI_CORRUPTION_COMMISSION',
     'PROPERTY_RESTITUTION_PORTAL',
     'SMUGGLING_BORDER_SWEEP',

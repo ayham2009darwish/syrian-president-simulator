@@ -1,6 +1,7 @@
 import { getFacilityDef } from '../../engine/facilities';
 import { ALL_EVENTS } from '../../engine/deck';
-import { sectors } from '../../engine/development';
+import { localIds } from '../../engine/local-orders';
+import { contracts, sectors } from '../../engine/development';
 import type { Observation } from '../../engine/economy';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
 import type { TurnDirectives } from '../../engine/types';
@@ -9,7 +10,7 @@ import { shortDecreeTitle } from '../decrees/decree-meta';
 import { valueText } from './dashboard';
 
 const labels: Record<string, string> = {
-  construction: 'البناء', partner: 'الاتفاقيات', wageBumpPercent: 'الأجور',
+  foodInspection: 'رقابة الأغذية', constructionActions: 'إدارة المشاريع', construction: 'البناء', partner: 'الاتفاقيات', wageBumpPercent: 'الأجور',
   moneyPrintingSYP: 'الإصدار النقدي', workforceStrategy: 'القوى العاملة',
   provincialProjects: 'مشاريع محلية', deminingPriorityId: 'إزالة الألغام',
   powerBoostGovId: 'تعزيز التغذية', credit: 'الائتمان', gridCapExUSD: 'الشبكة', taxes: 'الضرائب',
@@ -36,14 +37,16 @@ function directives(d: TurnDirectives, name: (id: string) => string, game: Campa
       SETTLEMENT_80_20: 'تسوية', NATIONALIZE_SOE: 'تأميم', FOREIGN_LIQUIDATION: 'تصفية خارجية',
     }[decision]);
   }
-  if (d.construction) notes.push(sectors[d.construction.sector]?.name + ' · ' + name(d.construction.province));
+  for (const order of contracts(d)) notes.push(sectors[order.sector]?.name + ' · ' + name(order.province));
+  if (d.foodInspection) notes.push('رقابة الأغذية · ' + name(d.foodInspection.province));
+  if (d.constructionActions) notes.push('إدارة المشاريع · ' + Object.keys(d.constructionActions).length);
   if (d.partner) notes.push((d.terminateDeal ? 'إنهاء الاتفاق مع ' : 'التعاون مع ') + partners[d.partner]);
   if (d.credit) notes.push('ائتمان · ' + creditNames[d.credit]);
   if (d.wageBumpPercent) notes.push('زيادة الأجور ' + d.wageBumpPercent + '%');
   if (d.moneyPrintingSYP) notes.push('إصدار نقدي ' + valueText(d.moneyPrintingSYP, true) + ' ل.س');
   if (d.dollarAuctionUSD) notes.push('مزاد ' + valueText(d.dollarAuctionUSD, true) + ' دولار');
-  if (d.deminingPriorityId) notes.push('إزالة الألغام · ' + name(d.deminingPriorityId));
-  if (d.powerBoostGovId) notes.push('تعزيز التغذية · ' + name(d.powerBoostGovId));
+  for (const id of localIds(d, 'demining')) notes.push('إزالة الألغام · ' + name(id));
+  for (const id of localIds(d, 'power')) notes.push('تعزيز التغذية · ' + name(id));
   for (const id of d.provincialProjects) {
     const project = Object.values(game.governorates).find(g => g.strategicProject.id === id);
     notes.push('مشروع · ' + (project?.strategicProject.titleAr ?? 'مشروع محلي'));

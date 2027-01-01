@@ -47,9 +47,13 @@ export const regionalLayers = [
   layer('water','المياه','%',percent,region('water')),
   layer('homes','المساكن','ألف مسكن',[50,150,300],region('housing',1000)),
   layer('roads','الربط الطرقي','%',percent,region('roads')),
-  layer('pollution','الضرر البيئي','%',percent,(g,s)=>s.economy ? 100-s.economy.regions[g.id].environment : undefined,true),
+  layer('pollution','الضرر البيئي','%',percent,(g,s)=>s.economy?.regions[g.id] ? 100-s.economy.regions[g.id].environment : undefined,true),
   layer('satisfaction','الرضا العام','%',percent,region('satisfaction')),
 ];
+export function layerLabel(item: typeof regionalLayers[number], game: GameState) {
+  return item.id === 'health' && !game.economy ? 'المشافي العاملة' : item.labelAr;
+}
+
 export function regionalMap(id: string, game: GameState) {
   const item = regionalLayers.find(l=>l.id===id);
   if (!item) return;
@@ -63,5 +67,5 @@ export function regionalMap(id: string, game: GameState) {
   });
   const ready = values.some(([,v])=>v.badge.value !== '—');
   const legend = ready ? item.legend : [{label:'يتاح بعد إقفال أول دور', color:'var(--c-panel)'}];
-  return { ...item, legend, byId:Object.fromEntries(values) };
+  return { ...item, labelAr: layerLabel(item, game), legend, byId:Object.fromEntries(values) };
 }

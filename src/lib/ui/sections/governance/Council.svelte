@@ -112,7 +112,7 @@
       {#if opinions.length === 2 && opinions.every(o => o.order)}
         <p class="notice">يتنافس المقترحان على عقد التنمية الوحيد لهذا الدور. قارن كلفة كل منهما قبل الاختيار.</p>
       {:else if opinions.some(o => o.order) && $draftStore.construction}
-        <p class="notice">هناك عقد في المسودة. راجع البديل قبل أي استبدال.</p>
+        <p class="notice">يمكن جمع عقود مختلفة في المسودة. راجع كلفة العقود معاً قبل الاعتماد.</p>
       {/if}
       {#each opinions as opinion}
         <article>

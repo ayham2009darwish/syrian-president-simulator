@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { specializations } from '../../engine/demography';
-  import { regionalLayers } from '../map/region-layers';
+  import RegionalProfile from '../map/RegionalProfile.svelte';
+  import { localIds } from '../../engine/local-orders';
   import { LOCAL_GRID } from '../../engine/energy';
   import { projectEffects } from './project-effects';
   import { flip } from 'svelte/animate';
   import { gameStore } from '../../stores/game-store';
   import { signedSouthernAccord } from '../../engine/southern-accord';
-  import { draftStore, budgetStore, calculateTurnBudget, projectedTurnStore } from '../../stores/draft-store';
+  import { draftStore, budgetStore, projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
   import { quoteDemining } from '../../engine/spatial';
   import type { TurnDirectives } from '../../engine/types';
@@ -86,28 +86,14 @@
   }
 
   // ── Action states, affordability & locks (identical to original logic) ─────
-  let isSelectedForDemining = $derived($draftStore.deminingPriorityId === selectedId);
+  let isSelectedForDemining = $derived(localIds($draftStore, 'demining').includes(selectedId));
   let clearance = $derived(node ? quoteDemining(node, $draftStore.provincialProjects) : null);
   let canDeployDemining = $derived(Boolean(clearance?.clearedPercent));
-  let priority = $derived($gameStore.governorates[$draftStore.deminingPriorityId ?? '']);
-  // A replacement releases the previous commitment before checking affordability.
-  let clearanceBudget = $derived(priority
-    ? calculateTurnBudget($gameStore, { ...$draftStore, deminingPriorityId: null })
-    : $budgetStore);
-  let canAffordDemining = $derived(
-    clearance && clearanceBudget.canAffordWithFxCoverage(clearance.costUSD, clearance.costSYP)
-  );
-  let isDeminingCoveredByFX = $derived(
-    clearance && clearanceBudget.isCoveredByFX(clearance.costUSD, clearance.costSYP)
-  );
-
-  let isSelectedForPowerBoost = $derived($draftStore.powerBoostGovId === selectedId);
-  let otherGrid = $derived($gameStore.governorates[$draftStore.powerBoostGovId ?? '']);
-  let gridBudget = $derived(otherGrid
-    ? calculateTurnBudget($gameStore, { ...$draftStore, powerBoostGovId: null })
-    : $budgetStore);
-  let canAffordPowerBoost = $derived(gridBudget.canAffordWithFxCoverage(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
-  let isPowerBoostCoveredByFX = $derived(gridBudget.isCoveredByFX(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
+  let canAffordDemining = $derived(clearance && $budgetStore.canAffordWithFxCoverage(clearance.costUSD, clearance.costSYP));
+  let isDeminingCoveredByFX = $derived(clearance && $budgetStore.isCoveredByFX(clearance.costUSD, clearance.costSYP));
+  let isSelectedForPowerBoost = $derived(localIds($draftStore, 'power').includes(selectedId));
+  let canAffordPowerBoost = $derived($budgetStore.canAffordWithFxCoverage(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
+  let isPowerBoostCoveredByFX = $derived($budgetStore.isCoveredByFX(LOCAL_GRID.costUSD, LOCAL_GRID.costSYP));
 
   let demBlocked = $derived(canDeployDemining && !isSelectedForDemining && !canAffordDemining);
   let powerBlocked = $derived(!isSelectedForPowerBoost && !canAffordPowerBoost);
@@ -116,7 +102,7 @@
     clearance ? (isSelectedForDemining ? clearance.remainingPct : clearance.openingPct) : 0
   );
   let powerHrs = $derived($projectedTurnStore.provincialPowerHours[selectedId] ?? 0);
-  let relief = $derived(isSelectedForPowerBoost ? $projectedTurnStore.energy.reliefHours
+  let relief = $derived(isSelectedForPowerBoost ? ($projectedTurnStore.energy.reliefByProvince?.[selectedId] ?? 0)
     : Math.min(LOCAL_GRID.reliefHours, Number((24 - powerHrs).toFixed(1))));
 
   let tier = $derived(tierDisplay(node?.tier));
@@ -393,20 +379,7 @@
 
     <!-- 2. RULED 4-FIGURE METERS STRIP (unrest, electricity, damage %, mines %) -->
     <Meters items={meterItems} columns={4} flush />
-    <details class="mt-2 border border-[var(--c-line)] bg-[var(--c-panel)] text-[13px]">
-      <summary class="cursor-pointer py-3 px-3 font-bold text-[var(--c-text)]">التنمية في {node.nameAr}</summary>
-      <p class="px-3 pb-2 text-[var(--c-muted)]">التخصص الابتدائي · {specializations[node.id]?.[0]}</p>
-      <dl class="px-3 pb-2">
-        {#each regionalLayers as item}
-          {@const value = item.read(node,$gameStore)}
-          <div class="flex flex-wrap justify-between gap-1 border-t border-[var(--c-line)] py-2">
-            <dt class="text-[var(--c-text-2)]">{item.labelAr}</dt>
-            <dd class="num font-bold">{#if value != null}<bdi dir="ltr">{value.toLocaleString('en-US',{maximumFractionDigits:1})}</bdi> {item.unit}{:else}—{/if}</dd>
-          </div>
-        {/each}
-      </dl>
-      {#if !$gameStore.economy}<p class="px-3 pb-3 text-[var(--c-muted)]">تظهر المؤشرات الاقتصادية بعد إقفال الدور الأول.</p>{/if}
-    </details>
+    <RegionalProfile {node} />
 
     <div class="flex flex-col gap-2 pt-2">
     <!-- 3. RELATED / AVAILABLE ACTIONS FIRST, THEN UNRELATED / LOCKED ACTIONS -->
@@ -425,7 +398,6 @@
             <div class="pd-project-row flex flex-col">
               <ActionRow
                 title={node.strategicProject.titleAr}
-                description={`الأثر المستهدف قبل احتساب القيود — ${node.strategicProject.effectDescriptionAr}`}
                 cost={projectGrantOffsetUSD > 0
                   ? `-$${projectNetUSD / 1_000_000}M`
                   : `-$${node.strategicProject.costUSD / 1_000_000}M`}
@@ -489,6 +461,9 @@
                   <p class="text-[12px] leading-[1.45] text-[var(--c-text-2)]">
                     {node.strategicProject.solutionDescriptionAr}
                   </p>
+                  <p class="text-[13px] leading-relaxed">
+                    الأثر المستهدف قبل احتساب القيود · {node.strategicProject.effectDescriptionAr}
+                  </p>
                   <p class="text-xs leading-relaxed">
                     مقارنة نهاية الدور مع ثبات بقية القرارات. قد يتغير الأثر بفعل التمويل والقيود المحلية.
                   </p>
@@ -516,19 +491,17 @@
           {:else if row.item.key === 'demining' && clearance}
             <ActionRow
               title="أولوية إزالة الألغام"
-              description={priority
-                ? `سيُنقل مخصّص هذا الدور من ${priority.nameAr} إلى ${node.nameAr}`
-                : 'محافظة واحدة في الدور · الكلفة بحسب التلوث المتبقي بعد المشروع'}
+              description="طلب مستقل لكل محافظة · الكلفة بحسب التلوث المتبقي بعد المشروع"
               cost={`-$${clearance.costUSD / 1e6}M`}
               costTone="neg"
-              buttonLabel={priority ? 'استبدال' : 'تفعيل'}
+              buttonLabel="تفعيل"
               locked={demBlocked}
               lockReason="المخصّصات المتبقية غير كافية"
               dimmed={!row.related}
               onclick={() => {
                 if (selectedId && canAffordDemining) {
                   fx('confirm');
-                  draftStore.setField('deminingPriorityId', selectedId);
+                  draftStore.setLocalOrder('demining', selectedId, true);
                 } else {
                   fx('error');
                 }
@@ -547,19 +520,17 @@
           {:else if row.item.key === 'power'}
             <ActionRow
               title="تطوير شبكة الكهرباء المحلية"
-              description={otherGrid
-                ? `سيُنقل مخصّص هذا الدور من ${otherGrid.nameAr} إلى ${node.nameAr}`
-                : 'محولات وخطوط جديدة حتى مع اكتمال التغذية · إغاثة مؤقتة عند العجز فقط'}
+              description="محولات وخطوط جديدة · إغاثة مؤقتة عند العجز فقط"
               cost="-$10M"
               costTone="neg"
-              buttonLabel={otherGrid ? 'استبدال' : 'تفعيل'}
+              buttonLabel="تفعيل"
               locked={powerBlocked}
               lockReason="ميزانية غير كافية ($10M / 3.0B SP)"
               dimmed={!row.related}
               onclick={() => {
                 if (selectedId && canAffordPowerBoost) {
                   fx('confirm');
-                  draftStore.setField('powerBoostGovId', selectedId);
+                  draftStore.setLocalOrder('power', selectedId, true);
                 } else {
                   fx('error');
                 }
@@ -670,7 +641,7 @@
             title={clearance.clearedPercent ? `أولوية إزالة الألغام · ${node.nameAr}` : 'يغطي المشروع كامل التلوث · لا كلفة إضافية'}
             cost={`-$${clearance.costUSD / 1e6}M · -${clearance.costSYP / 1e9}B`}
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('demining'))}
-            onremove={() => draftStore.setField('deminingPriorityId', null)}
+            onremove={() => draftStore.setLocalOrder('demining', selectedId, false)}
           />
         {/if}
 
@@ -679,7 +650,7 @@
             title={`تطوير الشبكة المحلية · ${relief > 0 ? `إغاثة ${relief} س لهذا الدور` : "تغذية كاملة"}`}
             cost="-$10M · -3.0B"
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('power'))}
-            onremove={() => draftStore.setField('powerBoostGovId', null)}
+            onremove={() => draftStore.setLocalOrder('power', selectedId, false)}
           />
         {/if}
       </div>
@@ -806,12 +777,5 @@
   }
   .south-stance :global(.seg > button:nth-child(3)) {
     border-inline-start: 0;
-  }
-  .pd-project-row :global(.act-body small) {
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 </style>

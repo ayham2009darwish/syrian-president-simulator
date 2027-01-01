@@ -2,7 +2,9 @@ import { activeFacilityLocks } from '../../engine/facilities';
 import { FINANCING_COST } from '../../engine/financing';
 import { hearingTerms, MARTIAL_LAW, POLITICAL_COST } from '../../engine/governance';
 import { hearingCredit, martialSummary, oppositionDecree } from '../panels/shared';
-import { builders, quoteContract, sectors } from '../../engine/development';
+import { localIds } from '../../engine/local-orders';
+import { quoteFoodInspection } from '../../engine/food-safety';
+import { builders, contractKey, quoteContracts, quoteConstructionActions, sectors } from '../../engine/development';
 import { allowances, creditNames, partners, taxLabels } from '../../engine/policy';
 import { number, setTrade, taxKeys, tradeAction, tradeWarning, usd } from '../sections/treasury/development-view';
 import { reforms } from '../../engine/workforce';
@@ -306,18 +308,37 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     });
   }
 
-  const order = draft.construction;
-  const quote = quoteContract(game, order);
-  if (quote && order) {
+  const bids = quoteContracts(game, draft)?.items ?? [];
+  for (const quote of bids) {
+    const { order } = quote;
+    const id = bids.length === 1 ? 'construction' : 'construction_' + contractKey(order);
     taxItems.push({
-      id: 'construction', section: 'tax',
+      id, section: 'tax',
       title: `${sectors[order.sector].name} · ${game.governorates[order.province].nameAr}`,
       costText: budget.constructionFunded ? `−${usd(quote.costUSD)}` : 'لن يبدأ العقد', costTone: 'neg',
-      note: `${builders[order.builder].name} · أثر العرض على الفساد +${number(budget.bidCorruption)} نقطة. ` +
+      note: `${builders[order.builder].name} · أثر ${bids.length === 1 ? 'العرض' : 'جميع العروض'} على الفساد +${number(budget.bidCorruption)} نقطة. ` +
         (budget.constructionFunded ? `${number(quote.costSYP / 1e9)} مليار ل.س عند البدء فقط`
           : 'التمويل غير متاح عند التعاقد. لا تُدفع قيمة العقد ويبقى أثر العرض.'),
       onJump: () => jumpToOption('construction', 'tax'),
-      onCancel: () => draftStore.setField('construction', undefined),
+      onCancel: () => draftStore.removeOrder(id),
+    });
+  }
+  for (const item of quoteConstructionActions(game, draft)?.items ?? []) {
+    const id = 'works_' + item.id;
+    taxItems.push({
+      id, section: 'tax', title: item.title,
+      costText: item.costUSD ? '−' + usd(item.costUSD) : 'دون رسم', costTone: item.costUSD ? 'neg' : 'muted',
+      onJump: () => jumpToOption('maintainAssets', 'tax'), onCancel: () => draftStore.removeOrder(id),
+    });
+  }
+  if (draft.foodInspection) {
+    const inspection = quoteFoodInspection(game, draft.foodInspection);
+    governanceItems.push({
+      id: 'foodInspection', section: 'decrees',
+      title: inspection?.title ?? 'تعذّر تنفيذ جولة الرقابة الغذائية',
+      costText: inspection ? '−' + number(inspection.costSYP / 1e6) + ' مليون ل.س' : 'راجع القرار',
+      costTone: 'neg', onJump: () => jumpToOption('foodInspection', 'decrees'),
+      onCancel: () => draftStore.setField('foodInspection', undefined),
     });
   }
   for (const id of ['importMaterials', 'maintainAssets'] as const) {
@@ -583,8 +604,8 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
   }
 
   // ── 4. الخريطة (provincial) ────────────────────────────────────────────────
-  if (draft.deminingPriorityId) {
-    const deminingGov = game.governorates[draft.deminingPriorityId];
+  for (const id of localIds(draft, 'demining')) {
+    const deminingGov = game.governorates[id];
     if (deminingGov) {
       const govId = deminingGov.id;
       const quote = quoteDemining(deminingGov, draft.provincialProjects);
@@ -596,13 +617,13 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         costTone: 'neg',
         note: `-${quote.costSYP / 1e9}B SP · خفض التلوث ${quote.clearedPercent} نقطة · +${(quote.recoveryGain * 100).toFixed(1)} تعافٍ`,
         onJump: () => jumpToProvince(govId),
-        onCancel: () => draftStore.setField('deminingPriorityId', null),
+        onCancel: () => draftStore.setLocalOrder('demining', govId, false),
       });
     }
   }
 
-  if (draft.powerBoostGovId) {
-    const powerGov = game.governorates[draft.powerBoostGovId];
+  for (const id of localIds(draft, 'power')) {
+    const powerGov = game.governorates[id];
     if (powerGov) {
       const govId = powerGov.id;
       mapItems.push({
@@ -613,7 +634,7 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
         costTone: 'neg',
         note: '-3.00B SP · حتى ٣ نقاط تعافٍ دائمة وإغاثة عند العجز',
         onJump: () => jumpToProvince(govId),
-        onCancel: () => draftStore.setField('powerBoostGovId', null),
+        onCancel: () => draftStore.setLocalOrder('power', govId, false),
       });
     }
   }

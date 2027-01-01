@@ -90,7 +90,7 @@
   async function restore(c: Campaign) {
     if (locked || (c.ironman && !c.game.isGameOver)) throw new Error('لا يمكن تحميل مسار مغلق أثناء اللعب.');
     if (!confirm('ستحل هذه الحملة محل الحملة النشطة. تأكّد من حفظ مسارك الحالي أولاً. عند التحميل تُلغى أوامر المرّة الواحدة، ومنها القروض ورفع الأجور غير المتكرّر والمشاريع. راجعها وأعد اختيارها قبل التوقيع.')) return;
-    c.draft = normalizeStoredDraft(c.draft);
+    c.draft = normalizeStoredDraft(c.draft, true);
     await checkpoint(c, true);
     gameStore.restore(c);
     draftStore.restore(c.draft);

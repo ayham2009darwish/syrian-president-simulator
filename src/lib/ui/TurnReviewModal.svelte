@@ -40,6 +40,7 @@
   let stage = $derived($uiStore.turnFlowStage);
   let seasonText = $derived($gameStore.season === 'H1_HARVEST' ? 'الحصاد' : 'الشتاء');
   let turnText = $derived(String($gameStore.turnNumber).padStart(2, '0'));
+  let groupsOpen = $state<Record<string, boolean>>({});
   let deductionsOpen = $state(false);
   let resultsIsTransition = $state(true);
   let suppressFocusRestore = false;
@@ -49,6 +50,7 @@
       resultsIsTransition = true;
     } else if (stage === 'closed') {
       suppressFocusRestore = false;
+      groupsOpen = {};
     }
   });
 
@@ -350,10 +352,14 @@
             </div>
           {:else}
             {#each reviewGroups as group (group.id)}
+              {@const expanded = groupsOpen[group.id] ?? (pendingCount <= 6 || reviewGroups.length === 1)}
               <section aria-label={group.labelAr}>
-                <div class="sticky top-0 z-10 -mx-0.5 bg-[var(--c-bg)] px-0.5 py-1">
-                  <GroupDivider label={group.labelAr} count={group.items.length} tone="accent" class="!mt-0" />
-                </div>
+                <button class="group-fold" type="button" aria-expanded={expanded}
+                  onclick={() => groupsOpen[group.id] = !expanded}>
+                  <span>{group.labelAr} · <bdi dir="ltr">{group.items.length}</bdi></span>
+                  <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+                </button>
+                {#if expanded}
                 <div class="mt-1 space-y-1">
                   {#each group.items as item (item.id)}
                     <div class="flex items-center gap-2 border border-[var(--c-line)] bg-[var(--c-panel)] ps-2.5 pe-1 py-1">
@@ -389,6 +395,7 @@
                     <DecisionComparison id={item.id} title={item.title} />
                   {/each}
                 </div>
+                {/if}
               </section>
             {/each}
           {/if}
@@ -602,6 +609,14 @@
 {/if}
 
 <style>
+  .group-fold {
+    display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between;
+    padding:8px 12px; background:var(--c-strip); color:var(--c-text); font-size:14px;
+    font-weight:700; border:1px solid var(--c-line); cursor:pointer;
+  }
+  .group-fold span + span, .group-fold bdi { color:var(--c-accent); font-size:16px; }
+  .group-fold:focus-visible { outline:2px solid var(--c-accent); }
+
   .review-content {
     display: contents;
   }

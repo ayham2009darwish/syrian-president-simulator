@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { regionalLayers, regionalMap } from './region-layers';
+  import { readMapView, rememberMapView } from './map-view';
+  import { layerLabel, regionalLayers, regionalMap } from './region-layers';
   import { gameStore } from '../../stores/game-store';
   import { projectedTurnStore } from '../../stores/draft-store';
   import { uiStore } from '../../stores/ui-store';
@@ -57,17 +58,9 @@
   let isPortrait = $derived(layout === 'phone-p');
 
   // ── Active map layer ───────────────────────────────────────────────────────
-  // `?mapmode=power|damage|mines` is a capture helper so screenshots can show
-  // each layer directly without input.
-  function initialMode(): MapModeId {
-    if (typeof window === 'undefined') return 'unrest';
-    const requested = new URLSearchParams(window.location.search).get('mapmode');
-    return MAP_MODES.some((item) => item.id === requested)
-      ? (requested as MapModeId)
-      : 'unrest';
-  }
-  let mode = $state<MapModeId>(initialMode());
-  let metric = $state('');
+  const initialView = untrack(() => readMapView($gameStore));
+  let mode = $state<MapModeId>(initialView.mode);
+  let metric = $state(initialView.metric);
   let regional = $derived(regionalMap(metric, $gameStore));
   let activeMode = $derived(regional ?? modeById(mode));
   let modeBarH = $state(0);
@@ -87,6 +80,7 @@
 
   onMount(() => {
     if (typeof window === 'undefined') return;
+    if (!selectedId && initialView.selectedId) uiStore.restoreMapSelection(initialView.selectedId);
     const params = new URLSearchParams(window.location.search);
     const play = params.get('play') === '1';
     const focusParam = params.get('focus');
@@ -103,6 +97,10 @@
   // ── Selection / hover / tap ripples ────────────────────────────────────────
   let hoveredId = $state<string | null>(null);
   let selectedId = $derived($uiStore.selectedGovernorateId);
+  let campaignSeed = $derived($gameStore.seed);
+  $effect(() => {
+    rememberMapView(campaignSeed, { mode, metric, selectedId });
+  });
 
   interface TapRipple {
     id: number;
@@ -558,7 +556,7 @@
     tartus: 8,
     deir_ez_zor: 7,
     raqqa: 6,
-    hasakah: 5,
+    hasakeh: 5,
     rif_dimashq: 4,
     daraa: 3,
     as_suwayda: 2,
@@ -597,7 +595,7 @@
     const occupied: RectBox[] = [];
     const sheetBottom =
       layout === 'phone-p' && provinceSheetH > 0 ? boxH - provinceSheetH : boxH;
-    const legendReserved = showLegend && activeLegendH > 0 ? activeLegendH + 12 : 8;
+    const legendReserved = showLegend && activeLegendH > 0 ? activeLegendH + (isPhone ? 12 : 18) : 8;
     const effectiveBottom = Math.min(sheetBottom - 8, boxH - legendReserved);
     const effectiveTop = (modeBarH > 0 ? modeBarH : 44) + 6;
     const labelMinX = (layout === 'phone-l' ? landscapeSheetLeft : 0) + 8;
@@ -625,7 +623,11 @@
       const bFs = mMetrics ? mMetrics.badgeFs : 11.5;
       const textUnits = badge.value.length + (badge.suffix ? 0.9 : 0);
       const estBadgeW = Math.max(bMinW, bPadX * 2 + textUnits * (bFs * 0.68) + 4);
-      const canPlace = !isFocused && !isProvinceSheetOpen &&
+      // A portrait dossier crops the map around one province. Never pull
+      // off-screen provinces into that strip just to fit their badges.
+      const outsideCrop = isPortrait && isProvinceSheetOpen &&
+        (anchorX < labelMinX || anchorX > labelMaxX || anchorY < effectiveTop || anchorY > effectiveBottom);
+      const canPlace = !isFocused && !outsideCrop &&
         effectiveBottom - effectiveTop >= bH && labelMaxX - labelMinX >= estBadgeW;
       const badgeRect = canPlace
         ? placeBadge(anchorX, anchorY, estBadgeW, bH, {
@@ -633,7 +635,7 @@
           }, occupied)
         : { left: anchorX - estBadgeW / 2, right: anchorX + estBadgeW / 2,
             top: anchorY - bH / 2, bottom: anchorY + bH / 2 };
-      occupied.push(badgeRect);
+      if (!outsideCrop) occupied.push(badgeRect);
       const x = (badgeRect.left + badgeRect.right) / 2;
       const y = (badgeRect.top + badgeRect.bottom) / 2;
 
@@ -654,6 +656,7 @@
         y,
         anchorX,
         anchorY,
+        outsideCrop,
         value: badge.value,
         suffix: badge.suffix,
         tone: sev.tone,
@@ -672,14 +675,10 @@
         minCenter,
         maxCenter,
       };
-    });
+    }).filter(item => !item.outsideCrop);
 
-    if (layout !== 'desktop' || !mMetrics) {
-      return raw.map(({ isHovered: _ih, estLabelW: _elw, estLabelH: _elh, minCenter: _mc, maxCenter: _xc, ...item }) => item);
-    }
-
-    // Desktop: non-overlapping static label placement around scaled badges.
-    const vGap = Math.round(mMetrics.badgeH / 2 + 4);
+    // On phones only the active labels compete for space around the badges.
+    const vGap = Math.round((mMetrics?.badgeH ?? 24) / 2 + 4);
     const isRtl =
       stageEl && typeof getComputedStyle === 'function'
         ? getComputedStyle(stageEl).direction === 'rtl'
@@ -736,6 +735,7 @@
       !occupiedLabels.some((o) => rectsOverlap(r, o, 3));
 
     const order = raw
+      .filter(item => layout === 'desktop' || item.showName)
       .map((item, idx) => ({ item, idx }))
       .sort((a, b) => {
         const aForced = a.item.isFocusedGov || a.item.isSelected || a.item.isHovered ? 1 : 0;
@@ -765,9 +765,10 @@
         item.labelDx = chosen.dx;
         item.labelAbove = chosen.above;
         occupiedLabels.push(chosen.rect);
-      } else if (forced) {
-        // Selected/hovered/focused markers always keep their Arabic label visible;
-        // pick the in-bounds slot with least badge overlap.
+      } else if (forced && !(isPhone && isProvinceSheetOpen)) {
+        // A phone dossier already displays the name in its pinned header.
+        // Leave the map values unobstructed when a second label cannot fit.
+        // Without a dossier, choose the in-bounds slot with least badge overlap.
         const inBounds = candidates.filter((c) => fitsInPlayfield(c.rect));
         const pool = inBounds.length > 0 ? inBounds : candidates;
         let best = pool[0];
@@ -824,7 +825,10 @@
     const node = $gameStore.governorates[gov.id];
     if (!node) return gov.nameAr;
     const badge = regional?.byId[node.id]?.badge ?? modeBadge(node, mode);
-    return `${node.nameAr} — ${activeMode.labelAr}: ${badge.value}${badge.suffix}`;
+    const reading = regional
+      ? (badge.value === '—' ? 'يتاح بعد إقفال أول دور' : badge.value + ' ' + regional.unit)
+      : badge.value + badge.suffix;
+    return `${node.nameAr} — ${activeMode.labelAr} · ${reading}`;
   }
 
   // ── Tooltips ───────────────────────────────────────────────────────────────
@@ -992,10 +996,10 @@
   ): void {
     if (isFocused) return;
     spawnRipple(govId, clientX, clientY);
-    if (selectedId === govId) {
+    if (selectedId === govId && isProvinceSheetOpen) {
       triggerFx('cancel');
       uiStore.selectGovernorate(null);
-      if ($uiStore.activeCommandPanel === 'provincial') uiStore.closeCommandPanel();
+      uiStore.closeCommandPanel();
     } else {
       triggerFx('select');
       uiStore.selectGovernorate(govId);
@@ -1066,7 +1070,7 @@
   function onKeydown(event: KeyboardEvent): void {
     // Layer inputs own their keys. Arrows on the focused map still move
     // between provinces, but must never override native select navigation.
-    if (isFocused || event.defaultPrevented || event.target instanceof HTMLSelectElement) return;
+    if (isFocused || event.defaultPrevented || event.target instanceof HTMLSelectElement || event.target instanceof HTMLButtonElement) return;
     const ids = SYRIA_2D_GOVERNORATES.map((g) => g.id);
     if (event.key === 'Escape') {
       hoveredId = null;
@@ -1089,10 +1093,12 @@
       event.key === 'ArrowUp' ||
       event.key === 'ArrowDown'
     ) {
-      const anchor = hoveredId ?? selectedId;
-      const idx = anchor ? ids.indexOf(anchor) : -1;
+      const path = event.target instanceof SVGPathElement ? event.target : null;
+      const anchor = path?.dataset.govId ?? hoveredId ?? selectedId;
       const forward = event.key === 'ArrowRight' || event.key === 'ArrowDown';
+      const idx = anchor ? ids.indexOf(anchor) : forward ? -1 : 0;
       const next = ids[(idx + (forward ? 1 : -1) + ids.length) % ids.length];
+      if (path) mapBoxEl?.querySelector<SVGPathElement>(`path[data-gov-id="${next}"]`)?.focus({ preventScroll: true });
       hoveredId = next;
       clearTooltip();
       event.preventDefault();
@@ -1395,7 +1401,7 @@
                 : marker.isFocusedGov
                   ? 'is-focused'
                   : marker.isDimmed
-                    ? 'is-dimmed'
+                    ? 'is-map-muted'
                     : ''} {marker.isCrisis ? 'is-crisis' : ''}"
               title={marker.nameAr}
               dir="ltr"
@@ -1449,7 +1455,7 @@
         class="min-w-0 w-full truncate border-s border-[var(--c-line)] px-1 text-[12px] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--c-accent)] {regional ? 'bg-[var(--c-accent)] text-[var(--c-ink)]' : 'bg-[var(--c-panel)] text-[var(--c-text)]'}">
         <option value="">المزيد</option>
         {#each regionalLayers as item}
-          <option value={item.id}>{item.labelAr}</option>
+          <option value={item.id}>{layerLabel(item, $gameStore)}</option>
         {/each}
       </select>
     </div>
@@ -1645,7 +1651,9 @@
       font-size: 9.5px;
     }
   }
-  .map-badge.is-dimmed {
+  /* The kit's is-dimmed rule removes transforms for reduced motion. A
+     badge always needs its own translate to stay centred on its target. */
+  .map-badge.is-map-muted {
     opacity: 0.55;
   }
   .map-badge.is-selected {

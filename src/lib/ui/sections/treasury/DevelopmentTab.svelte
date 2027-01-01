@@ -1,10 +1,14 @@
 <script lang="ts">
   import AdditionalTaxes from './AdditionalTaxes.svelte';
   import { onMount, untrack } from 'svelte';
-  import { builders, quoteContract, sectors, type Contract, type Sector } from '../../../engine/development';
+  import { MAX_TURNS } from '../../../engine/constants';
+  import {
+    builders, constructionActionNames, constructionCapacityUSD, contractKey, contracts, quoteConstructionActions, quoteContracts, sectors,
+    upsertContract, withoutConstructionAction, worksCost, type Asset, type ConstructionAction, type Contract, type Sector,
+  } from '../../../engine/development';
   import { TRADE_LEVERAGE_MIN, TRADE_CUSTOMS_MAX, creditNames, partners, taxDefaults, type Credit, type Partner } from '../../../engine/policy';
   import {
-    calculateTurnBudget, draftStore, economyPreview, industryPreview,
+    budgetStore, calculateTurnBudget, draftStore, economyPreview, industryPreview,
     projectedAuditStore, projectedTransactionsStore, projectedTurnStore, relationsPreview,
   } from '../../../stores/draft-store';
   import { gameStore } from '../../../stores/game-store';
@@ -25,24 +29,57 @@
   let page = $derived($sectionNav.developmentPage);
   let game = $derived($gameStore);
   let draft = $derived($draftStore);
-  let pending = $derived(draft.construction);
+  let pending = $derived(contracts(draft));
+  let queue = $derived(quoteContracts(game, draft));
   // Council referrals prefill a quote only. A queued contract remains unchanged.
   const referral = untrack(() => $sectionNav.suggestedContract);
   onMount(() => { if (referral) sectionNav.suggestContract(); });
-  let order = $derived<Contract>(referral ?? pending ?? {
+  let order = $state.raw<Contract>(untrack(() => referral ?? draft.construction ?? {
     sector: 'cement', province: $uiStore.selectedGovernorateId ?? 'aleppo', builder: 'local',
-  });
+  }));
   let recipe = $derived(sectors[order.sector]);
   let builder = $derived(builders[order.builder]);
   let province = $derived(game.governorates[order.province]);
-  let quote = $derived(quoteContract(game, order));
-  let candidate = $derived(calculateTurnBudget(game, { ...draft, construction: order }));
+  let key = $derived(contractKey(order));
+  let existing = $derived(pending.find(item => contractKey(item) === key));
+  let queued = $derived(existing?.builder === order.builder);
+  let proposed = $derived(upsertContract(draft, order));
+  let quote = $derived(quoteContracts(game, proposed)?.items.find(item => contractKey(item.order) === key));
+  let candidate = $derived(calculateTurnBudget(game, proposed));
   let affordable = $derived(candidate.constructionCovered);
-  let queued = $derived(pending && pending.sector === order.sector &&
-    pending.builder === order.builder && pending.province === order.province);
   let industry = $derived($industryPreview);
   let assets = $derived(game.industry?.assets ?? []);
   let forecast = $derived(industry?.assets ?? []);
+  let existingById = $derived(new Map(assets.map(a => [a.id, a])));
+  let forecastById = $derived(new Map(forecast.map(a => [a.id, a])));
+  // Keep the order and controls of any workshop marked for termination until confirmation.
+  let register = $derived([...assets.map(a => forecastById.get(a.id) ?? a),
+    ...forecast.filter(a => !existingById.has(a.id))]);
+  let management = $derived(quoteConstructionActions(game, draft));
+  let waiting = $derived(forecast.filter(a => {
+    const current = existingById.get(a.id);
+    return a.progress < a.duration && draft.constructionActions?.[a.id] !== 'pause' &&
+      a.progress === (current?.progress ?? 0) && a.delays === (current?.delays ?? 0);
+  }));
+  function setAction(id: string, value: string) {
+    const actions = value ? { ...draft.constructionActions, [id]: value as ConstructionAction }
+      : withoutConstructionAction(draft, id).constructionActions;
+    draftStore.setField('constructionActions', actions);
+  }
+  function opening(next: Asset) {
+    return game.turnNumber + 1 + next.duration - next.progress;
+  }
+  let progress = $derived(forecast.find(a => a.start === game.turnNumber && a.id !== 'muslimiyah' && contractKey(a) === key));
+  function otherBids(id: Contract['builder']) {
+    return quoteContracts(game, upsertContract(draft, { ...order, builder: id }))?.items.find(
+      item => contractKey(item.order) === key);
+  }
+  function prioritize(selected: Contract) {
+    draftStore.setContracts([selected, ...pending.filter(item => contractKey(item) !== contractKey(selected))]);
+  }
+  function cancel(selected: Contract) {
+    draftStore.setContracts(pending.filter(item => contractKey(item) !== contractKey(selected)));
+  }
   let stock = $derived(game.industry?.inventory ?? {});
   let inventory = $derived([...new Set([...Object.keys(stock), ...Object.keys(industry?.inventory ?? {})])]);
   let taxes = $derived(draft.taxes ?? taxDefaults);
@@ -81,9 +118,17 @@
     {/each}
   </div>
 
+  {#if !management}
+    <section>
+      <p class="danger" role="alert">تعذّرت مطابقة أوامر إدارة الورشات بالعقود الجارية. يمكنك مسح أوامر الإدارة من المسودة مع الاحتفاظ بعروض المشاريع الجديدة.</p>
+      <button type="button" class="kit-btn sec" onclick={() => draftStore.setField('constructionActions', undefined)}>مسح أوامر إدارة الورشات</button>
+    </section>
+  {/if}
+
   {#if page === 'construction'}
     <section>
-      <h3>مشروع جديد <small>عقد واحد في الدور</small></h3>
+      <h3>مشروع جديد <small>عقود الدور · {pending.length}</small></h3>
+      <p>يمكنك إضافة مشاريع في أكثر من محافظة أو جمع مشاريع مختلفة في محافظة واحدة. تغيير الجهة المنفّذة يعدّل عرض المشروع نفسه.</p>
       <div class="fields">
         <label>نوع المشروع
           <select value={order.sector} onchange={e => order = { ...order, sector: e.currentTarget.value as Sector }}>
@@ -97,7 +142,7 @@
           </select>
         </label>
         <label>المحافظة
-          <select value={order.province} onchange={e => order = { ...order, province: e.currentTarget.value }}>
+          <select aria-label="المحافظة" value={order.province} onchange={e => order = { ...order, province: e.currentTarget.value }}>
             {#each Object.values(game.governorates) as gov}
               <option value={gov.id}>{gov.nameAr}</option>
             {/each}
@@ -123,35 +168,33 @@
           <div class="line"><span>الصيانة بعد التشغيل</span><strong><bdi dir="ltr">{usd(Math.round(quote.value * .0075))}</bdi> كل دور</strong></div>
         </div>
         {#if quote.support}<p>يشمل السعر دعم الإسمنت لأول عقد سكن مقبول فقط.</p>{/if}
-        <p>قد يتأخر التسليم حتى ثلاثة أدوار بسبب الفساد أو نقص الإسمنت. يصبح العقد نهائياً عند اعتماد الدور.</p>
-        <p>تقديم العرض وحده يزيد مخاطر الفساد حتى لو لم يبدأ العقد. الزيادة المتوقعة لهذا العرض
+        <p>يمكن أن يتأخر التنفيذ حتى ثلاثة أدوار بسبب مخاطر العمل، إضافةً إلى وقت انتظار فرق الإشراف. يبدأ الإنتاج في الدور التالي للإنجاز.</p>
+        {#if game.turnNumber + quote.duration > MAX_TURNS}
+          <p class="danger">لن يبدأ تشغيل هذا المشروع قبل نهاية الحملة حتى لو أُنجز في الموعد.</p>
+        {/if}
+        <p>يزيد تقديم العروض مخاطر الفساد حتى إن لم يبدأ التنفيذ. الزيادة المتوقعة لجميع العروض مع هذا الاختيار
           <bdi dir="ltr">+{number(candidate.bidCorruption)}</bdi> نقطة. يُخصم ثمن العقد عند البدء فقط.</p>
         {#if candidate.constructionCoverUSD > 0}
           <p>يتطلب عجز الليرة غطاءً قدره <bdi dir="ltr">{usd(candidate.constructionCoverUSD)}</bdi> بعد الالتزامات الأخرى.
             يبقى العجز على الخزينة ولا يُخصم هذا الغطاء من الاحتياطي.</p>
         {/if}
         {#if !affordable}
-          <p class="danger">الرصيد المتاح لا يغطي العقد بعد الالتزامات الأخرى.</p>
+          <p class="danger">الرصيد المتاح لا يغطي جميع العقود. اختر عرضاً أقل كلفة أو أجّل مشروعاً بإلغائه من القائمة.</p>
         {:else if !candidate.constructionFunded}
-          <p class="danger">لن يبدأ العقد لأن دفعات التسهيلات وتسويات الأصول تصل بعد فحص التمويل. يبقى أثر العرض على الفساد.</p>
-        {:else if queued && forecast.length > assets.length}
-          <p class="positive" role="status">أُدرج العقد للمراجعة · الإنجاز المتوقع بعد الدور <bdi dir="ltr">{number(100 * forecast[assets.length].progress / quote.duration)}%</bdi></p>
+          <p class="danger">لن يبدأ تنفيذ العقود معاً لأن دفعات التسهيلات وتسويات الأصول تصل بعد فحص التمويل. يبقى أثر العروض على الفساد.</p>
+        {:else if queued && progress}
+          <p class="positive" role="status">أُدرج العقد للمراجعة · الإنجاز المتوقع بعد الدور <bdi dir="ltr">{number(100 * progress.progress / quote.duration)}%</bdi></p>
         {/if}
         {#if !queued}
-          <button type="button" class="kit-btn pri" disabled={!affordable} onclick={() => draftStore.setField('construction', { ...order })}>
-            {pending ? 'استبدال العقد المدرج' : 'إضافة العقد إلى قرارات الدور'}
-          </button>
-        {/if}
-        {#if pending}
-          <button type="button" class="kit-btn sec" onclick={() => draftStore.setField('construction', undefined)}>
-            إلغاء عقد {sectors[pending.sector].name} · {game.governorates[pending.province].nameAr}
+          <button type="button" class="kit-btn pri" disabled={!affordable} onclick={() => draftStore.setContracts(contracts(proposed))}>
+            {existing ? 'تعديل الجهة المنفّذة لهذا المشروع' : 'إضافة العقد إلى قرارات الدور'}
           </button>
         {/if}
         <details>
           <summary>مقارنة عروض التنفيذ</summary>
           <p>إجمالي السعر بالدولار المكافئ، بما فيه الجزء المدفوع بالليرة.</p>
           {#each builderIds as id}
-            {@const bid = quoteContract(game, { ...order, builder: id })}
+            {@const bid = otherBids(id)}
             {#if bid}
               <button type="button" class="bid" aria-pressed={order.builder === id}
                 onclick={() => order = { ...order, builder: id }}>
@@ -174,9 +217,45 @@
           {/if}
         </details>
       {:else}
-        <p class="danger">تعذّر تسعير المشروع. يمكن اعتماد عقد واحد فقط في الدور.</p>
+        <p class="danger">تعذّر تسعير المشروع. تحقّق من المحافظة ونوع المشروع والجهة المنفّذة.</p>
       {/if}
     </section>
+    {#if queue}
+      <section>
+        <h3>عقود بانتظار التوقيع <small>{queue.items.length}</small></h3>
+        <dl class="metrics" aria-live="polite">
+          {@render metric('إجمالي الاحتياطي المطلوب', usd(queue.costUSD))}
+          {@render metric('إجمالي المطلوب من الخزينة', number(queue.costSYP / 1e9), 'مليار ل.س')}
+        </dl>
+        {#if !$budgetStore.constructionFunded}
+          <p class="danger" role="status">التمويل الحالي غير كافٍ لبدء العقود. ألغِ عقداً أو عدّل التمويل قبل الاعتماد.</p>
+        {/if}
+        {#if waiting.length}
+          <p class="danger" role="status">ستنتظر {waiting.length} من الورشات تفرّغ فرق الإشراف. تُدفع قيمة العقد عند التوقيع حتى لو تأخّر العمل.</p>
+          <button type="button" class="kit-btn sec" onclick={() => sectionNav.setDevelopmentPage('operations')}>مراجعة طابور التنفيذ</button>
+        {/if}
+        {#if queue.items.length > 1}
+          <p>تبدأ العقود معاً عند توفّر التمويل الكامل. يحدّد الترتيب أولوية المواد بعد المشاريع الجارية. يذهب دعم الإسمنت عند توفّره إلى أول مشروع سكني.</p>
+        {/if}
+        {#each queue.items as item, i (contractKey(item.order))}
+          {@const name = sectors[item.order.sector].name + ' · ' + game.governorates[item.order.province].nameAr}
+          <article>
+            <h4>{i + 1} · {name}<small>{builders[item.order.builder].name}</small></h4>
+            <div class="line">
+              <span>الاحتياطي <bdi dir="ltr">{usd(item.costUSD)}</bdi></span>
+              <span>الخزينة <bdi dir="ltr">{number(item.costSYP / 1e9)}</bdi> مليار ل.س</span>
+            </div>
+            <p>المدة المقدّرة {item.duration * 6} شهراً{item.support ? ' · مع دعم الإسمنت' : ''}</p>
+            <div class="actions">
+              {#if i > 0}
+                <button type="button" class="kit-btn sec" aria-label={'منح الأولوية لعقد ' + name} onclick={() => prioritize(item.order)}>منح الأولوية</button>
+              {/if}
+              <button type="button" class="kit-btn sec" aria-label={'إلغاء عقد ' + name} onclick={() => cancel(item.order)}>إلغاء العقد</button>
+            </div>
+          </article>
+        {/each}
+      </section>
+    {/if}
   {:else if page === 'operations'}
     <section>
       <h3>التشغيل والصيانة <small>مستمر حتى التعديل</small></h3>
@@ -216,11 +295,26 @@
     </section>
     <section>
       <h3>سجل المنشآت <small>{assets.length} حالياً</small></h3>
-      {#each forecast as next, i (next.id)}
-        {@const current = assets[i]}
+      {#if management?.items.length}
+        <div class="line" aria-live="polite">
+          <span>أوامر الإدارة · {management.items.length}</span>
+          <strong>كلفة الدور <bdi dir="ltr">{usd(management.costUSD)}</bdi></strong>
+        </div>
+        <button type="button" class="kit-btn sec" onclick={() => draftStore.setField('constructionActions', undefined)}>التراجع عن كل أوامر الإدارة</button>
+      {/if}
+      {#if register.some(a => a.progress < a.duration)}
+        <p>تقدير قدرة الإشراف عند افتتاح الدور <bdi dir="ltr">{usd(constructionCapacityUSD(game))}</bdi> من الأعمال. تتغيّر مع الكادر الهندسي وكفاءة وزارة الأشغال، ولا تُخصم من الرصيد.</p>
+        {#if waiting.length}
+          <p class="danger" role="status">بانتظار فرق الإشراف · {waiting.map(a => sectors[a.sector].name + ' في ' + game.governorates[a.province].nameAr).join('، ')}</p>
+        {/if}
+        <p>يسري قرار الإدارة لدور واحد. الفسخ نهائي عند اعتماد الدور، وتُدفع كلفة التسريع والتعويض من الاحتياطي.</p>
+      {/if}
+      {#each register as next (next.id)}
+        {@const current = existingById.get(next.id)}
+        {@const action = draft.constructionActions?.[next.id]}
         <article>
           <h4>{next.id === 'muslimiyah' ? 'إسمنت المسلمية' : sectors[next.sector].name} · {game.governorates[next.province].nameAr}
-            <small>{!current ? 'مسودة' : current.progress === current.duration ? 'مكتمل' : 'قيد التنفيذ'}</small>
+            <small>{action === 'terminate' ? 'بانتظار الفسخ' : !current ? 'مسودة' : current.progress === current.duration ? 'مكتمل' : 'قيد التنفيذ'}</small>
           </h4>
           <p>{builders[next.builder].name} · الدور {next.start} · قيمة العقد <bdi dir="ltr">{usd(next.priceUSD)}</bdi></p>
           <div class="line">
@@ -232,7 +326,39 @@
             <p>توقعات التشغيل · {number(next.employed)} عامل · {#if sectors[next.sector].output}{next.output} دفعة · {/if}السلامة <bdi dir="ltr">{number(next.condition * 100)}%</bdi></p>
             <div class="line"><span>العائد بعد الصيانة وقبل الاستيراد</span><bdi dir="ltr">{usd(next.profitUSD)}</bdi></div>
           {:else}
-            <p>أدوار التأخير المتوقعة حتى نهاية الدور · {next.delays}</p>
+            {#if current && current.start < game.turnNumber}
+              <label>إدارة العقد · {sectors[current.sector].name} في {game.governorates[current.province].nameAr} · الدور {current.start}
+                <select value={action ?? ''} onchange={event => setAction(current.id, event.currentTarget.value)}>
+                  <option value="">متابعة التنفيذ</option>
+                  <option value="prioritize">{constructionActionNames.prioritize}</option>
+                  <option value="pause">{constructionActionNames.pause}</option>
+                  {#if current.duration - current.progress >= 2}
+                    <option value="accelerate">{constructionActionNames.accelerate} · {usd(worksCost(current, 'accelerate'))}</option>
+                  {/if}
+                  {#if current.id !== 'muslimiyah'}
+                    <option value="terminate">{constructionActionNames.terminate} · {usd(worksCost(current, 'terminate'))}</option>
+                  {/if}
+                </select>
+              </label>
+              {#if action === 'terminate'}
+                <p class="danger" role="status">ستُلغى المنشأة ولن يُردّ ما دُفع. تعويض الفسخ 8% من قيمة العمل المتبقّي، أي <bdi dir="ltr">{usd(worksCost(current, action))}</bdi>.</p>
+              {:else if action === 'accelerate'}
+                <p>تنفّذ فرق إضافية مرحلتين خلال هذا الدور مقابل 8% من قيمة العقد، أي <bdi dir="ltr">{usd(worksCost(current, action))}</bdi>.</p>
+              {:else if action === 'pause'}
+                <p>تتوقّف الورشة هذا الدور وتُتاح موادها وفرقها لمشاريع أخرى.</p>
+              {:else if action === 'prioritize'}
+                <p>تسبق الورشة المشاريع العادية في الحصول على الفرق والإسمنت. عند تعدّد الأولويات يُراعى ترتيب التوقيع.</p>
+              {/if}
+            {/if}
+            {#if action !== 'terminate'}
+              {#if waiting.includes(next)}
+                <p class="danger">ينتظر تفرّغ فريق إشراف. قدّم المشروع في الطابور أو أوقف ورشة أخرى لدور واحد.</p>
+              {:else if next.delays > (current?.delays ?? 0)}
+                <p class="danger">تأخير في التنفيذ هذا الدور. يتأثّر الخطر بجودة المقاول وكفاية الكادر والفساد وتوافر الإسمنت.</p>
+              {/if}
+              <p>تأخيرات التنفيذ حتى نهاية الدور · {next.delays}</p>
+              <p>{opening(next) <= MAX_TURNS ? 'بدء التشغيل في الدور ' + opening(next) + ' إذا لم يتأخّر العمل مجدداً.' : 'موعد التشغيل المتوقع بعد نهاية الحملة.'}</p>
+            {/if}
           {/if}
         </article>
       {:else}
@@ -338,6 +464,8 @@
     gap: 8px;
     grid-template-columns: minmax(0, 1fr);
   }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .actions button { flex: 1 1 104px; }
   .pages, .fields, .metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

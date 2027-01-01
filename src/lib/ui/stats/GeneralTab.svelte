@@ -4,6 +4,16 @@
   import { uiStore } from '../../stores/ui-store';
   import { selectStatAndJump } from '../shell/section-nav';
   import { statState } from '../panels/shared';
+  import SectorBrief from './SectorBrief.svelte';
+  const displayKey = 'phoenix.report.display';
+  function initialDisplay() {
+    try { return localStorage.getItem(displayKey) === 'all'; } catch { return false; }
+  }
+  let advanced = $state(initialDisplay());
+  function setDisplay(value: boolean) {
+    advanced = value;
+    try { localStorage.setItem(displayKey, value ? 'all' : 'brief'); } catch { /* private browsing */ }
+  }
   import KpiTile from './KpiTile.svelte';
   import TransactionList from './TransactionList.svelte';
   import LedgerBlock from './LedgerBlock.svelte';
@@ -111,6 +121,13 @@
     </span>
   </div>
 
+  <div class="modes" role="group" aria-label="طريقة عرض التقارير">
+    <button type="button" aria-pressed={!advanced} onclick={() => setDisplay(false)}>موجز القطاعات</button>
+    <button type="button" aria-pressed={advanced} onclick={() => setDisplay(true)}>كل المؤشرات</button>
+  </div>
+  {#if !advanced}
+    <SectorBrief />
+  {:else}
   <section class="space-y-1.5">
     <div class="flex items-baseline justify-between gap-2">
       <h3 class="text-[11.5px] font-bold text-[var(--c-muted)]">
@@ -162,4 +179,11 @@
   <p class="text-[11px] leading-relaxed text-[var(--c-muted)]">
     اضغط أيقونة التصفية في زاوية البطاقة لعرض القرارات المرتبطة، أو «؟» لقراءة الشرح.
   </p>
+  {/if}
 </div>
+
+<style>
+  .modes { display:grid; grid-template-columns:1fr 1fr; border:1px solid var(--c-line); }
+  .modes button { min-height:44px; font-size:14px; font-weight:bold; cursor:pointer; color:var(--c-text-2); }
+  .modes button[aria-pressed="true"] { color:var(--c-bg); background:var(--c-text); }
+</style>

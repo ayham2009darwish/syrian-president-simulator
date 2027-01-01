@@ -832,3 +832,6 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Both console themes use dark fields. iOS otherwise paints native menus white. */
+select { color-scheme: dark; }

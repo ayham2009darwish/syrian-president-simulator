@@ -15,6 +15,7 @@
   } from '../shell/section-nav';
 
   import Council from './governance/Council.svelte';
+  import FoodSafety from './governance/FoodSafety.svelte';
   import { politicalMargin } from '../../stores/political-margin';
 
   let tab = $derived($sectionNav.governanceTab);
@@ -102,6 +103,7 @@
     <div class="oc-tab-enter flex flex-col gap-2 {tab === 'decrees' ? 'pt-0' : 'pt-2'}">
       {#if tab === 'decrees'}
         <Council />
+        <FoodSafety />
         <DecreesTab />
       {:else if tab === 'stances'}
         <StancesTab />

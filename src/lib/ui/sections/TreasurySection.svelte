@@ -7,6 +7,7 @@
   import { formatBillion } from '../panels/shared';
   import { sectionNav, subTabHasRelated, treasuryTabs, type TreasuryTab } from '../shell/section-nav';
   import DevelopmentTab from './treasury/DevelopmentTab.svelte';
+  import ProjectPortfolio from './treasury/ProjectPortfolio.svelte';
   import CurrencyTab from './treasury/CurrencyTab.svelte';
   import RevenueTab from './treasury/RevenueTab.svelte';
   import SpendingTab from './treasury/SpendingTab.svelte';
@@ -115,6 +116,7 @@
       {:else if tab === 'spending'}
         <SpendingTab />
       {:else if tab === 'development'}
+        <ProjectPortfolio />
         <DevelopmentTab />
       {:else}
         <CurrencyTab />
