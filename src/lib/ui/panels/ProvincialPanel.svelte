@@ -123,7 +123,8 @@
   let isProjectAffordablePC = $derived(
     Boolean(node?.strategicProject && node.strategicProject.costPoliticalCapital <= $budgetStore.remainingPC)
   );
-  let projectGrantUSD = $derived($budgetStore.grantAvailableUSD);
+  let projectGrantUSD = $derived(isProjectCommitted && node
+    ? $budgetStore.grantsByProject[node.strategicProject.id] ?? 0 : $budgetStore.grantAvailableUSD);
   let projectNetUSD = $derived(
     node?.strategicProject ? Math.max(0, node.strategicProject.costUSD - projectGrantUSD) : 0
   );
@@ -398,7 +399,7 @@
             <div class="pd-project-row flex flex-col">
               <ActionRow
                 title={node.strategicProject.titleAr}
-                cost={projectGrantOffsetUSD > 0
+                cost={projectGrantOffsetUSD > 0 && !projectNetUSD ? 'منحة' : projectGrantOffsetUSD > 0
                   ? `-$${projectNetUSD / 1_000_000}M`
                   : `-$${node.strategicProject.costUSD / 1_000_000}M`}
                 costTone="neg"
@@ -628,7 +629,7 @@
         {#if isProjectCommitted}
           <DoneRow
             title={node.strategicProject.titleAr}
-            cost={projectGrantOffsetUSD > 0
+            cost={projectGrantOffsetUSD > 0 && !projectNetUSD ? 'منحة' : projectGrantOffsetUSD > 0
               ? `-$${projectNetUSD / 1_000_000}M`
               : `-$${node.strategicProject.costUSD / 1_000_000}M`}
             dimmed={Boolean(selectedStat && !isProvincialActionRelated('project'))}

@@ -4,6 +4,7 @@
     type FoodVenue, type FoodStatus, type FoodInspection,
   } from '../../../engine/food-safety';
   import { tick } from 'svelte';
+  import { sectionNav } from '../../shell/section-nav';
   import { MAX_TURNS } from '../../../engine/constants';
   import { draftStore } from '../../../stores/draft-store';
   import { gameStore } from '../../../stores/game-store';
@@ -25,6 +26,11 @@
   };
   const venues = Object.keys(foodVenues) as FoodVenue[];
   let open = $state(false);
+  $effect(() => {
+    if (!$sectionNav.inspectionRequested) return;
+    open = true;
+    sectionNav.requestInspection(false);
+  });
   let picked = $state<{province: string; venue: FoodVenue}>();
   let queued = $derived($draftStore.foodInspection);
   let register = $derived(foodRegister($gameStore));

@@ -71,10 +71,19 @@ const granted = structuredClone(state);
 granted.macro.grantBucketUSD = 10e6;
 const byGrant = projectPortfolio(granted, { ...draft, provincialProjects: [project.id, project.id] });
 assert.equal(byGrant.total.grant, 10e6);
+const request = { ...draft, provincialProjects: [project.id] };
+assert.equal(calculateTurnBudget(granted, request).grantsByProject[project.id], 10e6);
+const receipt = buildReviewGroups(granted, request).flatMap(g => g.items).find(r=>r.id==='proj_' + project.id)!;
+assert.ok(receipt.note?.includes('$10M'));
+assert.equal(receipt.costText, '−$' + (project.costUSD - 10e6) / 1e6 + 'M');
 assert.equal(byGrant.total.usd, project.costUSD + 10e6);
 
 const run = startCampaign(state, combo);
 const restored = decodeCampaign(JSON.stringify(run));
+for (const version of ['2.2', '2.3']) {
+  const migrated = decodeCampaign(JSON.stringify({...run, engineVersion: version}));
+  assert.equal(projectPortfolio(state, migrated.draft).rows.length, version === '2.3' ? 4 : 0);
+}
 const loaded = normalizeStoredDraft(restored.draft, true);
 assert.deepEqual(projectPortfolio(state, loaded), projectPortfolio(state, combo));
 activateCampaign(restored);

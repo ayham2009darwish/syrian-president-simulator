@@ -3,7 +3,8 @@
   import BidiText from '../../controls/BidiText.svelte';
   import { MAX_TURNS } from '../../../engine/constants';
   import { councilStore } from '../../../stores/campaign';
-  import { draftStore, previewStore } from '../../../stores/draft-store';
+  import { upsertContract, quoteContracts } from '../../../engine/development';
+  import { calculateTurnBudget, draftStore, previewStore } from '../../../stores/draft-store';
   import { gameStore } from '../../../stores/game-store';
   import { politicalMargin } from '../../../stores/political-margin';
   import { uiStore } from '../../../stores/ui-store';
@@ -26,6 +27,14 @@
   let opinions = $derived(open ? [lead, second].filter((s): s is Specialty => !!s)
     .filter((s, i, all) => all.indexOf(s) === i)
     .map(s => advise(s, $gameStore, $draftStore, $previewStore, $politicalMargin)) : []);
+  let combined = $derived.by(() => {
+    if (opinions.length !== 2 || !opinions.every(o => o.order)) return null;
+    const plan = opinions.reduce((d, opinion) => upsertContract(d, opinion.order!), $draftStore);
+    const quote = quoteContracts($gameStore, plan);
+    const budget = calculateTurnBudget($gameStore, plan);
+    return quote && { usd: Number((quote.costUSD / 1e6).toFixed(2)),
+      syp: Number((quote.costSYP / 1e9).toFixed(2)), funded: budget.constructionFunded && !budget.overBudget };
+  });
   function assign(position: Position, member?: Specialty) {
     const next = { ...$councilStore };
     if (member) next[position] = member;
@@ -109,8 +118,10 @@
           {#each specialties.filter(id => id !== lead) as id}<option value={id}>{advisors[id].label}</option>{/each}
         </select>
       </label>
-      {#if opinions.length === 2 && opinions.every(o => o.order)}
-        <p class="notice">يتنافس المقترحان على عقد التنمية الوحيد لهذا الدور. قارن كلفة كل منهما قبل الاختيار.</p>
+      {#if combined}
+        <p class="notice">يتنافس المقترحان على التمويل وفرق الإشراف. إجمالي العقود بعد جمعهما مع المسودة
+          <bdi dir="ltr">{combined.usd}</bdi> مليون دولار و<bdi dir="ltr">{combined.syp}</bdi> مليار ل.س.
+          {combined.funded ? 'التمويل متاح، وقد ينتظر مشروع دوره في التنفيذ.' : 'راجع الموارد أو أجّل أحد المشروعين.'}</p>
       {:else if opinions.some(o => o.order) && $draftStore.construction}
         <p class="notice">يمكن جمع عقود مختلفة في المسودة. راجع كلفة العقود معاً قبل الاعتماد.</p>
       {/if}

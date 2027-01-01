@@ -16,7 +16,7 @@ interface Item {
 }
 
 /** Gross invoices and restricted financing. A draft charge is not a posted transaction. */
-export function projectPortfolio(game: GameState, draft: TurnDirectives) {
+export function provincialOrders(game: GameState, draft: TurnDirectives) {
   const rows: Item[] = [];
   let available = game.macro.grantBucketUSD ?? 0;
   for (const id of new Set(draft.provincialProjects)) {
@@ -36,6 +36,11 @@ export function projectPortfolio(game: GameState, draft: TurnDirectives) {
         title: kind === 'power' ? 'شبكة الكهرباء المحلية' : q.costUSD ? 'إزالة الألغام' : 'يغطي المشروع كامل التلوث' });
     }
   }
+  return { rows, available };
+}
+
+export function projectPortfolio(game: GameState, draft: TurnDirectives) {
+  const { rows } = provincialOrders(game, draft);
   for (const q of quoteContracts(game, draft)?.items ?? []) {
     rows.push({ id: 'construction_' + contractKey(q.order), province: q.order.province, turns: q.duration,
       title: sectors[q.order.sector].name, usd: q.costUSD, syp: q.costSYP, grant: 0, pc: 0 });

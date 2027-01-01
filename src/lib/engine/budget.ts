@@ -2,11 +2,9 @@ import { payroll } from './payroll';
 import { canAffordDirectiveCost } from './currency';
 import { reviewCorruption, updateRelations, type TradeSettlement } from './policy';
 import { quoteContracts, quoteConstructionActions, withContracts } from './development';
-import { localIds } from './local-orders';
+import { provincialOrders } from './project-portfolio';
 import { quoteFoodInspection } from './food-safety';
-import { LOCAL_GRID } from './energy';
 import { SOUTHERN_TERMS } from './southern-accord';
-import { quoteDemining } from './spatial';
 import type { GameState, TurnDirectives } from './types';
 import {
   POPULIST_GRANT_COST_SYP, CHARITY_FUND_COST_SYP, IMPORT_SURGE_COST_USD,
@@ -49,6 +47,7 @@ export interface TurnBudget {
   maxDebtRepaymentUSD: number;
   /** Ring-fenced grant dollars still available for further project USD costs. */
   grantAvailableUSD: number;
+  grantsByProject: Record<string, number>;
 
   usdNeededToCoverSYP: (costSYP: number) => number;
   canAffordWithFxCoverage: (costUSD: number, costSYP: number) => boolean;
@@ -90,34 +89,15 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
   if (draft.terminatedLoanIds?.some(id => !termination.terminatedIds.includes(id))) {
     blockingReasons.push('الاحتياطي عند الفسخ لا يكفي لشراء كامل أصل القرض.');
   }
-  let grantAvailableUSD = gameState.macro.grantBucketUSD ?? 0;
+  const {rows: orders, available: grantAvailableUSD} = provincialOrders(gameState, draft);
+  const grantsByProject: Record<string, number> = {};
   let committedUSD = 0;
   let committedSYP = 0;
-
-  // 1. Provincial Projects (ring-fenced grant dollars pay the USD leg first)
-  for (const projId of new Set(draft.provincialProjects ?? [])) {
-    for (const gov of Object.values(gameState.governorates)) {
-      if (gov.strategicProject?.id === projId && !gov.strategicProject.isExecuted) {
-        committedPC += gov.strategicProject.costPoliticalCapital;
-        const grantCover = Math.min(grantAvailableUSD, gov.strategicProject.costUSD);
-        grantAvailableUSD -= grantCover;
-        committedUSD += gov.strategicProject.costUSD - grantCover;
-        committedSYP += gov.strategicProject.costSYP;
-        break;
-      }
-    }
-  }
-
-  for (const id of localIds(draft, 'demining')) {
-    if (!Object.hasOwn(gameState.governorates, id)) continue;
-    const quote = quoteDemining(gameState.governorates[id], draft.provincialProjects);
-    committedUSD += quote.costUSD;
-    committedSYP += quote.costSYP;
-  }
-  for (const id of localIds(draft, 'power')) {
-    if (!Object.hasOwn(gameState.governorates, id)) continue;
-    committedUSD += LOCAL_GRID.costUSD;
-    committedSYP += LOCAL_GRID.costSYP;
+  for (const order of orders) {
+    committedPC += order.pc;
+    committedUSD += order.usd - order.grant;
+    committedSYP += order.syp;
+    if (order.grant) grantsByProject[order.id.slice('proj_'.length)] = order.grant;
   }
   const regionalSYP = committedSYP;
   const inspection = quoteFoodInspection(gameState, draft.foodInspection);
@@ -276,7 +256,7 @@ export function calculateTurnBudget(gameState: GameState, draft: TurnDirectives)
     remainingSYP,
     financingSYP,
     maxDebtRepaymentUSD,
-    grantAvailableUSD,
+    grantAvailableUSD, grantsByProject,
     usdNeededToCoverSYP,
     canAffordWithFxCoverage,
     isCoveredByFX,

@@ -105,9 +105,9 @@ def exercise(page):
     chooser.select_option('idlib')
     dossier.get_by_label('منشأة جديدة في المحافظة').select_option('water')
     dossier.get_by_role('button', name='معاينة العقد').tap()
-    expect(page.get_by_label('نوع المشروع', exact=True)).to_have_value('water')
-    expect(page.get_by_label('المحافظة', exact=True)).to_have_value('idlib')
-    expect(page.get_by_label('الجهة المنفذة', exact=True)).to_have_value('local')
+    expect(page.get_by_role('combobox', name='نوع المشروع', exact=True)).to_have_value('water')
+    expect(page.get_by_role('combobox', name='المحافظة', exact=True)).to_have_value('idlib')
+    expect(page.get_by_role('combobox', name='الجهة المنفذة', exact=True)).to_have_value('local')
     assert not page.evaluate('JSON.parse(localStorage.president_campaign_v2).draft.construction')
 
 

@@ -62,9 +62,9 @@ export function advise(subject: Specialty, game: GameState, draft: TurnDirective
       subject, title: net < 0 ? 'راجع فجوة التشغيل قبل التوسّع' : 'افصل فائض التشغيل عن التمويل',
       evidence: 'صافي التشغيل بعد الفائدة ' + signed.format(net / 1e9) +
         ' مليار ل.س. الرصيد دون إصدار نقدي ' + figure.format((balance - audit.seignioragePrintedSYP) / 1e9) + ' مليار ل.س.',
-      estimate: deferred ? 'كلفة العقد المقترح عند البدء ' + costs(deferred.costSYP, deferred.costUSD) :
+      estimate: deferred ? 'إجمالي كلفة العقود عند البدء ' + costs(deferred.costSYP, deferred.costUSD) :
         'تكلفة الاستثمار والمشتريات في المسودة ' + figure.format(audit.investmentExpendedSYP / 1e9) + ' مليار ل.س.',
-      alternative: deferred ? 'قارن تأجيل العقد دوراً بتعديل الإيرادات. يؤخّر التأجيل بدء الخدمة أيضاً.' :
+      alternative: deferred ? 'قارن تأجيل التعاقد دوراً بتعديل الإيرادات. يؤخّر التأجيل بدء الخدمة أيضاً.' :
         'جرّب توزيعاً ضريبياً وراقب ثقة المستثمرين. قد يتراكم عجز التشغيل حتى بلا مشروع جديد.',
       target: 'taxOverview'
     };

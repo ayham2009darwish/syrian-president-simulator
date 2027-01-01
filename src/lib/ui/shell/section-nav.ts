@@ -28,6 +28,7 @@ export interface SectionNavState {
   treasuryTab: TreasuryTab;
   developmentPage: DevelopmentPage;
   suggestedContract?: Contract;
+  inspectionRequested?: boolean;
   governanceTab: GovernanceTab;
   reportsTab: ReportsTab;
 }
@@ -46,6 +47,7 @@ function createSectionNavStore() {
     subscribe,
     setTreasuryTab: (tab: TreasuryTab) =>
       update((s) => (s.treasuryTab === tab ? s : { ...s, treasuryTab: tab })),
+    requestInspection: (inspectionRequested: boolean) => update(s => ({ ...s, inspectionRequested })),
     suggestContract: (suggestedContract?: Contract) => update(s => ({ ...s, suggestedContract })),
     setDevelopmentPage: (developmentPage: DevelopmentPage) =>
       update((s) => ({ ...s, developmentPage })),
@@ -347,6 +349,7 @@ export function openSection(id: SectionId | 'policies' | 'assets' | string, subT
 export function locateOption(optionKey: string): boolean {
   const loc = OPTION_LOCATIONS[optionKey];
   if (!loc) return false;
+  if (optionKey === 'foodInspection') sectionNav.requestInspection(true);
   if (loc.subTab === 'development') sectionNav.setDevelopmentPage(developmentPages[optionKey]);
   openSection(loc.section, loc.subTab);
   return true;

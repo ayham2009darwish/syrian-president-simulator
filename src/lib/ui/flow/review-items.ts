@@ -639,26 +639,25 @@ export function buildReviewGroups(game: GameState, draft: TurnDirectives): Revie
     }
   }
 
-  for (const projId of draft.provincialProjects ?? []) {
-    for (const gov of Object.values(game.governorates)) {
-      if (gov.strategicProject?.id === projId) {
-        const proj = gov.strategicProject;
-        mapItems.push({
-          id: `proj_${proj.id}`,
-          section: 'provincial',
-          title: `${gov.nameAr} · ${proj.titleAr}`,
-          costText: `-$${(proj.costUSD / 1_000_000).toFixed(0)}M`,
-          costTone: 'neg',
-          note:
-            proj.costPoliticalCapital > 0
-              ? `-${(proj.costSYP / 1_000_000_000).toFixed(2)}B SP · -${proj.costPoliticalCapital} رصيد`
-              : `-${(proj.costSYP / 1_000_000_000).toFixed(2)}B SP`,
-          onJump: () => jumpToProvince(gov.id),
-          onCancel: () => draftStore.toggleProvincialProject(proj.id),
-        });
-        break;
-      }
-    }
+  for (const projId of new Set(draft.provincialProjects)) {
+    const gov = Object.values(game.governorates).find(g => g.strategicProject?.id === projId);
+    if (!gov || gov.strategicProject.isExecuted) continue;
+    const proj = gov.strategicProject;
+    const grant = budget.grantsByProject[proj.id] ?? 0;
+    const net = proj.costUSD - grant;
+    mapItems.push({
+      id: `proj_${proj.id}`, section: 'provincial',
+      title: `${gov.nameAr} · ${proj.titleAr}`,
+      costText: net > 0 ? '−' + usd(net) : grant ? 'منحة' : 'دون دولار',
+      costTone: net > 0 ? 'neg' : 'muted',
+      note: [
+        `${number(proj.costSYP / 1e9)} مليار ل.س`,
+        proj.costPoliticalCapital ? proj.costPoliticalCapital + ' رصيد سياسي' : '',
+        grant ? 'تغطية من المنحة ' + usd(grant) : '',
+      ].filter(Boolean).join(' · '),
+      onJump: () => jumpToProvince(gov.id),
+      onCancel: () => draftStore.toggleProvincialProject(proj.id),
+    });
   }
 
   if (draft.southernPolicy && draft.southernPolicy !== 'LOCAL_VOUCHERS') {
