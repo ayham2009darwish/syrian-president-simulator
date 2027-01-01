@@ -87,6 +87,36 @@ def exercise(p):
     p.wait_for_function('JSON.parse(localStorage.president_campaign_v2).game.turnNumber===2')
 
 
+
+def verify_factory(p):
+    # A separate, seeded opening with a completed factory exercises operating details.
+    p.evaluate("""() => {
+        const c = JSON.parse(localStorage.president_campaign_v2);
+        const s = c.initial;
+        Object.assign(s, {turnNumber:5, calendarYear:2029, activeEvents:[], industry: {
+          jobs:0, inventory:{cement:2}, importedUSD:0, upkeepUSD:0, soldUSD:0, outputUSD:0,
+          constructionIndex:1, assets:[{id:'plant-0', province:'aleppo', sector:'cement',
+          builder:'local', start:1, duration:2, progress:2, delays:0, priceUSD:50000000,
+          condition:1, output:0, employed:0, profitUSD:0}]}});
+        c.game=s;
+        c.decisions=[];
+        localStorage.president_campaign_v2=JSON.stringify(c);
+    }""")
+    p.reload()
+    p.locator('[data-panel-btn=tax]').first.tap()
+    p.get_by_role('tab', name='التنمية').tap()
+    press(p, '^التشغيل')
+    inventory = p.locator('summary').filter(has_text='المخزون بالدفعات')
+    inventory.tap()
+    cement = p.locator('details.movement').filter(has_text='إسمنت')
+    cement.locator('summary').tap()
+    expect(cement).to_contain_text('استهلاك')
+    expect(cement).to_contain_text('مبيع')
+    expect(cement).to_contain_text('فاقد')
+    expect(p.locator('.development')).to_contain_text('أكبر قيد على الإنتاج')
+    cement.scroll_into_view_if_needed()
+    capture(p, 'factory')
+
 with sync_playwright() as pw:
     executable = which('chromium') if args.engine == 'chromium' else None
     browser = getattr(pw, args.engine).launch(executable_path=executable)
@@ -95,15 +125,19 @@ with sync_playwright() as pw:
     payload = args.html.read_bytes()
     context.route('**/*', lambda r: r.fulfill(body=payload, content_type='text/html; charset=utf-8')
                   if r.request.url == url else r.abort())
-    context.set_offline(True)
+    # WebKit blocks the intercepted document itself in offline mode. The route above
+    # supplies only the test HTML and aborts every other request in both engines.
+    if args.engine == 'chromium':
+        context.set_offline(True)
     p = context.new_page()
     p.set_default_timeout(16000)
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     try:
         exercise(p)
+        verify_factory(p)
         assert not errors, errors
-        print('PASS', args.engine, args.width, 'offline: sectors, pin, inspection, six orders, reload, removal, charges, commit')
+        print('PASS', args.engine, args.width, 'offline: sectors, pin, inspection, six orders, reload, removal, charges, commit, seeded factory')
     except Exception:
         print(errors)
         capture(p, 'failure')
