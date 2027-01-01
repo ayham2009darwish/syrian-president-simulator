@@ -1,4 +1,4 @@
-// Run with node --import tsx scripts/measure-opening.mjs [seeds per strategy].
+// Run with node --import tsx scripts/measure-opening.mjs [seeds per strategy] [--ten-turn].
 // No state patches. Each policy must submit a legal draft before its turn.
 import assert from 'node:assert/strict';
 import { createInitialGameState } from '../src/lib/engine/baseline.ts';
@@ -6,6 +6,7 @@ import { getDefaultTurnDirectives, executeTurnLifecycle, previewTurn } from '../
 import { canAffordEventOption, resolveEventOption, applyUnresolvedCrisisPenalty } from '../src/lib/engine/events.ts';
 import { carryForward } from '../src/lib/engine/directives.ts';
 import { calculateTurnBudget } from '../src/lib/engine/budget.ts';
+import { publicDebt } from '../src/lib/engine/public-debt.ts';
 import { setDifficulty } from '../src/lib/engine/policy.ts';
 import { checkFailStates } from '../src/lib/engine/fail-states.ts';
 import { validatePlayerLegalDirectives as validate, survivalEventPicker } from './endings-legal-play.ts';
@@ -60,12 +61,12 @@ function policy(game, carried, mode) {
   return d;
 }
 
-function simulate(mode, seed) {
+function simulate(mode, seed, level = 'normal', sample = null) {
   let game = createInitialGameState(seed);
-  setDifficulty(game,'normal');
+  setDifficulty(game,level);
   let carried = getDefaultTurnDirectives();
   const result = { reached7:0, blocked7:0, mediation:0, nonnegative10:0, completed:0 };
-  for (let turn=1; turn<=40 && !game.isGameOver; turn++) {
+  for (let turn=1; turn<=(sample ? 10 : 40) && !game.isGameOver; turn++) {
     assert.equal(game.turnNumber,turn);
     assert.equal(game.activeEvents.length,0);
     const draft = policy(game, carried, mode);
@@ -76,6 +77,20 @@ function simulate(mode, seed) {
       assert.deepEqual(next.lastTurnAudit,preview.audit);
     }
     if (turn === 10 && next.macro.treasurySYP >= 0) result.nonnegative10++;
+    if (sample) {
+      // Before the next period's event. Survivors are counted explicitly.
+      if (turn === 1 || turn === 2 || turn === 6 || turn === 10) {
+        const { macro, economy, governorates } = next;
+        sample.push({
+          turn, cashB: macro.treasurySYP / 1e9, interestB: next.lastTurnAudit.overdraftInterestSYP / 1e9,
+          pc: macro.politicalCapital, poverty: economy.povertyPct, growth: economy.growthPct,
+          powerHours: macro.dailyPowerHours, health: economy.healthPct, education: economy.educationPct,
+          totalDebtB: publicDebt(macro).total / 1e9,
+          projects: Object.values(governorates).filter(g => g.strategicProject?.isExecuted).length,
+        });
+      }
+      if (turn === 10) break;
+    }
     game = next;
     carried = carryForward(draft);
     while (!game.isGameOver && game.activeEvents.length) {
@@ -101,7 +116,29 @@ function simulate(mode, seed) {
   return result;
 }
 
-for (const mode of ['base','pace','guided','steady','supported']) {
+function measureTenTurns() {
+  for (const level of ['sandbox','easy','normal','hard','realistic']) {
+    for (const mode of ['base','guided','steady','supported']) {
+      const sample = [];
+      for (let seed = 1; seed <= count; seed++) simulate(mode, seed, level, sample);
+      for (const turn of [1,2,6,10]) {
+        const rows = sample.filter(row => row.turn === turn);
+        const averages = {};
+        if (rows.length) for (const key of Object.keys(rows[0])) {
+          if (key === 'turn') continue;
+          const mean = rows.reduce((sum,row) => sum + row[key],0) / rows.length;
+          assert(Number.isFinite(mean));
+          averages[key] = Number(mean.toFixed(2));
+        }
+        console.log(JSON.stringify({ level, mode, count, turn, closed: rows.length,
+          covered: rows.filter(row => row.cashB >= 0).length, averages }));
+      }
+    }
+  }
+}
+
+if (process.argv.includes('--ten-turn')) measureTenTurns();
+else for (const mode of ['base','pace','guided','steady','supported']) {
   const totals = {};
   for (let seed=1; seed<=count; seed++) {
     for (const [k,v] of Object.entries(simulate(mode,seed))) totals[k] = (totals[k] ?? 0) + v;
