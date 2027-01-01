@@ -287,7 +287,8 @@
           {@render metric('قيمة الإنتاج', usd(industry.outputUSD))}
           {@render metric('المبيعات', usd(industry.salesUSD ?? 0))}
           {@render metric('حصة الدولة', usd(industry.soldUSD))}
-          {@render metric('بعد الصيانة والاستيراد', usd(industry.soldUSD - industry.importedUSD - industry.upkeepUSD))}
+          {@render metric('الصيانة والاستيراد', usd(industry.upkeepUSD + industry.importedUSD))}
+          {@render metric('صافي عائد الدولة', usd(industry.soldUSD - industry.importedUSD - industry.upkeepUSD))}
         </dl>
       {/if}
       <details>
