@@ -1,5 +1,16 @@
 # Verification milestones
 
+## Rules 2.4 · phone feedback and the financial history
+
+Playable revision `8709c97` on `feat/v4-mobile-opening` includes the earlier regional work. See the [Arabic test guide, benchmark and screenshots](V4_MOBILE_AR.md) and [coverage by proposal](IMPLEMENTATION_ROADMAP.md). Later commits in this checkpoint add test tools and documentation. No deployment, upstream pull request or change to the default branch.
+
+- Reproduce the standalone test file with `npm run build:offline`. The distributable tested here has SHA-256 `56428586ef451b0436ab11b4f93bfdf2f60ef6c1ea72f78f1adaf4547bce9b50`. The production build still reports a large JavaScript chunk. No Svelte or TypeScript diagnostics on the final check.
+- `npm test` passed the engine and extra modes during integration. The engine tested 578 effects over 160 cards, 34 exclusive paths and all 13 ending targets with zero legal-play violations. The scripted Phoenix strategy reached the target in 48 of 50 runs. `npm run test:simulation` reached the long projection. `npm run test:ui` against the production preview on port 5173 exercised all 18 regional layer selections.
+- `npm run test:v4` passed with the new regressions including old campaign balances, 30 alternative drafts, reserve duration edge cases, duplicate prevention across 40 closed turns and 39 events, identical export after reloading, and cancellation of a detached replay. A CSV export reads 1,069 distinct entries in the seeded test. Campaign format stays at 2.4.
+- `node --import tsx scripts/measure-opening.mjs 20 --ten-turn` produces 80 aggregate records for 400 attempts. Each of four strategies uses the same 20 seeds per difficulty. Measurements occur after closing turns 1, 2, 6 and 10, before the next event response. Sample size shrinks when a campaign ends early. The temporary and persistent higher-tax policies both reached nonnegative closing cash frequently on normal. The lower rate after turn six had stronger mean growth at the tenth close in this sample.
+- `scripts/test-v4-opening-browser.py --html FILE` passed in Chromium at 320 and 393 CSS pixels and WebKit at 430. The exact standalone file also passed `test-v4-profile-browser.py`, `test-v4-browser.py` and `test-v4-regions-browser.py` in Chromium. `scripts/test-v4-transfer.py --previous PREVIOUS --html FILE` exported an actual test campaign from the 4e61ca1 file and imported into a separate clean Chromium context. The opening, first close, following grain decision and restored account history matched.
+- `scripts/test-mobile-matrix.py` passed 18 simulated layouts in both orientations against the production build, covering 9 Chromium, 7 WebKit and 2 Firefox layouts. The large Pro Max proxy is an approximate viewport. Physical hardware, file-manager permissions, Android content URIs and iOS storage remain unverified.
+
 ## Rules 2.4 · regional projects, food inspections and compact reports
 
 The [Arabic walkthrough](V4_REGIONS_AR.md) covers the test file built from `4e61ca1` on `feat/v4-regional-projects`. The branch also contains the earlier advisor and budget changes. The upstream project and the fork's default branch were left alone.

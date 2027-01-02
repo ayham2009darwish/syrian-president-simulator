@@ -1,12 +1,23 @@
 # Contribution roadmap
 
-## Fourth roadmap · coverage at build `4e61ca1`
+## Fourth roadmap · coverage at build `8709c97`
 
-The two checkpoints below cover **22 distinct proposals out of 46** (47.8%). The opening checkpoint has 10, and the regional checkpoint adds 12. The two tables both mention 02.1 and 02.3, which count once each. This is coverage including partial implementation. It does not measure effort spent or acceptance of every requirement.
+**23 of 46 proposals have at least partial implementation (50%).** Counting unique proposal IDs gives 10 from the opening release, 12 additional from the regional release and one additional item, 02.2, from the [mobile release](V4_MOBILE_AR.md). Work on the other items below deepens existing coverage. This count includes prototypes and does not measure effort or full acceptance.
 
-The other 24 proposals have no implementation entry in these two checkpoints. Some have older mechanics that can be extended.
+Remaining proposals without a V4 implementation entry
 
-`01.1, 01.5, 01.6, 02.2, 02.4, 04.2, 05.1, 05.2, 05.3, 05.4, 05.5, 05.6, 05.7, 05.8, 05.9, 06.3, 07.1, 07.2, 07.3, 07.4, 08.4, 08.6, 08.7, 08.8`
+`01.1, 01.5, 01.6, 02.4, 04.2, 05.1, 05.2, 05.3, 05.4, 05.5, 05.6, 05.7, 05.8, 05.9, 06.3, 07.1, 07.2, 07.3, 07.4, 08.4, 08.6, 08.7, 08.8`
+
+## Fourth roadmap · phone feedback and the first ten turns
+
+| Roadmap | Scope delivered | Follow-up |
+|---|---|---|
+| 02.2 | Rebuild posted transactions from verified decisions on demand, separate event receipts, inspect wages at opening prices and export all available accounts | Profile 40-turn replay on low-memory phones. Earlier history ends at the migration boundary |
+| 02.1, 02.6 | Shared revenue and expense summary, one-change draft alternatives, reserve duration wording, opening SYP balances for new sandbox and easy saves, 400 ten-turn attempts | Stress-test sustained operating income and service tradeoffs with player choices. Default policies still generate deficits |
+| 01.2, 03.1, 03.2 | RTL grouped chooser for 18 regional layers and paired governorate labels where space permits | Real device text zoom, low vision contrast, portrait to landscape transitions with the on-screen keyboard |
+| 02.3 | Import from a prior 2.4 offline file into a fresh browser context with the original opening balance preserved | Android and iOS file providers, actual devices, long campaigns with large regional queues |
+
+Resume on `feat/v4-mobile-opening`. Next design work concerns digital services, staffing, training and service complaints. Keep a compact presidency briefing optional and make financial advice reversible. The remaining review sequence below still applies.
 
 ## Fourth roadmap · first playable checkpoint
 
